@@ -247,7 +247,7 @@ class CaseWorkflowService:
             if t.get("doctor_id") == str(doctor_id) and t.get("payment_status") == "completed"
         )
         withdrawals = [w for w in read_withdrawals() if w.get("doctor_id") == str(doctor_id)]
-        total_withdrawn = sum(float(w.get("amount", 0.0)) for w in withdrawals if w.get("status") == "resolved")
+        total_withdrawn = sum(float(w.get("amount", 0.0)) for w in withdrawals if w.get("status") in ["resolved", "paid"])
         pending_withdrawn = sum(float(w.get("amount", 0.0)) for w in withdrawals if w.get("status") == "pending")
         due_amount = max(0.0, round(total_earned - total_withdrawn, 2))
         available_balance = max(0.0, round(due_amount - pending_withdrawn, 2))

@@ -9,6 +9,7 @@ import '../../views/screens/auth/auth_screens.dart';
 import '../../views/screens/doctors/doctor_screens.dart';
 import '../../views/screens/doctors/doctor_workspace.dart';
 import '../../views/screens/doctors/doctor_account_screens.dart';
+import '../../views/screens/doctors/doctor_earnings_screen.dart';
 import '../../views/screens/education/education_screen.dart';
 import '../../views/screens/history/history_screens.dart';
 import '../../views/screens/onboarding/onboarding_screens.dart';
@@ -29,6 +30,7 @@ abstract final class AppRoutes {
   static const doctorApply = '/doctor/apply';
   static const doctorProfile = '/doctor/profile';
   static const doctorMessages = '/doctor/messages';
+  static const doctorEarnings = '/doctor/earnings';
   static const adminLogin = '/admin/login';
   static const forgotPassword = '/forgot-password';
   static const home = '/home';
@@ -62,6 +64,7 @@ abstract final class AppRoutes {
       doctorApply => const DoctorApplicationScreen(),
       doctorProfile => const DoctorProfileScreen(),
       doctorMessages => const DoctorMessagesScreen(),
+      doctorEarnings => const DoctorEarningsScreen(),
       adminLogin => const LoginScreen(role: 'admin'),
       forgotPassword => const ForgotPasswordScreen(),
       home => RoleHomeScreen(

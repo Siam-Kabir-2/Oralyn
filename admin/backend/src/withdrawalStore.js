@@ -5,11 +5,55 @@ const financialStore = require('./financialStore');
 
 const DATA_DIR = path.resolve(__dirname, '../data');
 const WITHDRAWALS_FILE = path.join(DATA_DIR, 'withdrawal_requests.json');
+const PAYOUT_METHODS_FILE = path.join(DATA_DIR, 'doctor_payout_methods.json');
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
+}
+
+function loadPayoutMethods() {
+  ensureDataDir();
+  if (!fs.existsSync(PAYOUT_METHODS_FILE)) {
+    const defaults = {
+      'doc_siam_kabir': {
+        method: 'bkash',
+        phone_number: '01712345678',
+        account_type: 'personal',
+        label: 'bKash (01712345678)'
+      },
+      'doc_masum_mollah': {
+        method: 'nagad',
+        phone_number: '01899123456',
+        account_type: 'personal',
+        label: 'Nagad (01899123456)'
+      },
+      'doc_nafis_iqbal': {
+        method: 'bank',
+        bank_name: 'Dutch Bangla Bank Ltd',
+        branch_name: 'Dhanmondi Branch',
+        account_number: '152.120.98471',
+        account_name: 'Dr. Nafis Iqbal',
+        label: 'DBBL A/C 152.120.98471'
+      }
+    };
+    savePayoutMethods(defaults);
+    return defaults;
+  }
+  try {
+    const raw = fs.readFileSync(PAYOUT_METHODS_FILE, 'utf8');
+    return JSON.parse(raw) || {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function savePayoutMethods(data) {
+  ensureDataDir();
+  try {
+    fs.writeFileSync(PAYOUT_METHODS_FILE, JSON.stringify(data, null, 2), 'utf8');
+  } catch (_) {}
 }
 
 function loadWithdrawals() {
@@ -87,7 +131,7 @@ class WithdrawalStore {
     let pendingWithdrawn = 0;
 
     for (const w of withdrawals) {
-      if (w.status === 'resolved') {
+      if (w.status === 'resolved' || w.status === 'paid') {
         totalWithdrawn += Number(w.amount) || 0;
       } else if (w.status === 'pending') {
         pendingWithdrawn += Number(w.amount) || 0;
@@ -142,11 +186,13 @@ class WithdrawalStore {
       let totalWithdrawn = 0;
       let pendingWithdrawn = 0;
 
+      let pendingCount = 0;
       for (const w of docWithdrawals) {
-        if (w.status === 'resolved') {
+        if (w.status === 'resolved' || w.status === 'paid') {
           totalWithdrawn += Number(w.amount) || 0;
         } else if (w.status === 'pending') {
           pendingWithdrawn += Number(w.amount) || 0;
+          pendingCount++;
         }
       }
 
@@ -156,6 +202,8 @@ class WithdrawalStore {
       platformTotalDue += due;
       platformTotalPaidOut += totalWithdrawn;
 
+      const preferred = this.getDoctorPreferredPayoutMethod(docId);
+
       results.push({
         doctor_id: docId,
         doctor_name: doc.doctor_name,
@@ -163,8 +211,10 @@ class WithdrawalStore {
         total_earned: parseFloat(doc.total_earned.toFixed(2)),
         total_withdrawn: parseFloat(totalWithdrawn.toFixed(2)),
         pending_withdrawn: parseFloat(pendingWithdrawn.toFixed(2)),
+        pending_count: pendingCount,
         due_amount: due,
-        available_balance: available
+        available_balance: available,
+        preferred_payment_method: preferred
       });
     }
 
@@ -174,6 +224,101 @@ class WithdrawalStore {
       total_platform_paid_out: parseFloat(platformTotalPaidOut.toFixed(2)),
       currency: 'BDT'
     };
+  }
+
+  getDoctorPreferredPayoutMethod(doctorId) {
+    const methods = loadPayoutMethods();
+    if (methods[doctorId]) {
+      return methods[doctorId];
+    }
+    return {
+      method: 'bkash',
+      phone_number: '01712345678',
+      account_type: 'personal',
+      label: 'bKash (01712345678)'
+    };
+  }
+
+  setDoctorPreferredPayoutMethod(doctorId, details) {
+    const methods = loadPayoutMethods();
+    const current = methods[doctorId] || {};
+    const updated = {
+      ...current,
+      ...details,
+      updated_at: new Date().toISOString()
+    };
+    if (updated.method === 'bank') {
+      updated.label = `${updated.bank_name || 'Bank'} A/C ${updated.account_number || ''}`;
+    } else {
+      updated.label = `${(updated.method || 'bkash').toUpperCase()} (${updated.phone_number || ''})`;
+    }
+    methods[doctorId] = updated;
+    savePayoutMethods(methods);
+    return updated;
+  }
+
+  async directPayout({
+    doctor_id,
+    doctor_name,
+    amount,
+    payment_method,
+    account_details = {},
+    transaction_reference,
+    admin_notes,
+    resolved_by = 'Super Admin'
+  }) {
+    const cleanAmount = parseFloat(amount);
+    if (isNaN(cleanAmount) || cleanAmount <= 0) {
+      throw new Error('Payout amount must be greater than zero');
+    }
+
+    const balance = this.getDoctorBalance(doctor_id);
+    if (cleanAmount > balance.due_amount) {
+      throw new Error(`Payout amount (৳${cleanAmount}) exceeds doctor's due balance (৳${balance.due_amount})`);
+    }
+
+    const validMethods = ['bkash', 'nagad', 'rocket', 'bank'];
+    if (!validMethods.includes(payment_method)) {
+      throw new Error(`Invalid payment method: ${payment_method}`);
+    }
+
+    const now = new Date().toISOString();
+    const payoutRecord = {
+      id: `wd-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      doctor_id,
+      doctor_name: doctor_name || 'Dr. Specialist',
+      amount: cleanAmount,
+      payment_method,
+      account_details,
+      notes: admin_notes || 'Direct payout from Admin Panel',
+      status: 'paid',
+      transaction_reference: transaction_reference || `TX_PAYOUT_${Date.now()}`,
+      admin_notes: admin_notes || `Direct payout via ${payment_method.toUpperCase()}`,
+      rejection_reason: null,
+      requested_at: now,
+      resolved_at: now,
+      paid_at: now,
+      resolved_by,
+    };
+
+    const list = loadWithdrawals();
+    list.unshift(payoutRecord);
+    saveWithdrawals(list);
+
+    // Also update preferred method if account details provided
+    if (account_details && Object.keys(account_details).length > 0) {
+      this.setDoctorPreferredPayoutMethod(doctor_id, {
+        method: payment_method,
+        ...account_details
+      });
+    }
+
+    try {
+      const supabase = getSupabaseClient();
+      await supabase.from('doctor_withdrawals').insert([payoutRecord]);
+    } catch (_) {}
+
+    return payoutRecord;
   }
 
   async createWithdrawalRequest({
@@ -239,18 +384,19 @@ class WithdrawalStore {
       throw new Error(`Cannot resolve request that is already ${req.status}`);
     }
 
-    req.status = 'resolved';
+    req.status = 'paid';
     req.transaction_reference = transaction_reference || `TX_PAYOUT_${Date.now()}`;
-    req.admin_notes = admin_notes || 'Resolved by Super Admin';
+    req.admin_notes = admin_notes || 'Marked as paid by Super Admin';
     req.resolved_by = resolved_by;
     req.resolved_at = new Date().toISOString();
+    req.paid_at = req.resolved_at;
 
     saveWithdrawals(list);
 
     try {
       const supabase = getSupabaseClient();
       await supabase.from('doctor_withdrawals').update({
-        status: 'resolved',
+        status: 'paid',
         transaction_reference: req.transaction_reference,
         admin_notes: req.admin_notes,
         resolved_at: req.resolved_at

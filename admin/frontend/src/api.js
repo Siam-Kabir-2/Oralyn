@@ -134,6 +134,14 @@ export const api = {
     method: 'POST',
     body: JSON.stringify(payload),
   }),
+  directPayout: (payload) => request('/financial/direct-payout', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  updateDoctorPreferredPayoutMethod: (doctorId, payload) => request(`/financial/doctor/${doctorId}/preferred-payout-method`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  }),
   requestDoctorWithdrawal: (doctorId, payload) => request(`/financial/doctor/${doctorId}/withdraw`, {
     method: 'POST',
     body: JSON.stringify(payload),

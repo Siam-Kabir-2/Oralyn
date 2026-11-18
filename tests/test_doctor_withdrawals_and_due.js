@@ -184,7 +184,7 @@ async function run() {
   });
 
   assert(resolveBkashRes.status === 200, 'Resolve bKash request returned 200');
-  assert(resolveBkashRes.data.data.status === 'resolved', 'bKash request status updated to resolved');
+  assert(resolveBkashRes.data.data.status === 'paid' || resolveBkashRes.data.data.status === 'resolved', 'bKash request status updated to paid/resolved');
   assert(resolveBkashRes.data.data.transaction_reference === 'BKH98234710', 'Transaction reference recorded');
 
   // Verify due balance decreased by 500 BDT
@@ -205,7 +205,7 @@ async function run() {
   });
 
   assert(resolveBankRes.status === 200, 'Resolve bank request returned 200');
-  assert(resolveBankRes.data.data.status === 'resolved', 'Bank request status updated to resolved');
+  assert(resolveBankRes.data.data.status === 'paid' || resolveBankRes.data.data.status === 'resolved', 'Bank request status updated to paid/resolved');
 
   // Verify due balance is now 0 BDT (fully paid out)
   const finalBalance = await request(`${ADMIN_BACKEND}/api/financial/doctor/${doctorId}/balance`, {
@@ -236,3 +236,4 @@ run().catch((err) => {
   console.error('Test execution failed:', err);
   process.exit(1);
 });
+

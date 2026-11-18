@@ -426,14 +426,24 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                 Row(children: [
                   Expanded(
                     child: _WorkspaceAction(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: 'My Earnings',
+                      color: AppColors.cyanSoft,
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.doctorEarnings),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _WorkspaceAction(
                       icon: Icons.badge_outlined,
-                      label: 'My Doctor Profile',
+                      label: 'Doctor Profile',
                       color: AppColors.mint,
                       onTap: () =>
                           Navigator.pushNamed(context, AppRoutes.doctorProfile),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: _WorkspaceAction(
                       icon: Icons.chat_bubble_outline,

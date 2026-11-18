@@ -11,11 +11,9 @@ import {
   AlertCircle,
   Building,
   Smartphone,
-  Send,
   X,
-  FileCheck,
-  ChevronRight,
-  UserCheck
+  Edit2,
+  Check,
 } from 'lucide-react';
 import { api } from '../api';
 import StatCard from '../components/StatCard';
@@ -35,20 +33,10 @@ export default function FinancialPage() {
   const [withdrawalStatusFilter, setWithdrawalStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Modals
-  const [resolveModalOpen, setResolveModalOpen] = useState(false);
-  const [selectedWithdrawal, setSelectedWithdrawal] = useState(null);
-  const [resolveForm, setResolveForm] = useState({
-    transaction_reference: '',
-    admin_notes: '',
-  });
-  const [actionLoading, setActionLoading] = useState(false);
-
-  // New withdrawal modal
-  const [newWithdrawalModalOpen, setNewWithdrawalModalOpen] = useState(false);
-  const [newWithdrawalForm, setNewWithdrawalForm] = useState({
-    doctor_id: '',
-    doctor_name: '',
+  // Direct Pay Doctor Modal
+  const [directPayoutModalOpen, setDirectPayoutModalOpen] = useState(false);
+  const [selectedPayoutDoctor, setSelectedPayoutDoctor] = useState(null);
+  const [directPayoutForm, setDirectPayoutForm] = useState({
     amount: '',
     payment_method: 'bkash',
     phone_number: '',
@@ -56,8 +44,30 @@ export default function FinancialPage() {
     branch_name: '',
     account_number: '',
     account_name: '',
-    notes: '',
+    transaction_reference: '',
+    admin_notes: '',
   });
+
+  // Edit Preferred Payout Method Modal
+  const [editMethodModalOpen, setEditMethodModalOpen] = useState(false);
+  const [editingDoctor, setEditingDoctor] = useState(null);
+  const [editMethodForm, setEditMethodForm] = useState({
+    method: 'bkash',
+    phone_number: '',
+    bank_name: '',
+    branch_name: '',
+    account_number: '',
+    account_name: '',
+  });
+
+  // Mark Request as Paid Modal
+  const [resolveModalOpen, setResolveModalOpen] = useState(false);
+  const [selectedWithdrawal, setSelectedWithdrawal] = useState(null);
+  const [resolveForm, setResolveForm] = useState({
+    transaction_reference: '',
+    admin_notes: '',
+  });
+  const [actionLoading, setActionLoading] = useState(false);
 
   const loadFinancialData = async () => {
     setLoading(true);
@@ -89,6 +99,117 @@ export default function FinancialPage() {
     loadFinancialData();
   };
 
+  // Open Direct Pay Doctor Modal
+  const openDirectPayoutModal = (doc) => {
+    setSelectedPayoutDoctor(doc);
+    const pref = doc.preferred_payment_method || {};
+    const method = pref.method || 'bkash';
+
+    setDirectPayoutForm({
+      amount: String(doc.due_amount > 0 ? doc.due_amount : 0),
+      payment_method: method,
+      phone_number: pref.phone_number || '01712345678',
+      bank_name: pref.bank_name || 'Dutch Bangla Bank Ltd',
+      branch_name: pref.branch_name || 'Principal Branch',
+      account_number: pref.account_number || '',
+      account_name: pref.account_name || doc.doctor_name,
+      transaction_reference: `TRX_${Date.now()}`,
+      admin_notes: `Direct payout via ${method.toUpperCase()} for consultations`,
+    });
+    setDirectPayoutModalOpen(true);
+  };
+
+  // Submit Direct Pay Doctor
+  const handleDirectPayoutSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedPayoutDoctor) return;
+    const amountNum = parseFloat(directPayoutForm.amount);
+    if (isNaN(amountNum) || amountNum <= 0) {
+      alert('Please enter a valid payout amount');
+      return;
+    }
+    if (!directPayoutForm.transaction_reference.trim()) {
+      alert('Transaction ID / Reference is required');
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      const accountDetails = directPayoutForm.payment_method === 'bank'
+        ? {
+            bank_name: directPayoutForm.bank_name,
+            branch_name: directPayoutForm.branch_name,
+            account_number: directPayoutForm.account_number,
+            account_name: directPayoutForm.account_name,
+          }
+        : {
+            phone_number: directPayoutForm.phone_number,
+          };
+
+      await api.directPayout({
+        doctor_id: selectedPayoutDoctor.doctor_id,
+        doctor_name: selectedPayoutDoctor.doctor_name,
+        amount: amountNum,
+        payment_method: directPayoutForm.payment_method,
+        account_details: accountDetails,
+        transaction_reference: directPayoutForm.transaction_reference.trim(),
+        admin_notes: directPayoutForm.admin_notes.trim(),
+      });
+
+      setDirectPayoutModalOpen(false);
+      await loadFinancialData();
+    } catch (err) {
+      alert('Error disbursing payout: ' + err.message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Open Edit Preferred Method Modal
+  const openEditMethodModal = (doc) => {
+    setEditingDoctor(doc);
+    const pref = doc.preferred_payment_method || {};
+    setEditMethodForm({
+      method: pref.method || 'bkash',
+      phone_number: pref.phone_number || '',
+      bank_name: pref.bank_name || '',
+      branch_name: pref.branch_name || '',
+      account_number: pref.account_number || '',
+      account_name: pref.account_name || doc.doctor_name,
+    });
+    setEditMethodModalOpen(true);
+  };
+
+  // Save Preferred Method
+  const handleSavePreferredMethod = async (e) => {
+    e.preventDefault();
+    if (!editingDoctor) return;
+    setActionLoading(true);
+    try {
+      const payload = editMethodForm.method === 'bank'
+        ? {
+            method: 'bank',
+            bank_name: editMethodForm.bank_name,
+            branch_name: editMethodForm.branch_name,
+            account_number: editMethodForm.account_number,
+            account_name: editMethodForm.account_name,
+          }
+        : {
+            method: editMethodForm.method,
+            phone_number: editMethodForm.phone_number,
+          };
+
+      await api.updateDoctorPreferredPayoutMethod(editingDoctor.doctor_id, payload);
+      setEditMethodModalOpen(false);
+      await loadFinancialData();
+    } catch (err) {
+      alert('Error updating payment method: ' + err.message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Open Mark As Paid Modal for incoming requests
   const openResolveModal = (withdrawal) => {
     setSelectedWithdrawal(withdrawal);
     setResolveForm({
@@ -98,24 +219,26 @@ export default function FinancialPage() {
     setResolveModalOpen(true);
   };
 
+  // Confirm Mark As Paid
   const handleResolveSubmit = async (e) => {
     e.preventDefault();
     if (!selectedWithdrawal) return;
     setActionLoading(true);
     try {
       await api.resolveWithdrawal(selectedWithdrawal.id, {
-        transaction_reference: resolveForm.transaction_reference,
-        admin_notes: resolveForm.admin_notes,
+        transaction_reference: resolveForm.transaction_reference.trim(),
+        admin_notes: resolveForm.admin_notes.trim(),
       });
       setResolveModalOpen(false);
       await loadFinancialData();
     } catch (err) {
-      alert('Error resolving withdrawal: ' + err.message);
+      alert('Error marking as paid: ' + err.message);
     } finally {
       setActionLoading(false);
     }
   };
 
+  // Reject Withdrawal
   const handleRejectWithdrawal = async (withdrawal) => {
     const reason = prompt('Please enter the reason for rejecting this withdrawal:');
     if (!reason) return;
@@ -124,43 +247,6 @@ export default function FinancialPage() {
       await loadFinancialData();
     } catch (err) {
       alert('Error rejecting withdrawal: ' + err.message);
-    }
-  };
-
-  const handleCreateWithdrawalSubmit = async (e) => {
-    e.preventDefault();
-    if (!newWithdrawalForm.doctor_id || !newWithdrawalForm.amount) {
-      alert('Doctor and amount are required');
-      return;
-    }
-
-    setActionLoading(true);
-    try {
-      const accountDetails = newWithdrawalForm.payment_method === 'bank'
-        ? {
-            bank_name: newWithdrawalForm.bank_name,
-            branch_name: newWithdrawalForm.branch_name,
-            account_number: newWithdrawalForm.account_number,
-            account_name: newWithdrawalForm.account_name,
-          }
-        : {
-            phone_number: newWithdrawalForm.phone_number,
-          };
-
-      await api.requestDoctorWithdrawal(newWithdrawalForm.doctor_id, {
-        doctor_name: newWithdrawalForm.doctor_name,
-        amount: parseFloat(newWithdrawalForm.amount),
-        payment_method: newWithdrawalForm.payment_method,
-        account_details: accountDetails,
-        notes: newWithdrawalForm.notes,
-      });
-
-      setNewWithdrawalModalOpen(false);
-      await loadFinancialData();
-    } catch (err) {
-      alert('Error creating withdrawal: ' + err.message);
-    } finally {
-      setActionLoading(false);
     }
   };
 
@@ -188,27 +274,10 @@ export default function FinancialPage() {
             Financial Ledger & Doctor Payouts
           </h2>
           <p style={{ fontSize: '13px', color: '#64748b' }}>
-            Doctor consultation fee split (80% Doctor / 20% Platform) & 100% Platform lab revenues. Manage doctor withdrawals via bKash, Nagad, Rocket, and Bank transfer.
+            Doctor consultation fee split (80% Doctor / 20% Platform) & 100% Platform lab revenues. View doctor due amounts, check their preferred payment methods, and directly disburse payouts.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => {
-              if (doctorsDue.doctors.length > 0) {
-                const first = doctorsDue.doctors[0];
-                setNewWithdrawalForm(prev => ({
-                  ...prev,
-                  doctor_id: first.doctor_id,
-                  doctor_name: first.doctor_name,
-                  amount: String(first.due_amount > 0 ? first.due_amount : 500),
-                }));
-              }
-              setNewWithdrawalModalOpen(true);
-            }}
-          >
-            + Request Doctor Withdrawal
-          </button>
           <button className="btn btn-secondary btn-sm" onClick={loadFinancialData}>
             <RefreshCw size={13} /> Refresh
           </button>
@@ -277,7 +346,7 @@ export default function FinancialPage() {
           }}
           onClick={() => setActiveTab('withdrawals')}
         >
-          Withdrawal Requests ({withdrawals.length})
+          Withdrawal & Payout Requests ({withdrawals.length})
         </button>
         <button
           style={{
@@ -303,7 +372,7 @@ export default function FinancialPage() {
             <div>
               <h2 className="table-title">Doctor Consultation Earnings & Due Amounts</h2>
               <p style={{ fontSize: '12px', color: '#64748b' }}>
-                Shows 80% earned by each doctor, total paid out, and current pending due amount platform owes to them.
+                Shows 80% earned by each doctor, their preferred payment method, and current pending due amount platform owes to them. Click "Pay Doctor" to directly disburse funds.
               </p>
             </div>
           </div>
@@ -315,7 +384,7 @@ export default function FinancialPage() {
                 <th>Consultations</th>
                 <th>Total Earned (80%)</th>
                 <th>Total Paid Out</th>
-                <th>Pending Request</th>
+                <th>Preferred Payment Method</th>
                 <th>Due Amount to Pay</th>
                 <th style={{ textAlign: 'right' }}>Action</th>
               </tr>
@@ -328,64 +397,84 @@ export default function FinancialPage() {
                   </td>
                 </tr>
               ) : (
-                doctorsDue.doctors.map((doc) => (
-                  <tr key={doc.doctor_id}>
-                    <td>
-                      <div style={{ fontWeight: 600, color: '#0f172a' }}>{doc.doctor_name}</div>
-                      <div style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace' }}>
-                        {doc.doctor_id}
-                      </div>
-                    </td>
-                    <td>
-                      <span style={{ fontWeight: 600 }}>{doc.consultation_count}</span>
-                    </td>
-                    <td>
-                      <span style={{ fontWeight: 600, color: '#0f172a' }}>
-                        ৳{doc.total_earned.toFixed(2)} BDT
-                      </span>
-                    </td>
-                    <td>
-                      <span style={{ color: '#16a34a', fontWeight: 600 }}>
-                        ৳{doc.total_withdrawn.toFixed(2)} BDT
-                      </span>
-                    </td>
-                    <td>
-                      <span style={{ color: doc.pending_withdrawn > 0 ? '#d97706' : '#94a3b8' }}>
-                        ৳{doc.pending_withdrawn.toFixed(2)} BDT
-                      </span>
-                    </td>
-                    <td>
-                      <span
-                        className="badge"
-                        style={{
-                          background: doc.due_amount > 0 ? '#fef3c7' : '#f1f5f9',
-                          color: doc.due_amount > 0 ? '#b45309' : '#64748b',
-                          fontWeight: 700,
-                          fontSize: '13px',
-                        }}
-                      >
-                        ৳{doc.due_amount.toFixed(2)} BDT
-                      </span>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button
-                        className="btn btn-outline btn-sm"
-                        disabled={doc.due_amount <= 0}
-                        onClick={() => {
-                          setNewWithdrawalForm(prev => ({
-                            ...prev,
-                            doctor_id: doc.doctor_id,
-                            doctor_name: doc.doctor_name,
-                            amount: String(doc.available_balance > 0 ? doc.available_balance : doc.due_amount),
-                          }));
-                          setNewWithdrawalModalOpen(true);
-                        }}
-                      >
-                        Initiate Payout
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                doctorsDue.doctors.map((doc) => {
+                  const pref = doc.preferred_payment_method || {};
+                  return (
+                    <tr key={doc.doctor_id}>
+                      <td>
+                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{doc.doctor_name}</div>
+                        <div style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace' }}>
+                          {doc.doctor_id}
+                        </div>
+                      </td>
+                      <td>
+                        <span style={{ fontWeight: 600 }}>{doc.consultation_count}</span>
+                      </td>
+                      <td>
+                        <span style={{ fontWeight: 600, color: '#0f172a' }}>
+                          ৳{doc.total_earned.toFixed(2)} BDT
+                        </span>
+                      </td>
+                      <td>
+                        <span style={{ color: '#16a34a', fontWeight: 600 }}>
+                          ৳{doc.total_withdrawn.toFixed(2)} BDT
+                        </span>
+                      </td>
+                      {/* PREFERRED PAYMENT METHOD COLUMN */}
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <div>
+                            <div>{getMethodBadge(pref.method || 'bkash')}</div>
+                            <div style={{ fontSize: '11px', color: '#334155', fontWeight: 500, marginTop: '3px' }}>
+                              {pref.method === 'bank' ? (
+                                <span>{pref.bank_name || 'Bank'} A/C {pref.account_number || 'N/A'}</span>
+                              ) : (
+                                <span>{pref.phone_number || '01712345678'}</span>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            style={{ padding: '2px 6px', fontSize: '10px' }}
+                            title="Edit preferred payout method"
+                            onClick={() => openEditMethodModal(doc)}
+                          >
+                            <Edit2 size={10} />
+                          </button>
+                        </div>
+                      </td>
+                      <td>
+                        <span
+                          className="badge"
+                          style={{
+                            background: doc.due_amount > 0 ? '#fef3c7' : '#f1f5f9',
+                            color: doc.due_amount > 0 ? '#b45309' : '#64748b',
+                            fontWeight: 700,
+                            fontSize: '13px',
+                          }}
+                        >
+                          ৳{doc.due_amount.toFixed(2)} BDT
+                        </span>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        {doc.due_amount > 0 ? (
+                          <button
+                            className="btn btn-primary btn-sm"
+                            style={{ background: '#10b981', borderColor: '#10b981' }}
+                            onClick={() => openDirectPayoutModal(doc)}
+                          >
+                            <CreditCard size={12} /> Pay Doctor (৳{doc.due_amount.toFixed(2)})
+                          </button>
+                        ) : (
+                          <span style={{ fontSize: '12px', color: '#16a34a', fontWeight: 600 }}>
+                            ✓ All Settled
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -397,9 +486,9 @@ export default function FinancialPage() {
         <div className="card-table">
           <div className="table-header-bar">
             <div>
-              <h2 className="table-title">Doctor Withdrawal Requests ({withdrawals.length})</h2>
+              <h2 className="table-title">Doctor Payout & Withdrawal Requests ({withdrawals.length})</h2>
               <p style={{ fontSize: '12px', color: '#64748b' }}>
-                Doctors request payouts via bKash, Nagad, Rocket, or Bank Transfer. Admin verifies and marks payment resolved.
+                All payout records and doctor requests via bKash, Nagad, Rocket, or Bank Transfer. Review requests, disburse funds, and mark as Paid.
               </p>
             </div>
 
@@ -410,8 +499,8 @@ export default function FinancialPage() {
                 onChange={(e) => setWithdrawalStatusFilter(e.target.value)}
               >
                 <option value="all">All Statuses</option>
-                <option value="pending">Pending Admin Resolution</option>
-                <option value="resolved">Resolved / Paid</option>
+                <option value="pending">Pending Admin Action</option>
+                <option value="paid">Paid / Disbursed</option>
                 <option value="rejected">Rejected</option>
               </select>
             </div>
@@ -420,11 +509,11 @@ export default function FinancialPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Request ID & Date</th>
+                <th>Record ID & Date</th>
                 <th>Doctor</th>
-                <th>Requested Amount</th>
+                <th>Amount</th>
                 <th>Payment Method</th>
-                <th>Account Details</th>
+                <th>Destination Account</th>
                 <th>Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
@@ -433,7 +522,7 @@ export default function FinancialPage() {
               {withdrawals.length === 0 ? (
                 <tr>
                   <td colSpan={7} style={{ textAlign: 'center', padding: '36px', color: '#64748b' }}>
-                    No withdrawal requests found.
+                    No payout or withdrawal records found.
                   </td>
                 </tr>
               ) : (
@@ -473,21 +562,21 @@ export default function FinancialPage() {
                       )}
                     </td>
                     <td>
-                      {w.status === 'resolved' && (
+                      {(w.status === 'paid' || w.status === 'resolved') && (
                         <div>
                           <span className="badge badge-verified" style={{ background: '#d1fae5', color: '#047857' }}>
-                            <CheckCircle2 size={11} /> Resolved
+                            <CheckCircle2 size={11} /> Paid
                           </span>
                           {w.transaction_reference && (
                             <div style={{ fontSize: '10px', color: '#64748b', fontFamily: 'monospace', marginTop: 2 }}>
-                              Ref: {w.transaction_reference}
+                              TrxID: {w.transaction_reference}
                             </div>
                           )}
                         </div>
                       )}
                       {w.status === 'pending' && (
                         <span className="badge badge-warning" style={{ background: '#fef3c7', color: '#b45309' }}>
-                          <Clock size={11} /> Pending Payout
+                          <Clock size={11} /> Pending Action
                         </span>
                       )}
                       {w.status === 'rejected' && (
@@ -511,7 +600,7 @@ export default function FinancialPage() {
                             style={{ background: '#10b981', borderColor: '#10b981' }}
                             onClick={() => openResolveModal(w)}
                           >
-                            Resolve Payment
+                            <CheckCircle2 size={12} /> Mark as Paid
                           </button>
                           <button
                             className="btn btn-outline btn-sm"
@@ -522,9 +611,14 @@ export default function FinancialPage() {
                           </button>
                         </div>
                       )}
-                      {w.status === 'resolved' && (
-                        <span style={{ fontSize: '11px', color: '#16a34a' }}>
-                          ✓ Disbursed
+                      {(w.status === 'paid' || w.status === 'resolved') && (
+                        <span style={{ fontSize: '11px', color: '#16a34a', fontWeight: 600 }}>
+                          ✓ Disbursed & Settled
+                        </span>
+                      )}
+                      {w.status === 'rejected' && (
+                        <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                          Rejected
                         </span>
                       )}
                     </td>
@@ -541,9 +635,9 @@ export default function FinancialPage() {
         <div className="card-table">
           <div className="table-header-bar">
             <div>
-              <h2 className="table-title">Transaction Records ({transactions.length})</h2>
+              <h2 className="table-title">SSLCommerz Financial Ledger ({transactions.length})</h2>
               <p style={{ fontSize: '12px', color: '#64748b' }}>
-                Every payment verified via SSLCommerz Sandbox. Doctor Consultations split 80% Doctor / 20% Platform; Lab fees earned 100% by platform.
+                Auditable log of all consultation fee transactions (80/20 split) and pathology lab orders (100% platform revenue).
               </p>
             </div>
 
@@ -645,26 +739,259 @@ export default function FinancialPage() {
         </div>
       )}
 
-      {/* RESOLVE PAYMENT MODAL */}
+      {/* DIRECT PAY DOCTOR MODAL */}
+      <Modal
+        isOpen={directPayoutModalOpen}
+        onClose={() => setDirectPayoutModalOpen(false)}
+        title={selectedPayoutDoctor ? `Pay Doctor Due: ${selectedPayoutDoctor.doctor_name}` : 'Disburse Payout'}
+      >
+        {selectedPayoutDoctor && (
+          <form onSubmit={handleDirectPayoutSubmit}>
+            <div style={{ padding: '14px 16px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '16px' }}>
+              <div style={{ fontSize: '12px', color: '#64748b' }}>Doctor Due Balance:</div>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{selectedPayoutDoctor.doctor_name}</div>
+              <div style={{ fontSize: '22px', fontWeight: 800, color: '#b45309', marginTop: '4px' }}>
+                ৳{selectedPayoutDoctor.due_amount?.toFixed(2)} BDT
+              </div>
+              <div style={{ fontSize: '12px', color: '#334155', marginTop: '6px' }}>
+                Preferred Payout Method: <strong>{directPayoutForm.payment_method?.toUpperCase()}</strong>
+                {directPayoutForm.payment_method === 'bank' ? (
+                  ` - Bank: ${directPayoutForm.bank_name}, A/C: ${directPayoutForm.account_number}`
+                ) : (
+                  ` - Mobile: ${directPayoutForm.phone_number}`
+                )}
+              </div>
+            </div>
+
+            <div className="form-group" style={{ marginBottom: '12px' }}>
+              <label className="form-label">Payout Amount (BDT) *</label>
+              <input
+                type="number"
+                step="any"
+                className="form-control"
+                required
+                value={directPayoutForm.amount}
+                max={selectedPayoutDoctor.due_amount}
+                onChange={(e) => setDirectPayoutForm({ ...directPayoutForm, amount: e.target.value })}
+                placeholder={`Max: ৳${selectedPayoutDoctor.due_amount}`}
+              />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: '12px' }}>
+              <label className="form-label">Payout Method *</label>
+              <select
+                className="form-control"
+                value={directPayoutForm.payment_method}
+                onChange={(e) => setDirectPayoutForm({ ...directPayoutForm, payment_method: e.target.value })}
+              >
+                <option value="bkash">bKash</option>
+                <option value="nagad">Nagad</option>
+                <option value="rocket">Rocket</option>
+                <option value="bank">Bank Transfer</option>
+              </select>
+            </div>
+
+            {directPayoutForm.payment_method === 'bank' ? (
+              <>
+                <div className="form-group" style={{ marginBottom: '10px' }}>
+                  <label className="form-label">Bank Name</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    required
+                    value={directPayoutForm.bank_name}
+                    onChange={(e) => setDirectPayoutForm({ ...directPayoutForm, bank_name: e.target.value })}
+                  />
+                </div>
+                <div className="form-group" style={{ marginBottom: '10px' }}>
+                  <label className="form-label">Account Number</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    required
+                    value={directPayoutForm.account_number}
+                    onChange={(e) => setDirectPayoutForm({ ...directPayoutForm, account_number: e.target.value })}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="form-group" style={{ marginBottom: '12px' }}>
+                <label className="form-label">{directPayoutForm.payment_method.toUpperCase()} Mobile Number *</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  required
+                  value={directPayoutForm.phone_number}
+                  onChange={(e) => setDirectPayoutForm({ ...directPayoutForm, phone_number: e.target.value })}
+                />
+              </div>
+            )}
+
+            <div className="form-group" style={{ marginBottom: '12px' }}>
+              <label className="form-label">Payment Transaction ID / Reference (TrxID) *</label>
+              <input
+                type="text"
+                className="form-control"
+                required
+                value={directPayoutForm.transaction_reference}
+                onChange={(e) => setDirectPayoutForm({ ...directPayoutForm, transaction_reference: e.target.value })}
+                placeholder="e.g. BKH98234710, TX_NAGAD_123, or EFT Ref"
+              />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: '18px' }}>
+              <label className="form-label">Disbursal Remarks</label>
+              <input
+                type="text"
+                className="form-control"
+                value={directPayoutForm.admin_notes}
+                onChange={(e) => setDirectPayoutForm({ ...directPayoutForm, admin_notes: e.target.value })}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setDirectPayoutModalOpen(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ background: '#10b981', borderColor: '#10b981' }}
+                disabled={actionLoading}
+              >
+                {actionLoading ? 'Processing...' : 'Confirm & Mark as Paid'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      {/* EDIT PREFERRED METHOD MODAL */}
+      <Modal
+        isOpen={editMethodModalOpen}
+        onClose={() => setEditMethodModalOpen(false)}
+        title={editingDoctor ? `Preferred Payout Method: ${editingDoctor.doctor_name}` : 'Edit Payment Method'}
+      >
+        <form onSubmit={handleSavePreferredMethod}>
+          <div className="form-group" style={{ marginBottom: '12px' }}>
+            <label className="form-label">Select Payout Method *</label>
+            <select
+              className="form-control"
+              value={editMethodForm.method}
+              onChange={(e) => setEditMethodForm({ ...editMethodForm, method: e.target.value })}
+            >
+              <option value="bkash">bKash (Mobile Banking)</option>
+              <option value="nagad">Nagad (Mobile Banking)</option>
+              <option value="rocket">Rocket (DBBL MFS)</option>
+              <option value="bank">Bank Transfer</option>
+            </select>
+          </div>
+
+          {editMethodForm.method === 'bank' ? (
+            <>
+              <div className="form-group" style={{ marginBottom: '10px' }}>
+                <label className="form-label">Bank Name</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  required
+                  placeholder="e.g. Dutch Bangla Bank Ltd"
+                  value={editMethodForm.bank_name}
+                  onChange={(e) => setEditMethodForm({ ...editMethodForm, bank_name: e.target.value })}
+                />
+              </div>
+              <div className="form-group" style={{ marginBottom: '10px' }}>
+                <label className="form-label">Branch Name</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  required
+                  placeholder="e.g. Dhanmondi"
+                  value={editMethodForm.branch_name}
+                  onChange={(e) => setEditMethodForm({ ...editMethodForm, branch_name: e.target.value })}
+                />
+              </div>
+              <div className="form-group" style={{ marginBottom: '10px' }}>
+                <label className="form-label">Account Number</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  required
+                  placeholder="e.g. 152.120.98471"
+                  value={editMethodForm.account_number}
+                  onChange={(e) => setEditMethodForm({ ...editMethodForm, account_number: e.target.value })}
+                />
+              </div>
+              <div className="form-group" style={{ marginBottom: '10px' }}>
+                <label className="form-label">Account Name</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  required
+                  value={editMethodForm.account_name}
+                  onChange={(e) => setEditMethodForm({ ...editMethodForm, account_name: e.target.value })}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="form-group" style={{ marginBottom: '14px' }}>
+              <label className="form-label">{editMethodForm.method.toUpperCase()} Mobile Number *</label>
+              <input
+                type="text"
+                className="form-control"
+                required
+                placeholder="01XXXXXXXXX"
+                value={editMethodForm.phone_number}
+                onChange={(e) => setEditMethodForm({ ...editMethodForm, phone_number: e.target.value })}
+              />
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '18px' }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setEditMethodModalOpen(false)}
+              disabled={actionLoading}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={actionLoading}
+            >
+              {actionLoading ? 'Saving...' : 'Save Preferred Method'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* MARK INCOMING REQUEST AS PAID MODAL */}
       <Modal
         isOpen={resolveModalOpen}
         onClose={() => setResolveModalOpen(false)}
-        title="Resolve Doctor Payout"
+        title="Mark Withdrawal Request as Paid"
       >
         {selectedWithdrawal && (
           <form onSubmit={handleResolveSubmit}>
-            <div style={{ padding: '12px 16px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '16px' }}>
+            <div style={{ padding: '14px 16px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '16px' }}>
               <div style={{ fontSize: '12px', color: '#64748b' }}>Disbursing payout to:</div>
               <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{selectedWithdrawal.doctor_name}</div>
-              <div style={{ fontSize: '18px', fontWeight: 800, color: '#16a34a', marginTop: '6px' }}>
+              <div style={{ fontSize: '20px', fontWeight: 800, color: '#16a34a', marginTop: '4px' }}>
                 ৳{selectedWithdrawal.amount?.toFixed(2)} BDT
               </div>
-              <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
-                Method: <strong>{selectedWithdrawal.payment_method?.toUpperCase()}</strong>
+              <div style={{ fontSize: '12px', color: '#334155', marginTop: '6px' }}>
+                Payout Method: <strong>{selectedWithdrawal.payment_method?.toUpperCase()}</strong>
                 {selectedWithdrawal.payment_method === 'bank' ? (
                   ` - Bank: ${selectedWithdrawal.account_details?.bank_name}, A/C: ${selectedWithdrawal.account_details?.account_number}`
                 ) : (
-                  ` - Number: ${selectedWithdrawal.account_details?.phone_number}`
+                  ` - Phone: ${selectedWithdrawal.account_details?.phone_number}`
                 )}
               </div>
             </div>
@@ -677,7 +1004,7 @@ export default function FinancialPage() {
                 required
                 value={resolveForm.transaction_reference}
                 onChange={(e) => setResolveForm({ ...resolveForm, transaction_reference: e.target.value })}
-                placeholder="e.g. BKH98234710, TX_NAGAD_123, or Cheque No."
+                placeholder="e.g. BKH98234710, TX_NAGAD_123, or EFT Ref No."
               />
             </div>
 
@@ -707,162 +1034,11 @@ export default function FinancialPage() {
                 style={{ background: '#10b981', borderColor: '#10b981' }}
                 disabled={actionLoading}
               >
-                {actionLoading ? 'Disbursing...' : 'Confirm & Mark Resolved'}
+                {actionLoading ? 'Marking as Paid...' : 'Confirm & Mark as Paid'}
               </button>
             </div>
           </form>
         )}
-      </Modal>
-
-      {/* NEW WITHDRAWAL REQUEST MODAL */}
-      <Modal
-        isOpen={newWithdrawalModalOpen}
-        onClose={() => setNewWithdrawalModalOpen(false)}
-        title="Initiate Doctor Withdrawal Request"
-      >
-        <form onSubmit={handleCreateWithdrawalSubmit}>
-          <div className="form-group" style={{ marginBottom: '12px' }}>
-            <label className="form-label">Select Doctor *</label>
-            <select
-              className="form-control"
-              required
-              value={newWithdrawalForm.doctor_id}
-              onChange={(e) => {
-                const doc = doctorsDue.doctors.find(d => d.doctor_id === e.target.value);
-                setNewWithdrawalForm({
-                  ...newWithdrawalForm,
-                  doctor_id: e.target.value,
-                  doctor_name: doc ? doc.doctor_name : '',
-                  amount: doc && doc.due_amount > 0 ? String(doc.due_amount) : '500',
-                });
-              }}
-            >
-              <option value="">-- Choose Doctor --</option>
-              {doctorsDue.doctors.map(d => (
-                <option key={d.doctor_id} value={d.doctor_id}>
-                  {d.doctor_name} (Due: ৳{d.due_amount} BDT)
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-group" style={{ marginBottom: '12px' }}>
-            <label className="form-label">Withdrawal Amount (BDT) *</label>
-            <input
-              type="number"
-              step="any"
-              className="form-control"
-              required
-              value={newWithdrawalForm.amount}
-              onChange={(e) => setNewWithdrawalForm({ ...newWithdrawalForm, amount: e.target.value })}
-              placeholder="e.g. 800"
-            />
-          </div>
-
-          <div className="form-group" style={{ marginBottom: '12px' }}>
-            <label className="form-label">Payout Method *</label>
-            <select
-              className="form-control"
-              value={newWithdrawalForm.payment_method}
-              onChange={(e) => setNewWithdrawalForm({ ...newWithdrawalForm, payment_method: e.target.value })}
-            >
-              <option value="bkash">bKash (Mobile Financial Services)</option>
-              <option value="nagad">Nagad (Mobile Financial Services)</option>
-              <option value="rocket">Rocket (DBBL MFS)</option>
-              <option value="bank">Bank Transfer (EFT / NPSB)</option>
-            </select>
-          </div>
-
-          {newWithdrawalForm.payment_method === 'bank' ? (
-            <>
-              <div className="form-group" style={{ marginBottom: '10px' }}>
-                <label className="form-label">Bank Name</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="e.g. Dutch Bangla Bank, Brac Bank"
-                  value={newWithdrawalForm.bank_name}
-                  onChange={(e) => setNewWithdrawalForm({ ...newWithdrawalForm, bank_name: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="form-group" style={{ marginBottom: '10px' }}>
-                <label className="form-label">Branch Name</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="e.g. Dhanmondi Branch"
-                  value={newWithdrawalForm.branch_name}
-                  onChange={(e) => setNewWithdrawalForm({ ...newWithdrawalForm, branch_name: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="form-group" style={{ marginBottom: '10px' }}>
-                <label className="form-label">Account Number</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="e.g. 152.120.98471"
-                  value={newWithdrawalForm.account_number}
-                  onChange={(e) => setNewWithdrawalForm({ ...newWithdrawalForm, account_number: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="form-group" style={{ marginBottom: '10px' }}>
-                <label className="form-label">Account Holder Name</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="e.g. Dr. Siam Kabir"
-                  value={newWithdrawalForm.account_name}
-                  onChange={(e) => setNewWithdrawalForm({ ...newWithdrawalForm, account_name: e.target.value })}
-                  required
-                />
-              </div>
-            </>
-          ) : (
-            <div className="form-group" style={{ marginBottom: '14px' }}>
-              <label className="form-label">{newWithdrawalForm.payment_method.toUpperCase()} Mobile Number *</label>
-              <input
-                type="text"
-                className="form-control"
-                placeholder="e.g. 01712345678"
-                value={newWithdrawalForm.phone_number}
-                onChange={(e) => setNewWithdrawalForm({ ...newWithdrawalForm, phone_number: e.target.value })}
-                required
-              />
-            </div>
-          )}
-
-          <div className="form-group" style={{ marginBottom: '18px' }}>
-            <label className="form-label">Optional Notes</label>
-            <input
-              type="text"
-              className="form-control"
-              placeholder="e.g. Consultation earnings withdrawal"
-              value={newWithdrawalForm.notes}
-              onChange={(e) => setNewWithdrawalForm({ ...newWithdrawalForm, notes: e.target.value })}
-            />
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setNewWithdrawalModalOpen(false)}
-              disabled={actionLoading}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={actionLoading}
-            >
-              {actionLoading ? 'Submitting...' : 'Submit Withdrawal Request'}
-            </button>
-          </div>
-        </form>
       </Modal>
     </div>
   );

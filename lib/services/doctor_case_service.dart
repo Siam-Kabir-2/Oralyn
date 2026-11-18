@@ -184,6 +184,50 @@ class DoctorCaseService {
     });
   }
 
+  Future<Map<String, dynamic>> payoutBalance() async =>
+      _get('/doctor/payouts/balance');
+
+  Future<List<Map<String, dynamic>>> withdrawalHistory() async {
+    final body = await _get('/doctor/payouts/withdrawals');
+    final items = body['items'];
+    if (items is! List) return [];
+    return List.unmodifiable(items.cast<Map<String, dynamic>>());
+  }
+
+  Future<Map<String, dynamic>> requestWithdrawal({
+    required double amount,
+    required String paymentMethod,
+    required Map<String, dynamic> accountDetails,
+    String notes = '',
+  }) async {
+    try {
+      final context = await _context();
+      final response = await _client
+          .post(
+            context.base.resolve('/doctor/payouts/withdraw'),
+            headers: {
+              'authorization': 'Bearer ${context.token}',
+              'content-type': 'application/json'
+            },
+            body: jsonEncode({
+              'amount': amount,
+              'payment_method': paymentMethod,
+              'account_details': accountDetails,
+              'notes': notes,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+      _check(response);
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } on TimeoutException {
+      throw const DoctorCaseException('Withdrawal request timed out. Try again.');
+    } on http.ClientException {
+      throw const DoctorCaseException('Unable to reach the server. Check your connection.');
+    } on FormatException {
+      throw const DoctorCaseException('Server response is invalid.');
+    }
+  }
+
   void close() {
     if (_ownsClient) _client.close();
   }

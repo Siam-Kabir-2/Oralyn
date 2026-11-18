@@ -97,6 +97,61 @@ router.get('/withdrawals', (req, res, next) => {
 });
 
 /**
+ * POST /api/financial/direct-payout
+ * Admin directly pays doctor due amount via doctor's preferred payout method
+ */
+router.post('/direct-payout', async (req, res) => {
+  try {
+    const {
+      doctor_id,
+      doctor_name,
+      amount,
+      payment_method,
+      account_details,
+      transaction_reference,
+      admin_notes,
+    } = req.body;
+
+    const payout = await withdrawalStore.directPayout({
+      doctor_id,
+      doctor_name,
+      amount,
+      payment_method,
+      account_details,
+      transaction_reference,
+      admin_notes,
+      resolved_by: 'Super Admin',
+    });
+
+    res.json({
+      success: true,
+      data: payout,
+      message: `Successfully disbursed ৳${payout.amount} to ${payout.doctor_name} via ${payout.payment_method.toUpperCase()}. Due amount settled.`,
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * PUT /api/financial/doctor/:doctorId/preferred-payout-method
+ * Admin or Doctor updates preferred payout method
+ */
+router.put('/doctor/:doctorId/preferred-payout-method', (req, res) => {
+  try {
+    const { doctorId } = req.params;
+    const updated = withdrawalStore.setDoctorPreferredPayoutMethod(doctorId, req.body);
+    res.json({
+      success: true,
+      data: updated,
+      message: 'Preferred payout method updated successfully',
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+/**
  * POST /api/financial/withdrawals/:id/resolve
  * Admin resolves a doctor withdrawal payment
  */

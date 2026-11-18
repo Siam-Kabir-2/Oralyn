@@ -24,6 +24,7 @@ function enrichDoctor(doctor) {
 
   return {
     ...doctor,
+    is_suspended: isSuspended,
     is_suspension_expired: isSuspensionExpired,
     suspension_remaining_ms: remainingMs,
   };

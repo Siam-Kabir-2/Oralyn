@@ -2,19 +2,30 @@ const express = require('express');
 const { getSupabaseClient } = require('../supabase');
 const { getClerkUser, getClerkUsers } = require('../clerk');
 const banStore = require('../banStore');
+const patientDetailsStore = require('../patientDetailsStore');
 
 const router = express.Router();
 
 /**
- * GET /api/patients
- * List all patient profiles, safe against missing DB columns and enriched with Clerk identity
+ * Helper to fetch profiles safely with display_name, email, phone if available
  */
-router.get('/', async (req, res, next) => {
+async function fetchProfilesSafe(supabase, search) {
   try {
-    const supabase = getSupabaseClient();
-    const { status, search } = req.query;
+    let query = supabase
+      .from('profiles')
+      .select('clerk_user_id, application_role, display_name, email, phone, created_at, updated_at')
+      .eq('application_role', 'patient')
+      .order('created_at', { ascending: false });
 
-    // Only query known existing base columns on profiles
+    if (search && search.trim()) {
+      query = query.ilike('clerk_user_id', `%${search.trim()}%`);
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    // If display_name / email columns don't exist yet in Supabase schema, fallback to base columns
     let query = supabase
       .from('profiles')
       .select('clerk_user_id, application_role, created_at, updated_at')
@@ -25,8 +36,22 @@ router.get('/', async (req, res, next) => {
       query = query.ilike('clerk_user_id', `%${search.trim()}%`);
     }
 
-    const { data: profiles, error } = await query;
+    const { data, error } = await query;
     if (error) throw error;
+    return data || [];
+  }
+}
+
+/**
+ * GET /api/patients
+ * List all patient profiles, safe against missing DB columns and enriched with Clerk + patientDetailsStore
+ */
+router.get('/', async (req, res, next) => {
+  try {
+    const supabase = getSupabaseClient();
+    const { status, search } = req.query;
+
+    const profiles = await fetchProfilesSafe(supabase, search);
 
     // Fetch aggregate screening counts per patient
     const { data: screenings } = await supabase
@@ -53,7 +78,7 @@ router.get('/', async (req, res, next) => {
     }
 
     // Enrich with Clerk identity
-    const userIds = (profiles || []).map((p) => p.clerk_user_id);
+    const userIds = profiles.map((p) => p.clerk_user_id);
     const clerkDetails = await getClerkUsers(userIds);
     const clerkMap = {};
     clerkDetails.forEach((c) => {
@@ -61,18 +86,33 @@ router.get('/', async (req, res, next) => {
     });
 
     const allBans = banStore.getAllBans();
+    const allPatientDetails = patientDetailsStore.getAllDetails();
 
-    let items = (profiles || []).map((p) => {
+    let items = profiles.map((p) => {
+      const pDetails = allPatientDetails[p.clerk_user_id] || {};
       const c = clerkMap[p.clerk_user_id] || {};
       const ban = allBans[p.clerk_user_id] || null;
       const isBanned = Boolean(ban && ban.is_banned);
 
+      const displayName =
+        p.display_name ||
+        pDetails.display_name ||
+        c.display_name ||
+        `Patient (${p.clerk_user_id.substring(p.clerk_user_id.length - 8)})`;
+
+      const email = p.email || pDetails.email || c.email || null;
+      const phone = p.phone || pDetails.phone || c.phone || null;
+      const gender = pDetails.gender || null;
+      const notes = pDetails.notes || null;
+
       return {
         clerk_user_id: p.clerk_user_id,
         application_role: p.application_role,
-        display_name: c.display_name || `Patient (${p.clerk_user_id.substring(p.clerk_user_id.length - 8)})`,
-        email: c.email || null,
-        phone: c.phone || null,
+        display_name: displayName,
+        email: email,
+        phone: phone,
+        gender: gender,
+        notes: notes,
         avatar_url: c.avatar_url || null,
         last_sign_in_at: c.last_sign_in_at || null,
         clerk_connected: Boolean(c.clerk_connected),
@@ -101,26 +141,41 @@ router.get('/', async (req, res, next) => {
 
 /**
  * GET /api/patients/:id
- * Get patient details enriched from Clerk with screenings & review requests
+ * Get patient details enriched from Supabase, Clerk, and patientDetailsStore
  */
 router.get('/:id', async (req, res, next) => {
   try {
     const supabase = getSupabaseClient();
     const { id } = req.params;
 
-    const { data: profile, error } = await supabase
-      .from('profiles')
-      .select('clerk_user_id, application_role, created_at, updated_at')
-      .eq('clerk_user_id', id)
-      .maybeSingle();
+    let profile = null;
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('clerk_user_id, application_role, display_name, email, phone, created_at, updated_at')
+        .eq('clerk_user_id', id)
+        .maybeSingle();
 
-    if (error) throw error;
+      if (error) throw error;
+      profile = data;
+    } catch (_) {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('clerk_user_id, application_role, created_at, updated_at')
+        .eq('clerk_user_id', id)
+        .maybeSingle();
+
+      if (error) throw error;
+      profile = data;
+    }
+
     if (!profile) {
       return res.status(404).json({ error: 'Patient profile not found' });
     }
 
-    // Fetch live identity details from Clerk
+    // Fetch live identity details from Clerk and local patient store
     const clerkInfo = await getClerkUser(id);
+    const pDetails = patientDetailsStore.getDetails(id) || {};
     const ban = banStore.getBan(id);
 
     // Fetch patient's screenings
@@ -138,13 +193,26 @@ router.get('/:id', async (req, res, next) => {
       .eq('patient_id', id)
       .order('created_at', { ascending: false });
 
+    const displayName =
+      profile.display_name ||
+      pDetails.display_name ||
+      clerkInfo.display_name ||
+      `Patient (${profile.clerk_user_id.substring(profile.clerk_user_id.length - 8)})`;
+
+    const email = profile.email || pDetails.email || clerkInfo.email || null;
+    const phone = profile.phone || pDetails.phone || clerkInfo.phone || null;
+    const gender = pDetails.gender || null;
+    const notes = pDetails.notes || null;
+
     res.json({
       profile: {
         clerk_user_id: profile.clerk_user_id,
         application_role: profile.application_role,
-        display_name: clerkInfo.display_name || `Patient (${profile.clerk_user_id.substring(profile.clerk_user_id.length - 8)})`,
-        email: clerkInfo.email,
-        phone: clerkInfo.phone,
+        display_name: displayName,
+        email: email,
+        phone: phone,
+        gender: gender,
+        notes: notes,
         avatar_url: clerkInfo.avatar_url,
         last_sign_in_at: clerkInfo.last_sign_in_at,
         clerk_connected: clerkInfo.clerk_connected,
@@ -156,6 +224,44 @@ router.get('/:id', async (req, res, next) => {
       },
       screenings: screenings || [],
       review_requests: reviews || [],
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * PUT /api/patients/:id
+ * Update patient personal details (display name, email, phone, gender, notes)
+ */
+router.put('/:id', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { display_name, email, phone, gender, notes } = req.body;
+
+    const supabase = getSupabaseClient();
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('clerk_user_id, application_role')
+      .eq('clerk_user_id', id)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!profile) {
+      return res.status(404).json({ error: 'Patient profile not found' });
+    }
+
+    const updated = await patientDetailsStore.setDetails(id, {
+      display_name,
+      email,
+      phone,
+      gender,
+      notes,
+    });
+
+    res.json({
+      message: 'Patient details updated successfully',
+      patient: updated,
     });
   } catch (err) {
     next(err);
@@ -244,6 +350,7 @@ router.delete('/:id', async (req, res, next) => {
     const { id } = req.params;
 
     banStore.removeBan(id);
+    patientDetailsStore.removeDetails(id);
 
     // 1. Fetch user's screenings
     const { data: userScreenings } = await supabase

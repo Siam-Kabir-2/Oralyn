@@ -1,0 +1,11 @@
+{
+  "user_3MICQ0hgsgO6H5voYngC9KYpuT9": {
+    "clerk_user_id": "user_3MICQ0hgsgO6H5voYngC9KYpuT9",
+    "display_name": "Test Verified Patient",
+    "email": "verified.patient@example.com",
+    "phone": "+1 555-0123",
+    "gender": "Female",
+    "notes": "Integration test note",
+    "updated_at": "2026-11-18T21:36:15.385Z"
+  }
+}

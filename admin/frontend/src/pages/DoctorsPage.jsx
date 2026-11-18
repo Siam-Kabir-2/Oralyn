@@ -103,6 +103,7 @@ export default function DoctorsPage() {
         qualification: '',
         registration_reference: '',
         workplace: '',
+        consultation_fee: 500,
         verification_state: 'verified',
       });
       loadDoctors();

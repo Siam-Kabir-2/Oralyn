@@ -152,9 +152,16 @@ router.post('/', async (req, res, next) => {
       });
     }
 
-    const doctorUserId = (clerk_user_id && clerk_user_id.trim())
-      ? clerk_user_id.trim()
-      : `user_doc_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    let doctorUserId = (clerk_user_id && clerk_user_id.trim()) || '';
+    if (!doctorUserId) {
+      // Must satisfy check constraint: profiles_clerk_id: (clerk_user_id ~ '^user_[A-Za-z0-9]+$')
+      const rand = Math.random().toString(36).substring(2, 10);
+      doctorUserId = `user_doc${Date.now()}${rand}`;
+    } else {
+      // Sanitize: ensure prefix is 'user_' followed strictly by alphanumeric characters
+      const clean = doctorUserId.replace(/^user_/, '').replace(/[^A-Za-z0-9]/g, '');
+      doctorUserId = `user_${clean || ('doc' + Date.now())}`;
+    }
 
     // 1. Ensure profile exists in profiles table
     const { error: profileError } = await supabase
@@ -169,6 +176,10 @@ router.post('/', async (req, res, next) => {
     // 2. Insert into doctor_profiles
     const now = new Date().toISOString();
     const isVerified = verification_state === 'verified';
+    const consultationFee = req.body.consultation_fee !== undefined
+      ? parseInt(req.body.consultation_fee, 10) || 500
+      : 500;
+
     const { data: doctor, error: docError } = await supabase
       .from('doctor_profiles')
       .insert({
@@ -187,9 +198,7 @@ router.post('/', async (req, res, next) => {
 
     if (docError) throw docError;
 
-    if (req.body.consultation_fee !== undefined) {
-      await doctorFeeStore.setDoctorFee(doctorUserId, req.body.consultation_fee);
-    }
+    await doctorFeeStore.setDoctorFee(doctorUserId, consultationFee);
 
     res.status(201).json({
       message: 'Doctor added successfully',

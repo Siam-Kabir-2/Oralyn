@@ -1,0 +1,17 @@
+{
+  "name": "oralyn-lab-backend",
+  "version": "1.0.0",
+  "description": "Oralyn Pathology Lab Management Service (Express + Supabase)",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

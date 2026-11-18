@@ -262,6 +262,30 @@ router.put('/:id', async (req, res, next) => {
 });
 
 /**
+ * PUT /api/doctors/:id/fee
+ * Superadmin updates consultation fee for a doctor
+ */
+router.put('/:id/fee', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const fee = parseInt(req.body.consultation_fee, 10);
+    if (isNaN(fee) || fee < 0) {
+      return res.status(400).json({ error: 'Valid consultation fee is required' });
+    }
+
+    const savedFee = await doctorFeeStore.setDoctorFee(id, fee);
+    res.json({
+      success: true,
+      doctor_id: id,
+      consultation_fee: savedFee,
+      message: `Doctor consultation fee updated to ${savedFee} BDT`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
  * POST /api/doctors/:id/verify
  * Approve/verify a doctor
  */

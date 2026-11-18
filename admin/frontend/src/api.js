@@ -119,6 +119,27 @@ export const api = {
     if (params.search) query.set('search', params.search);
     return request(`/financial/transactions?${query.toString()}`);
   },
+  getDoctorsDue: () => request('/financial/doctors-due'),
+  getWithdrawals: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.status) query.set('status', params.status);
+    if (params.doctor_id) query.set('doctor_id', params.doctor_id);
+    return request(`/financial/withdrawals?${query.toString()}`);
+  },
+  resolveWithdrawal: (id, payload = {}) => request(`/financial/withdrawals/${id}/resolve`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  rejectWithdrawal: (id, payload = {}) => request(`/financial/withdrawals/${id}/reject`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  requestDoctorWithdrawal: (doctorId, payload) => request(`/financial/doctor/${doctorId}/withdraw`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  getDoctorBalance: (doctorId) => request(`/financial/doctor/${doctorId}/balance`),
+  getDoctorWithdrawals: (doctorId) => request(`/financial/doctor/${doctorId}/withdrawals`),
 
   // Payment (SSLCommerz Developer Sandbox)
   initiateConsultationPayment: (payload) => request('/payment/initiate-consultation', {

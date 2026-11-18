@@ -15,6 +15,7 @@
  */
 
 const http = require('http');
+const { getTOTPSecret, generateTOTP } = require('../admin/backend/src/auth');
 
 const ADMIN_BACKEND = 'http://localhost:5000';
 const LAB_BACKEND = 'http://localhost:5050';
@@ -67,14 +68,28 @@ async function runTest() {
   console.log('🩺 RUNNING FULL CLINICAL & FINANCIAL LIFECYCLE E2E TEST');
   console.log('================================================================\n');
 
+  // STEP 0: Authenticate Superadmin with Google Authenticator TOTP
+  console.log('Step 0: Superadmin logs in via 2FA Google Authenticator code');
+  const totpSecret = getTOTPSecret();
+  const totpCode = generateTOTP(totpSecret);
+  const loginRes = await request(`${ADMIN_BACKEND}/api/auth/login`, {
+    method: 'POST'
+  }, { code: totpCode });
+
+  assert(loginRes.status === 200, 'Superadmin 2FA login successful (status 200)');
+  const adminToken = loginRes.data.token;
+  assert(adminToken && adminToken.length > 20, 'Received valid 15-minute Superadmin session token');
+  const authHeaders = { Authorization: `Bearer ${adminToken}` };
+
   // STEP 1: Admin sets Doctor Consultation Fee
-  console.log('Step 1: Superadmin manages doctor consultation fee');
+  console.log('\nStep 1: Superadmin manages doctor consultation fee');
   const testDoctorId = 'doc_test_specialist_01';
   const testDoctorName = 'Dr. Tahmina Akter (Oral Surgeon)';
   const consultationFee = 1000.00;
 
   const setFeeRes = await request(`${ADMIN_BACKEND}/api/doctors/${testDoctorId}/fee`, {
-    method: 'PUT'
+    method: 'PUT',
+    headers: authHeaders
   }, { consultation_fee: consultationFee });
 
   assert(setFeeRes.status === 200, `Set doctor fee response status is 200 (got ${setFeeRes.status})`);
@@ -185,8 +200,8 @@ async function runTest() {
   });
 
   assert(confirmLabRes.status === 200, 'Confirm lab payment returned 200');
-  assert(confirmLabRes.data.transaction.doctor_share === 500, 'Recorded lab doctor payout is 500 BDT (25%)');
-  assert(confirmLabRes.data.transaction.platform_share === 1500, 'Recorded lab platform revenue is 1500 BDT (75%)');
+  assert(confirmLabRes.data.transaction.doctor_share === 0, 'Lab Earn = Platform Earn: Doctor share is 0 BDT');
+  assert(confirmLabRes.data.transaction.platform_share === 2000, 'Recorded lab platform revenue is 2000 BDT (100% Platform)');
 
   // STEP 6: Lab Panel receives order, technician starts analysis & submits pathology report
   console.log('\nStep 6: Lab panel processes order and submits pathology report');
@@ -216,11 +231,13 @@ async function runTest() {
 
   // STEP 7: Superadmin Financial Ledger verification
   console.log('\nStep 7: Superadmin verifies financial ledger statistics');
-  const statsRes = await request(`${ADMIN_BACKEND}/api/financial/stats`);
+  const statsRes = await request(`${ADMIN_BACKEND}/api/financial/stats`, {
+    headers: authHeaders
+  });
   assert(statsRes.status === 200, 'Financial stats endpoint returned 200');
-  assert(statsRes.data.total_gross_volume >= 3000, `Gross volume reflects consultation + lab transactions (BDT ${statsRes.data.total_gross_volume})`);
-  assert(statsRes.data.total_doctor_payouts >= 1300, `Doctor payouts reflect 80% + 25% splits (BDT ${statsRes.data.total_doctor_payouts})`);
-  assert(statsRes.data.total_platform_revenue >= 1700, `Platform net revenue reflects 20% + 75% splits (BDT ${statsRes.data.total_platform_revenue})`);
+  assert(statsRes.data.total_gross_revenue >= 3000, `Gross volume reflects consultation + lab transactions (BDT ${statsRes.data.total_gross_revenue})`);
+  assert(statsRes.data.total_doctor_payouts >= 800, `Doctor earnings reflect 80% consultation split (BDT ${statsRes.data.total_doctor_payouts})`);
+  assert(statsRes.data.total_platform_earnings >= 1700, `Platform net revenue reflects 20% consult + 100% lab splits (BDT ${statsRes.data.total_platform_earnings})`);
 
   console.log('\n================================================================');
   console.log('🎉 ALL CLINICAL & FINANCIAL LIFECYCLE TESTS PASSED PERFECTLY!');

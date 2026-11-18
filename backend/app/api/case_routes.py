@@ -460,3 +460,83 @@ async def download_patient_prescription_pdf(
             "Content-Disposition": f'inline; filename="{filename}"'
         }
     )
+
+
+class DoctorWithdrawalInput(BaseModel):
+    amount: float = Field(gt=0)
+    payment_method: str = Field(description="bkash, nagad, rocket, or bank")
+    account_details: dict = Field(default_factory=dict)
+    notes: str = ""
+
+
+@router.get("/doctor/payouts/balance")
+async def get_doctor_payout_balance(
+    request: Request, identity: AuthenticatedUser = Depends(authenticated_user),
+):
+    """Doctor checks their due amount and withdrawal balance."""
+    repository = _repository(request)
+    try:
+        profile = await repository.identity_profile(
+            request.state.session_token, identity.user_id
+        )
+        doctor = profile.get("doctor_profiles")
+        if profile["application_role"] != "doctor" or not doctor:
+            raise HTTPException(403, "Doctor account required")
+        balance = CaseWorkflowService.get_doctor_balance(str(identity.user_id))
+        return balance
+    finally:
+        await repository.close()
+
+
+@router.post("/doctor/payouts/withdraw")
+async def request_doctor_payout(
+    payload: DoctorWithdrawalInput, request: Request,
+    identity: AuthenticatedUser = Depends(authenticated_user),
+):
+    """Doctor requests a withdrawal via bkash, nagad, rocket, or bank."""
+    repository = _repository(request)
+    try:
+        profile = await repository.identity_profile(
+            request.state.session_token, identity.user_id
+        )
+        doctor = profile.get("doctor_profiles")
+        if profile["application_role"] != "doctor" or not doctor:
+            raise HTTPException(403, "Doctor account required")
+        doctor_name = doctor.get("display_name") or "Dr. Specialist"
+        try:
+            req = CaseWorkflowService.request_withdrawal(
+                doctor_id=str(identity.user_id),
+                doctor_name=doctor_name,
+                amount=payload.amount,
+                payment_method=payload.payment_method,
+                account_details=payload.account_details,
+                notes=payload.notes
+            )
+            return {
+                "success": True,
+                "withdrawal": req,
+                "message": "Withdrawal request submitted. Admin will disburse payment."
+            }
+        except ValueError as err:
+            raise HTTPException(400, str(err))
+    finally:
+        await repository.close()
+
+
+@router.get("/doctor/payouts/withdrawals")
+async def list_doctor_payout_requests(
+    request: Request, identity: AuthenticatedUser = Depends(authenticated_user),
+):
+    """Doctor views their past withdrawal requests."""
+    repository = _repository(request)
+    try:
+        profile = await repository.identity_profile(
+            request.state.session_token, identity.user_id
+        )
+        doctor = profile.get("doctor_profiles")
+        if profile["application_role"] != "doctor" or not doctor:
+            raise HTTPException(403, "Doctor account required")
+        items = CaseWorkflowService.get_doctor_withdrawals(str(identity.user_id))
+        return {"items": items, "total": len(items)}
+    finally:
+        await repository.close()

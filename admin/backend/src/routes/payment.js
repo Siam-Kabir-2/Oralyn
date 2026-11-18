@@ -163,15 +163,16 @@ router.post('/initiate-lab', async (req, res, next) => {
       product_category: 'Pathology Diagnostics',
     });
 
-    const doctorShare = doctor_commission_waived ? 0.00 : parseFloat((amount * 0.25).toFixed(2));
-    const platformShare = parseFloat((amount * 0.75).toFixed(2));
+    // Lab earnings belong 100% to Platform (Lab Earn = Platform Earn)
+    const doctorShare = 0.00;
+    const platformShare = amount;
 
     res.json({
       ...session,
       split: {
-        doctor_share_25_percent: doctorShare,
-        platform_share_75_percent: platformShare,
-        is_commission_waived: Boolean(doctor_commission_waived),
+        doctor_share: 0.00,
+        platform_share_100_percent: platformShare,
+        note: 'Lab earnings belong 100% to platform'
       },
     });
   } catch (err) {

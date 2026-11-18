@@ -179,7 +179,7 @@ const financialStore = {
   },
 
   /**
-   * Record a lab test payment (25% doctor unless waived, 75% platform)
+   * Record a lab test payment (100% Platform / Lab Facility Revenue)
    */
   async recordLabPayment({
     screening_id,
@@ -198,9 +198,9 @@ const financialStore = {
     const all = loadTransactions();
     const gross = parseFloat(total_amount) || 0.00;
 
-    // Split rule: 25% doctor, 75% platform. If waived, doctor gets 0.
-    const doctorShare = doctor_commission_waived ? 0.00 : parseFloat((gross * 0.25).toFixed(2));
-    const platformShare = parseFloat((gross * 0.75).toFixed(2));
+    // Split rule: Lab revenue belongs 100% to platform (Lab Earn = Platform Earn)
+    const doctorShare = 0.00;
+    const platformShare = gross;
 
     const testSummary = test_names.length > 0 ? test_names.join(', ') : 'Oral Pathology Tests';
 
@@ -216,13 +216,13 @@ const financialStore = {
       total_amount: gross,
       doctor_share: doctorShare,
       platform_share: platformShare,
-      is_doctor_commission_waived: Boolean(doctor_commission_waived),
+      is_doctor_commission_waived: true,
       payment_gateway: 'sslcommerz_sandbox',
       gateway_tran_id: gateway_tran_id || `ORALYN_TX_LAB_${Date.now()}`,
       gateway_val_id: gateway_val_id || `VAL_LAB_${Date.now()}`,
       payment_status,
       currency: 'BDT',
-      description: `Lab Tests: ${testSummary} (${doctor_commission_waived ? 'Doctor 25% Commission Waived' : '25% Doctor / 75% Platform'})`,
+      description: `Lab Tests: ${testSummary} (100% Platform Revenue)`,
       created_at: new Date().toISOString(),
       paid_at: new Date().toISOString(),
     };
@@ -287,10 +287,19 @@ const financialStore = {
       }
     }
 
+    let doctorBalances = { total_platform_due_to_doctors: 0, total_platform_paid_out: 0 };
+    try {
+      const withdrawalStore = require('./withdrawalStore');
+      doctorBalances = withdrawalStore.getAllDoctorsDueBalances();
+    } catch (_) {}
+
     return {
       total_gross_revenue: parseFloat(totalGrossRevenue.toFixed(2)),
       total_platform_earnings: parseFloat(totalPlatformEarnings.toFixed(2)),
       total_doctor_payouts: parseFloat(totalDoctorPayouts.toFixed(2)),
+      total_doctor_earned: parseFloat(totalDoctorPayouts.toFixed(2)),
+      total_doctor_due: doctorBalances.total_platform_due_to_doctors,
+      total_doctor_paid_out: doctorBalances.total_platform_paid_out,
       consultation_transactions_count: consultationCount,
       lab_transactions_count: labTestCount,
       waived_commission_orders_count: waivedCommissionCount,

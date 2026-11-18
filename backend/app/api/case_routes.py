@@ -1,12 +1,14 @@
 """Patient review consent and assigned case discovery."""
 
 from uuid import UUID
+import base64
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.core.auth import AuthenticatedUser, authenticated_user
 from app.persistence.supabase import PersistenceConflict, PersistenceUnavailable
+from app.services.case_workflow_service import CaseWorkflowService
 
 
 router = APIRouter(tags=["case-management"])
@@ -23,6 +25,32 @@ class DoctorReviewInput(BaseModel):
     recommendations: str = Field(min_length=1, max_length=4000)
     follow_up: str = Field(min_length=1, max_length=2000)
     submit: bool = False
+
+
+class LabTestItem(BaseModel):
+    test_code: str
+    test_name: str
+    fee: float = 0.0
+
+
+class LabOrderInput(BaseModel):
+    tests: list[LabTestItem] = Field(min_length=1)
+    clinical_notes: str = ""
+    waive_commission: bool = False
+
+
+class MedicationItem(BaseModel):
+    name: str
+    dosage: str = ""
+    frequency: str = ""
+    instructions: str = ""
+
+
+class PrescriptionCreateInput(BaseModel):
+    diagnosis: str = Field(min_length=1, max_length=1000)
+    medications: list[MedicationItem] = Field(default_factory=list)
+    clinical_advice: str = Field(default="", max_length=2000)
+    next_follow_up: str = Field(default="", max_length=500)
 
 
 def _repository(request: Request):
@@ -222,3 +250,213 @@ async def save_review(
         raise _unavailable() from None
     finally:
         await repository.close()
+
+
+@router.post("/doctor/cases/{assignment_id}/lab-order")
+async def create_case_lab_order(
+    assignment_id: UUID, payload: LabOrderInput, request: Request,
+    identity: AuthenticatedUser = Depends(authenticated_user),
+):
+    """Doctor requests diagnostic tests from Lab Panel.
+    Sets case status to 'waiting_for_lab_report'.
+    """
+    repository = _repository(request)
+    try:
+        profile = await repository.identity_profile(
+            request.state.session_token, identity.user_id
+        )
+        doctor = profile.get("doctor_profiles")
+        if (profile["application_role"] != "doctor" or not doctor
+                or doctor["verification_state"] != "verified"):
+            raise HTTPException(403, "Verified Doctor account required")
+
+        assignments = await repository.list_assigned_cases(request.state.session_token)
+        assignment = next((item for item in assignments if item["id"] == str(assignment_id)), None)
+        if assignment is None:
+            raise HTTPException(404, "Case not found")
+
+        screening_id = assignment["review_requests"]["screening_id"]
+        screening = await repository.get_screening(request.state.session_token, screening_id)
+        patient_id = screening.get("owner_id") if screening else "patient_unknown"
+        patient_name = screening.get("patient_name") if screening else "Patient"
+
+        doctor_name = doctor.get("display_name") or "Dr. Assigned Clinician"
+
+        order = CaseWorkflowService.create_lab_referral(
+            screening_id=str(screening_id),
+            case_assignment_id=str(assignment_id),
+            doctor_id=str(identity.user_id),
+            doctor_name=doctor_name,
+            patient_id=str(patient_id),
+            patient_name=patient_name,
+            tests=[t.model_dump() for t in payload.tests],
+            clinical_notes=payload.clinical_notes,
+            waive_commission=payload.waive_commission,
+        )
+
+        return {
+            "success": True,
+            "order": order,
+            "case_status": "waiting_for_lab_report",
+            "message": "Lab order created. Patient will be notified to pay lab fees via SSLCommerz."
+        }
+    except PermissionError:
+        raise HTTPException(404, "Case not found") from None
+    except PersistenceUnavailable:
+        raise _unavailable() from None
+    finally:
+        await repository.close()
+
+
+@router.get("/doctor/cases/{assignment_id}/lab-report")
+async def get_case_lab_report(
+    assignment_id: UUID, request: Request,
+    identity: AuthenticatedUser = Depends(authenticated_user),
+):
+    """Doctor views pathology report findings for the case."""
+    repository = _repository(request)
+    try:
+        profile = await repository.identity_profile(
+            request.state.session_token, identity.user_id
+        )
+        doctor = profile.get("doctor_profiles")
+        if (profile["application_role"] != "doctor" or not doctor
+                or doctor["verification_state"] != "verified"):
+            raise HTTPException(403, "Verified Doctor account required")
+
+        order = CaseWorkflowService.get_lab_order_for_case(str(assignment_id))
+        if not order:
+            return {
+                "has_lab_order": False,
+                "message": "No lab investigation requested for this case."
+            }
+
+        return {
+            "has_lab_order": True,
+            "order_id": order["id"],
+            "order_status": order["order_status"],
+            "payment_status": order["payment_status"],
+            "report_findings": order.get("report_findings"),
+            "report_summary": order.get("report_summary"),
+            "technician_name": order.get("technician_name"),
+            "completed_at": order.get("completed_at"),
+            "is_ready": order["order_status"] in ("completed", "report_ready")
+        }
+    except PermissionError:
+        raise HTTPException(404, "Case not found") from None
+    except PersistenceUnavailable:
+        raise _unavailable() from None
+    finally:
+        await repository.close()
+
+
+@router.post("/doctor/cases/{assignment_id}/prescription")
+async def create_prescription(
+    assignment_id: UUID, payload: PrescriptionCreateInput, request: Request,
+    identity: AuthenticatedUser = Depends(authenticated_user),
+):
+    """Doctor creates prescription, generates prescription.pdf, and resolves case."""
+    repository = _repository(request)
+    try:
+        profile = await repository.identity_profile(
+            request.state.session_token, identity.user_id
+        )
+        doctor = profile.get("doctor_profiles")
+        if (profile["application_role"] != "doctor" or not doctor
+                or doctor["verification_state"] != "verified"):
+            raise HTTPException(403, "Verified Doctor account required")
+
+        assignments = await repository.list_assigned_cases(request.state.session_token)
+        assignment = next((item for item in assignments if item["id"] == str(assignment_id)), None)
+        if assignment is None:
+            raise HTTPException(404, "Case not found")
+
+        screening_id = assignment["review_requests"]["screening_id"]
+        screening = await repository.get_screening(request.state.session_token, screening_id)
+        patient_id = screening.get("owner_id") if screening else "patient_unknown"
+        patient_name = screening.get("patient_name") if screening else "Patient"
+
+        # Check for any lab findings
+        lab_order = CaseWorkflowService.get_lab_order_for_case(str(assignment_id))
+        lab_summary = None
+        if lab_order and lab_order.get("report_findings"):
+            lab_summary = f"{lab_order.get('report_summary', '')} ({lab_order.get('report_findings', '')})"
+
+        doctor_name = doctor.get("display_name") or "Dr. Assigned Specialist"
+        doctor_title = f"{doctor.get('qualification', '')} - {doctor.get('specialization', '')}".strip(" -")
+        doctor_reg = doctor.get("registration_reference") or "BMDC Verified"
+
+        rx = CaseWorkflowService.issue_prescription(
+            case_assignment_id=str(assignment_id),
+            screening_id=str(screening_id),
+            doctor_id=str(identity.user_id),
+            doctor_name=doctor_name,
+            doctor_title=doctor_title,
+            doctor_reg_no=doctor_reg,
+            patient_id=str(patient_id),
+            patient_name=patient_name,
+            diagnosis=payload.diagnosis,
+            medications=[m.model_dump() for m in payload.medications],
+            clinical_advice=payload.clinical_advice,
+            next_follow_up=payload.next_follow_up,
+            lab_findings=lab_summary,
+        )
+
+        return {
+            "success": True,
+            "prescription_id": rx["id"],
+            "case_status": "resolved",
+            "pdf_filename": rx["pdf_filename"],
+            "message": "Prescription generated and signed. Case is now marked as resolved."
+        }
+    except PermissionError:
+        raise HTTPException(404, "Case not found") from None
+    except PersistenceUnavailable:
+        raise _unavailable() from None
+    finally:
+        await repository.close()
+
+
+@router.get("/screenings/{screening_id}/prescription")
+async def get_patient_prescription(
+    screening_id: UUID, request: Request,
+    identity: AuthenticatedUser = Depends(authenticated_user),
+):
+    """Patient retrieves completed prescription."""
+    rx = CaseWorkflowService.get_prescription(str(screening_id))
+    if not rx:
+        raise HTTPException(404, "Prescription not yet available for this screening.")
+    return {
+        "success": True,
+        "prescription": {
+            "id": rx["id"],
+            "diagnosis": rx["diagnosis"],
+            "medications": rx["medications"],
+            "clinical_advice": rx["clinical_advice"],
+            "next_follow_up": rx["next_follow_up"],
+            "doctor_name": rx["doctor_name"],
+            "created_at": rx["created_at"],
+            "pdf_download_url": f"/screenings/{screening_id}/prescription.pdf"
+        }
+    }
+
+
+@router.get("/screenings/{screening_id}/prescription.pdf")
+async def download_patient_prescription_pdf(
+    screening_id: UUID, request: Request,
+):
+    """Download the raw prescription PDF file."""
+    rx = CaseWorkflowService.get_prescription(str(screening_id))
+    if not rx or not rx.get("pdf_data_base64"):
+        raise HTTPException(404, "Prescription PDF not found.")
+
+    pdf_bytes = base64.b64decode(rx["pdf_data_base64"])
+    filename = rx.get("pdf_filename") or f"prescription_{str(screening_id)[:8]}.pdf"
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{filename}"'
+        }
+    )

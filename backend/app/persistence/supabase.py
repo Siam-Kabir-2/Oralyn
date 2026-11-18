@@ -178,6 +178,12 @@ class SupabaseRepository:
                 except Exception:
                     pass
             doc.pop("suspended_until", None)
+            from app.services.case_workflow_service import get_doctor_fee
+            doc_id = str(doc.get("directory_id") or "")
+            doc_fee = doc.get("consultation_fee")
+            if doc_fee is None:
+                doc_fee = get_doctor_fee(doc_id, get_doctor_fee(doc.get("display_name"), 500))
+            doc["consultation_fee"] = int(doc_fee)
             valid_items.append(doc)
         return valid_items
 

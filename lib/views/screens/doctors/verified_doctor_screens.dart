@@ -90,9 +90,24 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
                     subtitle: Text(
                         '${doctor['specialization'] ?? ''}\n${doctor['workplace'] ?? ''}'),
                     isThreeLine: true,
-                    trailing: widget.selecting
-                        ? const Icon(Icons.chevron_right_rounded)
-                        : null,
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '৳${doctor['consultation_fee'] ?? 500}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: AppColors.teal,
+                          ),
+                        ),
+                        const Text(
+                          'Visiting Fee',
+                          style: TextStyle(fontSize: 10, color: Colors.grey),
+                        ),
+                      ],
+                    ),
                     onTap: () {
                       if (widget.selecting) {
                         if (doctor['directory_id'] is String) {
@@ -140,6 +155,7 @@ class VerifiedDoctorDetail extends StatelessWidget {
           const Text('Verified professional', textAlign: TextAlign.center),
           const SizedBox(height: 25),
           for (final entry in [
+            ('Consultation / Visiting Fee', '৳${doctor['consultation_fee'] ?? 500} BDT'),
             ('Specialization', doctor['specialization']),
             ('Qualification', doctor['qualification']),
             ('Workplace / institution', doctor['workplace']),

@@ -9,3 +9,5 @@ numpy
 torch
 torchvision
 grad-cam==1.5.7
+
+reportlab

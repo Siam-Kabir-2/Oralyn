@@ -8,9 +8,11 @@ Oralyn is a Flutter app and FastAPI service for AI-assisted oral image screening
 | --- | --- |
 | `lib/`, `test/`, `android/` | Flutter app and tests |
 | `backend/` | FastAPI application, dependency lists, and backend tests |
+| `admin/frontend/`, `admin/backend/` | React & Express clinical administration portal |
 | `supabase/migrations/`, `supabase/tests/` | Versioned database SQL and authorization checks |
 | `docs/` | Architecture, security notes, and manual verification |
 | `Start-Oralyn-Server.ps1` | Windows development launcher for FastAPI and a Cloudflare Quick Tunnel |
+| `Start-Oralyn-Admin.ps1` | Windows launcher for the Express backend and React admin portal |
 
 The complete FastAPI **source** is in this repository under `backend/`. The separate `D:\oralyn-backend` directory used on the development workstation is a private runtime: it contains a Python virtual environment, model checkpoints, a local `.env`, and `cloudflared.exe`. Its older `main.py` is not the application launched by this repository. Do not commit the runtime directory, credentials, checkpoints, or patient images.
 

@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+httpx>=0.27,<1
+PyJWT[crypto]>=2.10,<3
+Pillow
+numpy
+torch
+torchvision
+grad-cam==1.5.7

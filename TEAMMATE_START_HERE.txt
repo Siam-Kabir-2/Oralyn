@@ -1,0 +1,31 @@
+Oralyn source handoff
+Snapshot: feature/doctor-onboarding, commit 3cb4882 (18 November 2026)
+
+This archive contains the tracked Flutter app, FastAPI backend, Supabase SQL,
+tests, setup scripts, and documentation. Start with README.md and
+docs/PHASE4_MANUAL_TESTING.md.
+
+It intentionally excludes Git history, screenshots, patient images, local
+configuration, credentials, model checkpoints, Python/Flutter/Android SDKs,
+virtual environments, build caches, and the compiled APK.
+
+For a full local screening server, obtain these separately from the project
+owner through an approved private channel:
+  - resnet50_smartom_best.pth
+  - resnet50_bmiocd_binary_best.pth
+  - backend .env values for the authorized Clerk and Supabase development projects
+
+Never put backend secret keys in Flutter. Do not apply migrations to an
+unconfirmed database or use real patient data. The existing development
+database has already received the migrations described in the docs.
+
+Basic checks:
+  flutter pub get
+  flutter analyze
+  flutter test
+  python -m pip install -r backend/requirements.txt
+  cd backend
+  python -m unittest discover -s tests -v
+
+The compiled Android development APK is a separate file. It uses a development
+signing certificate and should not be distributed as a production release.

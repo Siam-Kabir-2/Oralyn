@@ -41,10 +41,16 @@ app.get('/api/health', async (req, res) => {
 const doctorRoutes = require('./routes/doctors');
 const patientRoutes = require('./routes/patients');
 const statRoutes = require('./routes/stats');
+const authRoutes = require('./routes/auth');
+const { authMiddleware } = require('./auth');
 
-app.use('/api/doctors', doctorRoutes);
-app.use('/api/patients', patientRoutes);
-app.use('/api/stats', statRoutes);
+// Public auth endpoints for 2FA setup, login, session check, and logout
+app.use('/api/auth', authRoutes);
+
+// Protected Super Admin management endpoints (requires 15-minute 2FA session token)
+app.use('/api/doctors', authMiddleware, doctorRoutes);
+app.use('/api/patients', authMiddleware, patientRoutes);
+app.use('/api/stats', authMiddleware, statRoutes);
 
 // Central error handler
 app.use((err, req, res, next) => {

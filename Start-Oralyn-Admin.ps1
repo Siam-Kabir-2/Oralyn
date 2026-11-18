@@ -15,8 +15,14 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $rootDir = $PSScriptRoot
-$adminBackendDir = Join-Path $rootDir 'admin\backend'
-$adminFrontendDir = Join-Path $rootDir 'admin\frontend'
+$adminBackendDir = Join-Path $rootDir 'website\admin\backend'
+if (-not (Test-Path $adminBackendDir)) {
+    $adminBackendDir = Join-Path $rootDir 'admin\backend'
+}
+$adminFrontendDir = Join-Path $rootDir 'website\admin\frontend'
+if (-not (Test-Path $adminFrontendDir)) {
+    $adminFrontendDir = Join-Path $rootDir 'admin\frontend'
+}
 
 Write-Host "=====================================================" -ForegroundColor Cyan
 Write-Host " Oralyn Clinical Administration Portal Launcher" -ForegroundColor Cyan

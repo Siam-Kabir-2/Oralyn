@@ -11,12 +11,21 @@ from app.services.prescription_service import generate_prescription_pdf
 
 # Root data locations
 ROOT_DIR = Path(__file__).resolve().parents[3]
-LAB_ORDERS_FILE = ROOT_DIR / "lab" / "backend" / "data" / "lab_orders.json"
+
+def _resolve_data_file(relative_subpath: str) -> Path:
+    """Finds path under website/ first, fallback to root dir."""
+    website_path = ROOT_DIR / "website" / relative_subpath
+    if website_path.parent.exists():
+        return website_path
+    legacy_path = ROOT_DIR / relative_subpath
+    return website_path if not legacy_path.parent.exists() else legacy_path
+
+LAB_ORDERS_FILE = _resolve_data_file(Path("lab") / "backend" / "data" / "lab_orders.json")
 PRESCRIPTIONS_DIR = ROOT_DIR / "backend" / "data"
 PRESCRIPTIONS_FILE = PRESCRIPTIONS_DIR / "prescriptions.json"
-FEES_FILE = ROOT_DIR / "admin" / "backend" / "data" / "doctor_fees.json"
-WITHDRAWALS_FILE = ROOT_DIR / "admin" / "backend" / "data" / "withdrawal_requests.json"
-FINANCIAL_FILE = ROOT_DIR / "admin" / "backend" / "data" / "financial_ledger.json"
+FEES_FILE = _resolve_data_file(Path("admin") / "backend" / "data" / "doctor_fees.json")
+WITHDRAWALS_FILE = _resolve_data_file(Path("admin") / "backend" / "data" / "withdrawal_requests.json")
+FINANCIAL_FILE = _resolve_data_file(Path("admin") / "backend" / "data" / "financial_ledger.json")
 
 
 def _ensure_paths():

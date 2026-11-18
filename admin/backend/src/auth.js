@@ -5,12 +5,67 @@ const QRCode = require('qrcode');
 
 const DATA_DIR = path.resolve(__dirname, '../data');
 const TOTP_SECRET_FILE = path.join(DATA_DIR, 'totp_secret.json');
+const SESSIONS_FILE = path.join(DATA_DIR, 'active_sessions.json');
 
 // Session duration: Exactly 15 minutes
 const SESSION_DURATION_MS = 15 * 60 * 1000;
 
-// In-memory active sessions store: Map<token, { token, createdAt, expiresAt }>
+// In-memory active sessions store: Map<token, { token, createdAt, expiresAt, expires_at_timestamp }>
 const activeSessions = new Map();
+
+/**
+ * Ensure data directory exists.
+ */
+function ensureDataDir() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+}
+
+/**
+ * Load persisted active sessions from disk into memory.
+ */
+function loadPersistedSessions() {
+  try {
+    ensureDataDir();
+    if (fs.existsSync(SESSIONS_FILE)) {
+      const raw = fs.readFileSync(SESSIONS_FILE, 'utf8');
+      const list = JSON.parse(raw);
+      const now = Date.now();
+      if (Array.isArray(list)) {
+        for (const s of list) {
+          if (s && s.token && s.expires_at_timestamp && s.expires_at_timestamp > now) {
+            activeSessions.set(s.token, s);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[Auth] Failed to load persisted sessions:', err.message);
+  }
+}
+
+/**
+ * Persist active sessions to disk so restarts don't invalidate live 15-minute sessions.
+ */
+function savePersistedSessions() {
+  try {
+    ensureDataDir();
+    const now = Date.now();
+    const list = [];
+    for (const s of activeSessions.values()) {
+      if (s.expires_at_timestamp > now) {
+        list.push(s);
+      }
+    }
+    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(list, null, 2), 'utf8');
+  } catch (err) {
+    console.error('[Auth] Failed to save active sessions:', err.message);
+  }
+}
+
+// Initialize active sessions from disk
+loadPersistedSessions();
 
 /**
  * Base32 decode an RFC 3548 / RFC 4648 Base32 string into a Buffer.
@@ -182,6 +237,7 @@ function createSession() {
   };
 
   activeSessions.set(token, session);
+  savePersistedSessions();
   return session;
 }
 
@@ -195,6 +251,7 @@ function validateSession(token) {
 
   if (Date.now() >= session.expires_at_timestamp) {
     activeSessions.delete(token);
+    savePersistedSessions();
     return null;
   }
 
@@ -207,6 +264,7 @@ function validateSession(token) {
 function revokeSession(token) {
   if (token) {
     activeSessions.delete(token);
+    savePersistedSessions();
   }
 }
 
@@ -215,10 +273,15 @@ function revokeSession(token) {
  */
 setInterval(() => {
   const now = Date.now();
+  let changed = false;
   for (const [token, session] of activeSessions.entries()) {
     if (now >= session.expires_at_timestamp) {
       activeSessions.delete(token);
+      changed = true;
     }
+  }
+  if (changed) {
+    savePersistedSessions();
   }
 }, 60 * 1000).unref();
 

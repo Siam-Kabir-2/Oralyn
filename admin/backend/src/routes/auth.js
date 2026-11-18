@@ -93,14 +93,14 @@ router.post('/login', async (req, res) => {
 router.get('/session', (req, res) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ valid: false, error: 'No session token provided' });
+    return res.json({ valid: false, error: 'No session token provided' });
   }
 
   const token = authHeader.substring(7).trim();
   const session = validateSession(token);
 
   if (!session) {
-    return res.status(401).json({
+    return res.json({
       valid: false,
       error: 'Session has expired or is invalid. 15-minute limit reached.',
     });

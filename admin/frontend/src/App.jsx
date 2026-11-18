@@ -14,6 +14,7 @@ export default function App() {
     const raw = localStorage.getItem(EXPIRES_KEY);
     return raw ? parseInt(raw, 10) : null;
   });
+  const [isVerifying, setIsVerifying] = useState(() => Boolean(getAdminToken()));
   const [sessionError, setSessionError] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard');
 
@@ -21,15 +22,53 @@ export default function App() {
     const handleExpired = (e) => {
       setToken(null);
       setExpiresAt(null);
+      setIsVerifying(false);
       setSessionError(e.detail?.reason || 'Your 15-minute Super Admin session has expired.');
     };
     window.addEventListener('oralyn_admin_session_expired', handleExpired);
     return () => window.removeEventListener('oralyn_admin_session_expired', handleExpired);
   }, []);
 
+  useEffect(() => {
+    const initialToken = getAdminToken();
+    if (!initialToken) {
+      setIsVerifying(false);
+      return;
+    }
+
+    let isMounted = true;
+    api.checkSession()
+      .then((res) => {
+        if (!isMounted) return;
+        if (!res || !res.valid) {
+          clearAdminSession();
+          setToken(null);
+          setExpiresAt(null);
+          setSessionError('Session expired. Please enter the current code from your authenticator app.');
+        } else if (res.expires_at_timestamp) {
+          setExpiresAt(res.expires_at_timestamp);
+        }
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        clearAdminSession();
+        setToken(null);
+        setExpiresAt(null);
+        setSessionError('Session expired. Please enter the current code from your authenticator app.');
+      })
+      .finally(() => {
+        if (isMounted) setIsVerifying(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const handleLoginSuccess = (res) => {
     setToken(res.token);
     setExpiresAt(res.expires_at_timestamp);
+    setIsVerifying(false);
     setSessionError(null);
   };
 
@@ -38,10 +77,30 @@ export default function App() {
     clearAdminSession();
     setToken(null);
     setExpiresAt(null);
+    setIsVerifying(false);
     if (reason) {
       setSessionError(reason);
     }
   };
+
+  if (isVerifying) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          backgroundColor: '#f8fafc',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+          color: '#64748b',
+          fontSize: '14px',
+        }}
+      >
+        <span>Verifying Super Admin session...</span>
+      </div>
+    );
+  }
 
   if (!token) {
     return <LoginScreen onLoginSuccess={handleLoginSuccess} initialError={sessionError} />;

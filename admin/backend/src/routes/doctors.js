@@ -393,18 +393,20 @@ router.delete('/:id', async (req, res, next) => {
   try {
     const supabase = getSupabaseClient();
     const { id } = req.params;
-
     const now = new Date().toISOString();
 
-    // Revoke any active assignments
-    await supabase
+    // Delete or revoke any active assignments & reviews
+    const { data: assignments } = await supabase
       .from('case_assignments')
-      .update({
-        revoked_at: now,
-        revoked_by: config.operatorId,
-      })
-      .eq('doctor_id', id)
-      .is('revoked_at', null);
+      .select('id')
+      .eq('doctor_id', id);
+
+    const assignmentIds = (assignments || []).map((a) => a.id);
+    if (assignmentIds.length > 0) {
+      await supabase.from('case_audit_events').delete().in('assignment_id', assignmentIds);
+      await supabase.from('doctor_reviews').delete().in('assignment_id', assignmentIds);
+      await supabase.from('case_assignments').delete().in('id', assignmentIds);
+    }
 
     // Delete doctor_profiles entry
     const { error: delError } = await supabase
@@ -413,7 +415,6 @@ router.delete('/:id', async (req, res, next) => {
       .eq('clerk_user_id', id);
 
     if (delError) {
-      // If foreign key constraint blocks hard delete, mark rejected
       await supabase
         .from('doctor_profiles')
         .update({
@@ -422,11 +423,6 @@ router.delete('/:id', async (req, res, next) => {
           updated_at: now,
         })
         .eq('clerk_user_id', id);
-
-      return res.json({
-        message: 'Doctor has historical review records; marked as removed/rejected',
-        clerk_user_id: id,
-      });
     }
 
     // Reset profile application_role to patient
@@ -436,7 +432,7 @@ router.delete('/:id', async (req, res, next) => {
       .eq('clerk_user_id', id);
 
     res.json({
-      message: 'Doctor removed successfully',
+      message: 'Doctor removed successfully from clinical roster',
       clerk_user_id: id,
     });
   } catch (err) {

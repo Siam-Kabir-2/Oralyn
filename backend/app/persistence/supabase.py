@@ -148,16 +148,13 @@ class SupabaseRepository:
         response = await self._request(
             "GET", f"{self.url}/rest/v1/doctor_profiles",
             headers=self._admin_headers(),
-            params={"select": "directory_id,display_name,specialization,qualification,workplace",
+            params={"select": "directory_id,display_name,specialization,qualification,workplace,suspended_until",
                     "verification_state": "eq.verified", "order": "display_name.asc",
                     "limit": "100"},
         )
         if response.status_code == 400 and response.json().get("code") in {
             "42703", "PGRST204",
         }:
-            # Existing development schema remains browsable until the
-            # preference migration is applied. No selectable identifier is
-            # fabricated for those rows.
             response = await self._request(
                 "GET", f"{self.url}/rest/v1/doctor_profiles",
                 headers=self._admin_headers(),
@@ -167,7 +164,22 @@ class SupabaseRepository:
             )
         if response.status_code != 200:
             raise PersistenceUnavailable("Could not load verified Doctors")
-        return response.json()
+        items = response.json()
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc)
+        valid_items = []
+        for doc in items:
+            until_str = doc.get("suspended_until")
+            if until_str:
+                try:
+                    until_dt = datetime.fromisoformat(until_str.replace("Z", "+00:00"))
+                    if until_dt > now:
+                        continue
+                except Exception:
+                    pass
+            doc.pop("suspended_until", None)
+            valid_items.append(doc)
+        return valid_items
 
     async def update_doctor_profile(self, user_id: str, data: dict[str, str]) -> None:
         response = await self._request(

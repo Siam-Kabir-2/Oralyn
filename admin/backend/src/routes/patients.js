@@ -25,7 +25,10 @@ router.get('/', async (req, res, next) => {
     }
 
     if (search && search.trim()) {
-      query = query.ilike('clerk_user_id', `%${search.trim()}%`);
+      const term = `%${search.trim()}%`;
+      query = query.or(
+        `clerk_user_id.ilike.${term},display_name.ilike.${term},email.ilike.${term},phone.ilike.${term}`
+      );
     }
 
     const { data: profiles, error } = await query;
@@ -58,10 +61,16 @@ router.get('/', async (req, res, next) => {
     const items = (profiles || []).map((p) => ({
       clerk_user_id: p.clerk_user_id,
       application_role: p.application_role,
+      display_name: p.display_name || null,
+      email: p.email || null,
+      phone: p.phone || null,
+      gender: p.gender || null,
+      notes: p.notes || null,
       is_banned: Boolean(p.is_banned),
       banned_at: p.banned_at,
       banned_reason: p.banned_reason,
       created_at: p.created_at,
+      updated_at: p.updated_at,
       screenings_count: screeningCounts[p.clerk_user_id] || 0,
       review_requests_count: reviewCounts[p.clerk_user_id] || 0,
     }));
@@ -74,7 +83,7 @@ router.get('/', async (req, res, next) => {
 
 /**
  * GET /api/patients/:id
- * Get patient details with screenings
+ * Get patient details with screenings, doctor reviews, and conversations
  */
 router.get('/:id', async (req, res, next) => {
   try {
@@ -95,29 +104,78 @@ router.get('/:id', async (req, res, next) => {
     // Fetch patient's screenings
     const { data: screenings } = await supabase
       .from('screenings')
-      .select('id, created_at, lifecycle_state, screening_results(*)')
+      .select('id, created_at, lifecycle_state, idempotency_key, screening_results(*)')
       .eq('patient_id', id)
       .order('created_at', { ascending: false })
       .limit(50);
 
-    // Fetch review requests
+    // Fetch review requests with preferred doctor details
     const { data: reviews } = await supabase
       .from('review_requests')
-      .select('id, screening_id, status, created_at')
+      .select('id, screening_id, status, consent_at, created_at, preferred_doctor_directory_id')
       .eq('patient_id', id)
       .order('created_at', { ascending: false });
+
+    // Fetch conversations if any
+    const { data: assignments } = await supabase
+      .from('case_assignments')
+      .select('id, assigned_at, revoked_at, doctor_id, review_requests!inner(patient_id, screening_id)')
+      .eq('review_requests.patient_id', id);
 
     res.json({
       profile: {
         clerk_user_id: profile.clerk_user_id,
         application_role: profile.application_role,
+        display_name: profile.display_name || null,
+        email: profile.email || null,
+        phone: profile.phone || null,
+        gender: profile.gender || null,
+        notes: profile.notes || null,
         is_banned: Boolean(profile.is_banned),
         banned_at: profile.banned_at,
         banned_reason: profile.banned_reason,
         created_at: profile.created_at,
+        updated_at: profile.updated_at,
       },
       screenings: screenings || [],
       review_requests: reviews || [],
+      case_assignments: assignments || [],
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * PUT /api/patients/:id
+ * Update patient details (name, email, phone, gender, notes)
+ */
+router.put('/:id', async (req, res, next) => {
+  try {
+    const supabase = getSupabaseClient();
+    const { id } = req.params;
+    const { display_name, email, phone, gender, notes } = req.body;
+
+    const updates = {
+      updated_at: new Date().toISOString(),
+    };
+    if (display_name !== undefined) updates.display_name = display_name ? display_name.trim() : null;
+    if (email !== undefined) updates.email = email ? email.trim() : null;
+    if (phone !== undefined) updates.phone = phone ? phone.trim() : null;
+    if (gender !== undefined) updates.gender = gender ? gender.trim() : null;
+    if (notes !== undefined) updates.notes = notes ? notes.trim() : null;
+
+    const { data: updated, error } = await supabase
+      .from('profiles')
+      .update(updates)
+      .eq('clerk_user_id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.json({
+      message: 'Patient profile updated successfully',
+      profile: updated,
     });
   } catch (err) {
     next(err);
@@ -183,6 +241,82 @@ router.post('/:id/unban', async (req, res, next) => {
     res.json({
       message: 'Patient profile has been unbanned and restored to active state',
       profile: updated,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * DELETE /api/patients/:id
+ * Remove / delete a patient account and related screening records
+ */
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const supabase = getSupabaseClient();
+    const { id } = req.params;
+
+    // Call stored procedure admin_delete_patient if exists, else cascade manually
+    const { error: rpcError } = await supabase.rpc('admin_delete_patient', {
+      p_patient_id: id,
+    });
+
+    if (rpcError) {
+      // Manual cascade delete fallback
+      const { data: userScreenings } = await supabase
+        .from('screenings')
+        .select('id')
+        .eq('patient_id', id);
+
+      const screeningIds = (userScreenings || []).map((s) => s.id);
+
+      const { data: userRequests } = await supabase
+        .from('review_requests')
+        .select('id')
+        .eq('patient_id', id);
+
+      const requestIds = (userRequests || []).map((r) => r.id);
+
+      if (requestIds.length > 0) {
+        await supabase
+          .from('case_assignments')
+          .delete()
+          .in('review_request_id', requestIds);
+
+        await supabase
+          .from('review_requests')
+          .delete()
+          .in('id', requestIds);
+      }
+
+      if (screeningIds.length > 0) {
+        await supabase
+          .from('screening_results')
+          .delete()
+          .in('screening_id', screeningIds);
+
+        await supabase
+          .from('image_assets')
+          .delete()
+          .in('screening_id', screeningIds);
+
+        await supabase
+          .from('screenings')
+          .delete()
+          .in('id', screeningIds);
+      }
+
+      const { error: profileDelError } = await supabase
+        .from('profiles')
+        .delete()
+        .eq('clerk_user_id', id);
+
+      if (profileDelError) throw profileDelError;
+    }
+
+    res.json({
+      message: 'Patient account and screening records have been removed successfully',
+      clerk_user_id: id,
     });
   } catch (err) {
     next(err);

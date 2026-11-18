@@ -4,8 +4,8 @@
 
   --bg-main: #f8fafc;
   --bg-card: #ffffff;
-  --bg-sidebar: #0f172a;
-  --bg-sidebar-hover: #1e293b;
+  --bg-sidebar: #ffffff;
+  --bg-sidebar-hover: #f1f5f9;
   --border-color: #e2e8f0;
 
   --text-main: #0f172a;
@@ -47,47 +47,48 @@ body {
 }
 
 .sidebar {
-  width: 260px;
-  background-color: var(--bg-sidebar);
-  color: #fff;
+  width: 250px;
+  background-color: #ffffff;
+  color: var(--text-main);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  border-right: 1px solid var(--border-color);
 }
 
 .sidebar-header {
-  padding: 24px 20px;
+  padding: 20px;
   display: flex;
   align-items: center;
   gap: 12px;
-  border-bottom: 1px solid #1e293b;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .brand-badge {
-  background: linear-gradient(135deg, #38bdf8, #0284c7);
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  background-color: #0284c7;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-weight: 800;
-  font-size: 18px;
+  font-weight: 700;
+  font-size: 16px;
 }
 
 .brand-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.3px;
-  color: #f8fafc;
+  letter-spacing: -0.2px;
+  color: #0f172a;
 }
 
 .brand-subtitle {
   font-size: 11px;
-  color: #94a3b8;
+  color: #64748b;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
 }
 
 .sidebar-nav {
@@ -101,12 +102,12 @@ body {
 .nav-link {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  color: #94a3b8;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  color: #475569;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   transition: all 0.15s ease;
   cursor: pointer;
@@ -117,21 +118,22 @@ body {
 }
 
 .nav-link:hover {
-  background-color: var(--bg-sidebar-hover);
-  color: #f8fafc;
+  background-color: #f1f5f9;
+  color: #0f172a;
 }
 
 .nav-link.active {
-  background-color: #0284c7;
-  color: #ffffff;
+  background-color: #e0f2fe;
+  color: #0284c7;
   font-weight: 600;
 }
 
 .sidebar-footer {
   padding: 16px 20px;
-  border-top: 1px solid #1e293b;
+  border-top: 1px solid var(--border-color);
   font-size: 12px;
   color: #64748b;
+  background-color: #fafbfc;
   display: flex;
   flex-direction: column;
   gap: 4px;

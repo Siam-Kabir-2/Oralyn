@@ -33,6 +33,50 @@ async function runIntegrationChecks() {
       console.log(`[Integration] /api/stats returned ${statsRes.status}`);
     }
 
+    // 3. Test /api/doctors
+    console.log('[Integration] Testing GET /api/doctors...');
+    const docRes = await fetch(`${baseUrl}/api/doctors`);
+    assert.strictEqual(docRes.status, 200, 'GET /api/doctors should return 200');
+    const docData = await docRes.json();
+    assert(Array.isArray(docData.items), 'Doctors response should have items array');
+    console.log(`[Integration] Doctors retrieved: ${docData.total}`);
+
+    // 4. Test /api/patients
+    console.log('[Integration] Testing GET /api/patients...');
+    const patRes = await fetch(`${baseUrl}/api/patients`);
+    assert.strictEqual(patRes.status, 200, 'GET /api/patients should return 200');
+    const patData = await patRes.json();
+    assert(Array.isArray(patData.items), 'Patients response should have items array');
+    console.log(`[Integration] Patients retrieved: ${patData.total}`);
+
+    // 5. Test PUT /api/patients/:id if patients exist
+    if (patData.items.length > 0) {
+      const testPatId = patData.items[0].clerk_user_id;
+      console.log(`[Integration] Testing PUT /api/patients/${testPatId}...`);
+      const updateRes = await fetch(`${baseUrl}/api/patients/${testPatId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          display_name: 'Test Verified Patient',
+          email: 'verified.patient@example.com',
+          phone: '+1 555-0123',
+          gender: 'Female',
+          notes: 'Integration test note',
+        }),
+      });
+      assert.strictEqual(updateRes.status, 200, 'PUT /api/patients should return 200');
+      const updateData = await updateRes.json();
+      assert.strictEqual(updateData.patient.display_name, 'Test Verified Patient');
+
+      const detailRes = await fetch(`${baseUrl}/api/patients/${testPatId}`);
+      assert.strictEqual(detailRes.status, 200, 'GET /api/patients/:id should return 200');
+      const detailData = await detailRes.json();
+      assert.strictEqual(detailData.profile.display_name, 'Test Verified Patient');
+      assert.strictEqual(detailData.profile.email, 'verified.patient@example.com');
+      assert.strictEqual(detailData.profile.gender, 'Female');
+      console.log('[Integration] Patient update & retrieval verified successfully!');
+    }
+
     console.log('[Integration] All Admin API endpoints verified successfully!');
   } finally {
     await new Promise((resolve) => server.close(resolve));

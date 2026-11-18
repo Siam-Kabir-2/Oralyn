@@ -83,6 +83,11 @@ async def get_doctor_profile(
             request.state.session_token, identity.user_id)
         if profile["application_role"] != "doctor":
             raise HTTPException(403, "Doctor account required")
+        doctor = profile.get("doctor_profiles") or {}
+        if doctor.get("verification_state") == "suspended":
+            until = doctor.get("suspended_until")
+            msg = f"Doctor account is suspended until {until}" if until else "Doctor account is suspended"
+            raise HTTPException(403, msg)
         return await repository.doctor_profile(request.state.session_token,
                                                identity.user_id)
     except PermissionError:

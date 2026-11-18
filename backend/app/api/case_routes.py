@@ -45,9 +45,12 @@ async def get_my_profile(
 ):
     repository = _repository(request)
     try:
-        return await repository.identity_profile(
+        profile = await repository.identity_profile(
             request.state.session_token, identity.user_id
         )
+        if profile.get("is_banned"):
+            raise HTTPException(403, "Account has been suspended by administration")
+        return profile
     except PersistenceUnavailable:
         raise _unavailable() from None
     finally:
@@ -66,6 +69,8 @@ async def request_doctor_review(
         profile = await repository.identity_profile(
             request.state.session_token, identity.user_id
         )
+        if profile.get("is_banned"):
+            raise HTTPException(403, "Account has been suspended by administration")
         if profile["application_role"] != "patient":
             raise HTTPException(403, "Patient account required")
         review = await repository.request_review(
@@ -93,6 +98,8 @@ async def my_review_requests(
         profile = await repository.identity_profile(
             request.state.session_token, identity.user_id
         )
+        if profile.get("is_banned"):
+            raise HTTPException(403, "Account has been suspended by administration")
         if profile["application_role"] != "patient":
             raise HTTPException(403, "Patient account required")
         return {"items": await repository.list_review_requests(
@@ -113,6 +120,8 @@ async def my_feedback(
         profile = await repository.identity_profile(
             request.state.session_token, identity.user_id
         )
+        if profile.get("is_banned"):
+            raise HTTPException(403, "Account has been suspended by administration")
         if profile["application_role"] != "patient":
             raise HTTPException(403, "Patient account required")
         return {"items": await repository.my_doctor_feedback(

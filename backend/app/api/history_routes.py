@@ -49,6 +49,11 @@ async def save_screening(
     validated = await read_valid_image_payload(image, request.app.state.settings)
     repository = _repository(request)
     try:
+        profile = await repository.identity_profile(
+            request.state.session_token, identity.user_id
+        )
+        if profile.get("is_banned"):
+            raise HTTPException(status_code=403, detail="Account has been suspended by administration")
         history = ScreeningHistoryService(repository, screening_service)
         return await history.save(
             owner_id=identity.user_id,

@@ -86,14 +86,32 @@ class SupabaseRepository:
         )
         if provision.status_code not in (200, 204):
             raise PersistenceUnavailable("Could not provision profile")
+        select_fields = (
+            "clerk_user_id,application_role,is_banned,banned_at,banned_reason,"
+            "doctor_profiles(display_name,specialization,qualification,"
+            "registration_reference,verification_state,suspended_until,suspension_reason)"
+        )
         response = await self._request(
             "GET", f"{self.url}/rest/v1/profiles",
             headers=self._user_headers(token),
             params={
-                "select": "clerk_user_id,application_role,doctor_profiles(display_name,specialization,qualification,registration_reference,verification_state)",
+                "select": select_fields,
                 "clerk_user_id": f"eq.{user_id}", "limit": "1",
             },
         )
+        if response.status_code == 400 and response.json().get("code") in {"42703", "PGRST204"}:
+            response = await self._request(
+                "GET", f"{self.url}/rest/v1/profiles",
+                headers=self._user_headers(token),
+                params={
+                    "select": (
+                        "clerk_user_id,application_role,doctor_profiles("
+                        "display_name,specialization,qualification,"
+                        "registration_reference,verification_state)"
+                    ),
+                    "clerk_user_id": f"eq.{user_id}", "limit": "1",
+                },
+            )
         if response.status_code != 200 or not response.json():
             raise PersistenceUnavailable("Could not load profile")
         return response.json()[0]

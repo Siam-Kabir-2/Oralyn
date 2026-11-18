@@ -38,6 +38,10 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+const doctorRoutes = require('./routes/doctors');
+
+app.use('/api/doctors', doctorRoutes);
+
 // Central error handler
 app.use((err, req, res, next) => {
   console.error('[Admin API Error]', err);

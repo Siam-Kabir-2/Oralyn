@@ -64,6 +64,11 @@ export const api = {
     return request(`/patients?${query.toString()}`);
   },
   getPatient: (id) => request(`/patients/${id}`),
+  updatePatient: (id, payload) => request(`/patients/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  }),
+  deletePatient: (id) => request(`/patients/${id}`, { method: 'DELETE' }),
   banPatient: (id, reason) => request(`/patients/${id}/ban`, {
     method: 'POST',
     body: JSON.stringify({ reason }),

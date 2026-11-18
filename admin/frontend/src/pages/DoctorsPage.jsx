@@ -14,6 +14,9 @@ import {
   Eye,
   CheckCircle2,
   XCircle,
+  Edit2,
+  Stethoscope,
+  Building,
 } from 'lucide-react';
 import { api } from '../api';
 import Modal from '../components/Modal';
@@ -27,6 +30,7 @@ export default function DoctorsPage() {
 
   // Modals state
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [suspendModalOpen, setSuspendModalOpen] = useState(false);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -42,6 +46,14 @@ export default function DoctorsPage() {
     registration_reference: '',
     workplace: '',
     verification_state: 'verified',
+  });
+
+  const [editDoctorForm, setEditDoctorForm] = useState({
+    display_name: '',
+    specialization: '',
+    qualification: '',
+    registration_reference: '',
+    workplace: '',
   });
 
   const [suspensionData, setSuspensionData] = useState({
@@ -99,6 +111,35 @@ export default function DoctorsPage() {
     }
   };
 
+  // Open Edit Modal
+  const openEdit = (doctor) => {
+    setSelectedDoctor(doctor);
+    setEditDoctorForm({
+      display_name: doctor.display_name || '',
+      specialization: doctor.specialization || '',
+      qualification: doctor.qualification || '',
+      registration_reference: doctor.registration_reference || '',
+      workplace: doctor.workplace || '',
+    });
+    setEditModalOpen(true);
+  };
+
+  // Submit Edit
+  const handleEditSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedDoctor) return;
+    setActionLoading(true);
+    try {
+      await api.updateDoctor(selectedDoctor.clerk_user_id, editDoctorForm);
+      setEditModalOpen(false);
+      loadDoctors();
+    } catch (err) {
+      alert(`Failed to update doctor: ${err.message}`);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   // Suspend doctor
   const openSuspendModal = (doctor) => {
     setSelectedDoctor(doctor);
@@ -122,7 +163,7 @@ export default function DoctorsPage() {
 
   // Reinstate doctor
   const handleReinstate = async (doctor) => {
-    if (!confirm(`Reinstate ${doctor.display_name} to active verified status?`)) return;
+    if (!confirm(`Reinstate ${doctor.display_name} to active verified status? They will become available to patients for reviews.`)) return;
     try {
       await api.reinstateDoctor(doctor.clerk_user_id);
       loadDoctors();
@@ -131,7 +172,7 @@ export default function DoctorsPage() {
     }
   };
 
-  // Verify doctor
+  // Verify doctor (Mobile sign-up verification)
   const handleVerify = async (doctor) => {
     try {
       await api.verifyDoctor(doctor.clerk_user_id);
@@ -143,7 +184,7 @@ export default function DoctorsPage() {
 
   // Reject doctor
   const handleReject = async (doctor) => {
-    const reason = prompt(`Enter rejection reason for ${doctor.display_name}:`, 'Credentials incomplete or unverifiable');
+    const reason = prompt(`Enter rejection reason for ${doctor.display_name}:`, 'Credentials incomplete or unverified');
     if (reason === null) return;
     try {
       await api.rejectDoctor(doctor.clerk_user_id, reason);
@@ -190,7 +231,7 @@ export default function DoctorsPage() {
     if (doc.is_suspension_expired) {
       return (
         <span style={{ fontSize: '11px', color: '#f59e0b', fontWeight: 600 }}>
-          Expired (Reinstate Recommended)
+          Suspension Expired
         </span>
       );
     }
@@ -202,21 +243,68 @@ export default function DoctorsPage() {
       });
       return (
         <span style={{ fontSize: '11px', color: '#ef4444', fontWeight: 600 }}>
-          Until {untilDate}
+          Hidden from patients until {untilDate}
         </span>
       );
     }
-    return <span style={{ fontSize: '11px', color: '#ef4444' }}>Indefinite</span>;
+    return <span style={{ fontSize: '11px', color: '#ef4444' }}>Indefinite (Hidden)</span>;
   };
+
+  const pendingDoctors = doctors.filter((d) => d.verification_state === 'pending');
 
   return (
     <div>
+      {/* Mobile App Doctor Sign-ups Verification Banner */}
+      {pendingDoctors.length > 0 && (
+        <div style={{
+          background: 'linear-gradient(135deg, #fef3c7, #fffbeb)',
+          border: '1px solid #fde68a',
+          borderRadius: '12px',
+          padding: '16px 20px',
+          marginBottom: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '10px',
+              backgroundColor: '#f59e0b',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#fff',
+            }}>
+              <Stethoscope size={20} />
+            </div>
+            <div>
+              <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#92400e' }}>
+                {pendingDoctors.length} New Doctor Sign-up{pendingDoctors.length > 1 ? 's' : ''} from Mobile App
+              </h3>
+              <p style={{ fontSize: '12px', color: '#b45309' }}>
+                Clinicians who registered on the Oralyn Mobile App are awaiting license verification.
+              </p>
+            </div>
+          </div>
+          <button
+            className="btn btn-warning btn-sm"
+            onClick={() => setStatusFilter('pending')}
+          >
+            Review Pending ({pendingDoctors.length}) &rarr;
+          </button>
+        </div>
+      )}
+
       <div className="card-table">
         <div className="table-header-bar">
           <div>
             <h2 className="table-title">Clinician Roster ({doctors.length})</h2>
             <p style={{ fontSize: '12px', color: '#64748b' }}>
-              Manage credentials, verify incoming applications, or set timed access suspensions.
+              Verify mobile sign-ups, edit practitioner credentials, manage suspensions, and control patient visibility.
             </p>
           </div>
 
@@ -240,9 +328,9 @@ export default function DoctorsPage() {
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <option value="all">All States</option>
-              <option value="verified">Verified</option>
+              <option value="verified">Verified (Available to Patients)</option>
               <option value="pending">Pending Application</option>
-              <option value="suspended">Suspended</option>
+              <option value="suspended">Suspended (Hidden from Patients)</option>
               <option value="rejected">Rejected</option>
             </select>
 
@@ -278,7 +366,7 @@ export default function DoctorsPage() {
                 <th>Doctor</th>
                 <th>Specialization & Qualification</th>
                 <th>Workplace & Reg #</th>
-                <th>Status</th>
+                <th>Patient Visibility & Status</th>
                 <th>Active Cases</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
@@ -302,9 +390,26 @@ export default function DoctorsPage() {
                   </td>
                   <td>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
-                      <span className={`badge badge-${doc.verification_state}`}>
-                        {doc.verification_state}
-                      </span>
+                      {doc.verification_state === 'verified' && (
+                        <span className="badge badge-verified">
+                          <CheckCircle2 size={11} /> Available to Patients
+                        </span>
+                      )}
+                      {doc.verification_state === 'pending' && (
+                        <span className="badge badge-pending">
+                          <Clock size={11} /> Pending Mobile Sign-Up
+                        </span>
+                      )}
+                      {doc.verification_state === 'suspended' && (
+                        <span className="badge badge-suspended">
+                          <AlertTriangle size={11} /> Suspended (Hidden)
+                        </span>
+                      )}
+                      {doc.verification_state === 'rejected' && (
+                        <span className="badge badge-rejected">
+                          Rejected
+                        </span>
+                      )}
                       {formatSuspension(doc)}
                     </div>
                   </td>
@@ -317,24 +422,32 @@ export default function DoctorsPage() {
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
                       <button
                         className="btn btn-secondary btn-sm"
-                        title="View details"
+                        title="View details & case history"
                         onClick={() => openDetail(doc)}
                       >
                         <Eye size={13} />
+                      </button>
+
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        title="Edit Doctor Details"
+                        onClick={() => openEdit(doc)}
+                      >
+                        <Edit2 size={13} />
                       </button>
 
                       {doc.verification_state === 'pending' && (
                         <>
                           <button
                             className="btn btn-success btn-sm"
-                            title="Verify and Approve"
+                            title="Verify and Approve Sign-up"
                             onClick={() => handleVerify(doc)}
                           >
-                            <CheckCircle2 size={13} /> Verify
+                            <CheckCircle2 size={13} /> Verify Sign-Up
                           </button>
                           <button
                             className="btn btn-secondary btn-sm"
-                            title="Reject"
+                            title="Reject Sign-up"
                             onClick={() => handleReject(doc)}
                           >
                             <XCircle size={13} />
@@ -345,7 +458,7 @@ export default function DoctorsPage() {
                       {doc.verification_state === 'verified' && (
                         <button
                           className="btn btn-warning btn-sm"
-                          title="Suspend access"
+                          title="Suspend Access & Hide from Patients"
                           onClick={() => openSuspendModal(doc)}
                         >
                           <Clock size={13} /> Suspend
@@ -355,7 +468,7 @@ export default function DoctorsPage() {
                       {doc.verification_state === 'suspended' && (
                         <button
                           className="btn btn-success btn-sm"
-                          title="Reinstate to verified"
+                          title="Reinstate to Available Status"
                           onClick={() => handleReinstate(doc)}
                         >
                           <RotateCcw size={13} /> Reinstate
@@ -365,7 +478,7 @@ export default function DoctorsPage() {
                       <button
                         className="btn btn-secondary btn-sm"
                         style={{ color: '#ef4444' }}
-                        title="Remove doctor"
+                        title="Delete Doctor from System"
                         onClick={() => openDeleteModal(doc)}
                       >
                         <Trash2 size={13} />
@@ -473,11 +586,88 @@ export default function DoctorsPage() {
         </form>
       </Modal>
 
+      {/* Edit Doctor Modal */}
+      <Modal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        title="Edit Doctor Credentials"
+        footer={
+          <>
+            <button className="btn btn-secondary" onClick={() => setEditModalOpen(false)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn-primary"
+              onClick={handleEditSubmit}
+              disabled={actionLoading}
+            >
+              {actionLoading ? 'Saving...' : 'Save Changes'}
+            </button>
+          </>
+        }
+      >
+        <form onSubmit={handleEditSubmit}>
+          <div className="form-group">
+            <label className="form-label">Full Name & Title *</label>
+            <input
+              type="text"
+              className="form-control"
+              value={editDoctorForm.display_name}
+              onChange={(e) => setEditDoctorForm({ ...editDoctorForm, display_name: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Specialization *</label>
+            <input
+              type="text"
+              className="form-control"
+              value={editDoctorForm.specialization}
+              onChange={(e) => setEditDoctorForm({ ...editDoctorForm, specialization: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Degrees & Qualifications *</label>
+            <input
+              type="text"
+              className="form-control"
+              value={editDoctorForm.qualification}
+              onChange={(e) => setEditDoctorForm({ ...editDoctorForm, qualification: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Medical Registration / License Reference *</label>
+            <input
+              type="text"
+              className="form-control"
+              value={editDoctorForm.registration_reference}
+              onChange={(e) => setEditDoctorForm({ ...editDoctorForm, registration_reference: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Hospital / Practice Workplace</label>
+            <input
+              type="text"
+              className="form-control"
+              value={editDoctorForm.workplace}
+              onChange={(e) => setEditDoctorForm({ ...editDoctorForm, workplace: e.target.value })}
+            />
+          </div>
+        </form>
+      </Modal>
+
       {/* Suspend Doctor Modal */}
       <Modal
         isOpen={suspendModalOpen}
         onClose={() => setSuspendModalOpen(false)}
-        title={`Suspend ${selectedDoctor?.display_name}`}
+        title={`Suspend Doctor: ${selectedDoctor?.display_name}`}
         footer={
           <>
             <button className="btn btn-secondary" onClick={() => setSuspendModalOpen(false)}>
@@ -495,8 +685,8 @@ export default function DoctorsPage() {
       >
         <div style={{ marginBottom: '16px' }}>
           <p style={{ fontSize: '13px', color: '#64748b' }}>
-            Suspending temporarily revokes active case assignments and restricts clinical access.
-            The practitioner will see a suspension notice when attempting to review screenings.
+            Suspending this doctor immediately hides them from the patient directory and prevents patients from forwarding cases to them.
+            Any active review assignments are automatically revoked.
           </p>
         </div>
 
@@ -518,7 +708,7 @@ export default function DoctorsPage() {
               className={`radio-pill ${suspensionData.days === null ? 'selected' : ''}`}
               onClick={() => setSuspensionData({ ...suspensionData, days: null })}
             >
-              Indefinite (Until Manually Reinstated)
+              Indefinite (Hidden until manually reinstated)
             </div>
           </div>
         </div>
@@ -528,7 +718,7 @@ export default function DoctorsPage() {
           <input
             type="text"
             className="form-control"
-            placeholder="e.g. Conduct review / License re-certification pending"
+            placeholder="e.g. Conduct review / License verification pending"
             value={suspensionData.reason}
             onChange={(e) => setSuspensionData({ ...suspensionData, reason: e.target.value })}
           />
@@ -566,7 +756,7 @@ export default function DoctorsPage() {
                 <strong>Suspension:</strong>{' '}
                 {selectedDoctor.suspended_until
                   ? new Date(selectedDoctor.suspended_until).toLocaleString()
-                  : 'None'}
+                  : 'None (Available)'}
               </div>
             </div>
 
@@ -633,7 +823,7 @@ export default function DoctorsPage() {
       >
         <p style={{ fontSize: '13px', color: '#64748b' }}>
           Are you sure you want to remove <strong>{selectedDoctor?.display_name}</strong> from the clinical roster?
-          Any active review assignments will be safely revoked.
+          Their active assignments and reviews will be safely cleaned up and they will be removed from the practitioner directory.
         </p>
       </Modal>
     </div>

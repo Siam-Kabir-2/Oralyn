@@ -10,6 +10,7 @@ const config = {
   supabaseUrl: (process.env.SUPABASE_URL || '').replace(/\/$/, ''),
   supabaseSecretKey: process.env.SUPABASE_SECRET_KEY || '',
   supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || '',
+  clerkSecretKey: process.env.CLERK_SECRET_KEY || '',
   operatorId: process.env.ADMIN_OPERATOR_ID || 'admin_web_operator',
 };
 

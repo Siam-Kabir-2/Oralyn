@@ -1,13 +1,49 @@
 const BASE_URL = '/api';
 
+export const TOKEN_KEY = 'oralyn_admin_token';
+export const EXPIRES_KEY = 'oralyn_admin_expires_at';
+
+export function getAdminToken() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const expiresAt = parseInt(localStorage.getItem(EXPIRES_KEY), 10);
+  if (!token || !expiresAt || Date.now() >= expiresAt) {
+    clearAdminSession();
+    return null;
+  }
+  return token;
+}
+
+export function setAdminSession(token, expiresAtTimestamp) {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(EXPIRES_KEY, String(expiresAtTimestamp));
+}
+
+export function clearAdminSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(EXPIRES_KEY);
+}
+
+export function getRemainingSessionSeconds() {
+  const expiresAt = parseInt(localStorage.getItem(EXPIRES_KEY), 10);
+  if (!expiresAt) return 0;
+  return Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+}
+
 async function request(path, options = {}) {
   const url = `${BASE_URL}${path}`;
+  const headers = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+
+  const token = getAdminToken();
+  if (token && !path.startsWith('/auth/login') && !path.startsWith('/auth/setup')) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
   const response = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
     ...options,
+    headers,
   });
 
   const contentType = response.headers.get('content-type') || '';
@@ -16,6 +52,12 @@ async function request(path, options = {}) {
     : await response.text();
 
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/login')) {
+      clearAdminSession();
+      window.dispatchEvent(new CustomEvent('oralyn_admin_session_expired', {
+        detail: { reason: (typeof data === 'object' && data.error) || 'Session expired (15m limit)' }
+      }));
+    }
     const errorMsg = (typeof data === 'object' && data.error) || response.statusText;
     throw new Error(errorMsg);
   }
@@ -24,6 +66,18 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  // Super Admin 2FA Auth
+  getAuthSetup: () => request('/auth/setup'),
+  login: (code) => request('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  }),
+  checkSession: () => request('/auth/session'),
+  logout: () => {
+    clearAdminSession();
+    return request('/auth/logout', { method: 'POST' }).catch(() => {});
+  },
+
   // Stats & Health
   getHealth: () => request('/health'),
   getStats: () => request('/stats'),

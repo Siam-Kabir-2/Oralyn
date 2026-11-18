@@ -167,6 +167,14 @@ class DoctorCaseService {
 
   void _check(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) return;
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map && decoded['detail'] is String && (decoded['detail'] as String).isNotEmpty) {
+        throw DoctorCaseException(decoded['detail'] as String);
+      }
+    } catch (e) {
+      if (e is DoctorCaseException) rethrow;
+    }
     throw DoctorCaseException(switch (response.statusCode) {
       401 => 'Session expired. Sign in again.',
       403 => 'Verified Doctor access is required.',

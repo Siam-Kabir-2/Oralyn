@@ -132,6 +132,14 @@ class ScreeningHistoryApiRepository implements ScreeningHistoryRepository {
       final streamed = await _client.send(request).timeout(timeout);
       final response = await http.Response.fromStream(streamed);
       if (response.statusCode < 200 || response.statusCode >= 300) {
+        try {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map && decoded['detail'] is String && (decoded['detail'] as String).isNotEmpty) {
+            throw ScreeningHistoryException(decoded['detail'] as String);
+          }
+        } catch (e) {
+          if (e is ScreeningHistoryException) rethrow;
+        }
         final message = switch (response.statusCode) {
           401 || 403 => 'Your session is no longer authorized. Sign in again.',
           404 => 'This saved screening is no longer available.',

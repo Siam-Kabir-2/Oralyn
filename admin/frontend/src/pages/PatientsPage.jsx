@@ -180,7 +180,7 @@ export default function PatientsPage() {
           <div>
             <h2 className="table-title">Patient Directory ({patients.length})</h2>
             <p style={{ fontSize: '12px', color: '#64748b' }}>
-              Patient identities are managed by Clerk. Inspect screening activity, review requests, and enforce safety bans.
+              View patient records, review screening activity, and manage account access.
             </p>
           </div>
 

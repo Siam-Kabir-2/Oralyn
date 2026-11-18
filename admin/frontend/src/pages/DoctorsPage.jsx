@@ -286,7 +286,7 @@ export default function DoctorsPage() {
                 {pendingDoctors.length} New Doctor Sign-up{pendingDoctors.length > 1 ? 's' : ''} from Mobile App
               </h3>
               <p style={{ fontSize: '12px', color: '#b45309' }}>
-                Clinicians who registered on the Oralyn Mobile App are awaiting license verification.
+                Doctors registered through the mobile app are awaiting license verification.
               </p>
             </div>
           </div>
@@ -302,9 +302,9 @@ export default function DoctorsPage() {
       <div className="card-table">
         <div className="table-header-bar">
           <div>
-            <h2 className="table-title">Clinician Roster ({doctors.length})</h2>
+            <h2 className="table-title">Doctor Directory ({doctors.length})</h2>
             <p style={{ fontSize: '12px', color: '#64748b' }}>
-              Verify mobile sign-ups, edit practitioner credentials, manage suspensions, and control patient visibility.
+              Manage doctor profiles, verify new registrations, and control consultation availability.
             </p>
           </div>
 
@@ -352,7 +352,7 @@ export default function DoctorsPage() {
         {loading ? (
           <div style={{ padding: '40px 0', textAlign: 'center', color: '#64748b' }}>
             <RefreshCw size={22} className="spin" style={{ marginBottom: '8px' }} />
-            <div>Loading clinician records...</div>
+            <div>Loading doctor records...</div>
           </div>
         ) : doctors.length === 0 ? (
           <div style={{ padding: '48px 0', textAlign: 'center', color: '#64748b' }}>
@@ -366,7 +366,7 @@ export default function DoctorsPage() {
                 <th>Doctor</th>
                 <th>Specialization & Qualification</th>
                 <th>Workplace & Reg #</th>
-                <th>Patient Visibility & Status</th>
+                <th>Status & Availability</th>
                 <th>Active Cases</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>

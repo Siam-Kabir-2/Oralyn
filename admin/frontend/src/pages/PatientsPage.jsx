@@ -16,6 +16,7 @@ import {
   Clock,
   CheckCircle2,
   ExternalLink,
+  Edit2,
 } from 'lucide-react';
 import { api } from '../api';
 import Modal from '../components/Modal';
@@ -31,6 +32,7 @@ export default function PatientsPage() {
   const [banModalOpen, setBanModalOpen] = useState(false);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
 
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [patientDetail, setPatientDetail] = useState(null);
@@ -38,6 +40,13 @@ export default function PatientsPage() {
   // Form states
   const [banReason, setBanReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [editForm, setEditForm] = useState({
+    display_name: '',
+    email: '',
+    phone: '',
+    gender: '',
+    notes: '',
+  });
 
   const loadPatients = async () => {
     setLoading(true);
@@ -73,6 +82,40 @@ export default function PatientsPage() {
       setPatientDetail(full);
     } catch (err) {
       console.error('Failed to load patient detail:', err);
+    }
+  };
+
+  // Open Edit Modal
+  const openEdit = (patient) => {
+    setSelectedPatient(patient);
+    const rawName = patient.display_name || '';
+    const cleanName = rawName.startsWith('Patient (user_') ? '' : rawName;
+    setEditForm({
+      display_name: cleanName,
+      email: patient.email || '',
+      phone: patient.phone || '',
+      gender: patient.gender || '',
+      notes: patient.notes || '',
+    });
+    setEditModalOpen(true);
+  };
+
+  const handleEditSubmit = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!selectedPatient) return;
+    setActionLoading(true);
+    try {
+      await api.updatePatient(selectedPatient.clerk_user_id, editForm);
+      setEditModalOpen(false);
+      if (detailModalOpen) {
+        const full = await api.getPatient(selectedPatient.clerk_user_id);
+        setPatientDetail(full);
+      }
+      loadPatients();
+    } catch (err) {
+      alert(`Failed to update patient info: ${err.message}`);
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -297,6 +340,14 @@ export default function PatientsPage() {
                         <Eye size={13} /> Details
                       </button>
 
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        title="Edit Patient Information"
+                        onClick={() => openEdit(p)}
+                      >
+                        <Edit2 size={13} /> Edit
+                      </button>
+
                       {p.is_banned ? (
                         <button
                           className="btn btn-success btn-sm"
@@ -342,16 +393,24 @@ export default function PatientsPage() {
         title="Patient Identity & Screening History"
         footer={
           <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-            <button
-              className="btn btn-secondary btn-sm"
-              style={{ color: '#ef4444' }}
-              onClick={() => {
-                setDetailModalOpen(false);
-                openDelete(selectedPatient);
-              }}
-            >
-              <Trash2 size={13} /> Remove Patient
-            </button>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                className="btn btn-secondary btn-sm"
+                style={{ color: '#ef4444' }}
+                onClick={() => {
+                  setDetailModalOpen(false);
+                  openDelete(selectedPatient);
+                }}
+              >
+                <Trash2 size={13} /> Remove Patient
+              </button>
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => openEdit(patientDetail?.profile || selectedPatient)}
+              >
+                <Edit2 size={13} /> Edit Info
+              </button>
+            </div>
             <button className="btn btn-primary btn-sm" onClick={() => setDetailModalOpen(false)}>
               Close
             </button>
@@ -410,7 +469,7 @@ export default function PatientsPage() {
                 <div>
                   <strong>Email:</strong>{' '}
                   {patientDetail?.profile?.email || selectedPatient.email || (
-                    <span style={{ color: '#94a3b8' }}>Managed in Clerk</span>
+                    <span style={{ color: '#94a3b8' }}>Not provided</span>
                   )}
                 </div>
                 <div>
@@ -420,16 +479,25 @@ export default function PatientsPage() {
                   )}
                 </div>
                 <div>
-                  <strong>Registered:</strong> {new Date(selectedPatient.created_at).toLocaleDateString()}
+                  <strong>Gender:</strong>{' '}
+                  {patientDetail?.profile?.gender || selectedPatient.gender || (
+                    <span style={{ color: '#94a3b8' }}>Not specified</span>
+                  )}
                 </div>
                 <div>
-                  <strong>Identity Provider:</strong> Clerk Authentication
+                  <strong>Registered:</strong> {new Date(selectedPatient.created_at).toLocaleDateString()}
                 </div>
               </div>
 
+              {(patientDetail?.profile?.notes || selectedPatient.notes) && (
+                <div style={{ marginTop: '12px', padding: '10px 14px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', fontSize: '12px', color: '#1e40af' }}>
+                  <strong>Admin / Clinical Notes:</strong> {patientDetail?.profile?.notes || selectedPatient.notes}
+                </div>
+              )}
+
               <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #e2e8f0', fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <CheckCircle2 size={13} color="#10b981" />
-                <span>Patient profile and authentication credentials are authoritatively synchronized from Clerk.</span>
+                <span>Patient profile and clinical screening history are securely synchronized with Supabase.</span>
               </div>
             </div>
 
@@ -586,6 +654,88 @@ export default function PatientsPage() {
             </p>
           </div>
         </div>
+      </Modal>
+
+      {/* Edit Patient Information Modal */}
+      <Modal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        title="Edit Patient Information"
+        footer={
+          <>
+            <button className="btn btn-secondary" onClick={() => setEditModalOpen(false)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn-primary"
+              onClick={handleEditSubmit}
+              disabled={actionLoading}
+            >
+              {actionLoading ? 'Saving...' : 'Save Patient Info'}
+            </button>
+          </>
+        }
+      >
+        <form onSubmit={handleEditSubmit}>
+          <div className="form-group">
+            <label className="form-label">Patient Full Name</label>
+            <input
+              type="text"
+              className="form-control"
+              placeholder="e.g. John Doe"
+              value={editForm.display_name}
+              onChange={(e) => setEditForm({ ...editForm, display_name: e.target.value })}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Email Address</label>
+            <input
+              type="email"
+              className="form-control"
+              placeholder="e.g. john.doe@example.com"
+              value={editForm.email}
+              onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+            />
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label">Phone Number</label>
+              <input
+                type="tel"
+                className="form-control"
+                placeholder="e.g. +1 555-0199"
+                value={editForm.phone}
+                onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Gender</label>
+              <select
+                className="form-control"
+                value={editForm.gender}
+                onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
+              >
+                <option value="">Not Specified</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Admin / Clinical Notes</label>
+            <textarea
+              className="form-control"
+              rows={3}
+              placeholder="Internal medical or administrative notes regarding this patient..."
+              value={editForm.notes}
+              onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+            />
+          </div>
+        </form>
       </Modal>
     </div>
   );

@@ -5,18 +5,15 @@ const { getSupabaseClient } = require('../supabase');
 
 const router = express.Router();
 
-// Local store for active lab orders created across the platform
+// In-memory store for active lab orders created across the platform
 const DATA_DIR = require('path').resolve(__dirname, '../../data');
 const fs = require('fs');
 const LAB_ORDERS_FILE = require('path').join(DATA_DIR, 'lab_orders.json');
-const STANDALONE_LAB_DIR = require('path').resolve(__dirname, '../../../../lab/backend/data');
-const STANDALONE_LAB_FILE = require('path').join(STANDALONE_LAB_DIR, 'lab_orders.json');
 
 function getLabOrders() {
-  const targetFile = fs.existsSync(STANDALONE_LAB_FILE) ? STANDALONE_LAB_FILE : LAB_ORDERS_FILE;
-  if (!fs.existsSync(targetFile)) return [];
+  if (!fs.existsSync(LAB_ORDERS_FILE)) return [];
   try {
-    return JSON.parse(fs.readFileSync(targetFile, 'utf8')) || [];
+    return JSON.parse(fs.readFileSync(LAB_ORDERS_FILE, 'utf8')) || [];
   } catch (_) {
     return [];
   }
@@ -24,16 +21,9 @@ function getLabOrders() {
 
 function saveLabOrders(data) {
   try {
-    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(LAB_ORDERS_FILE, JSON.stringify(data, null, 2), 'utf8');
   } catch (err) {
-    console.error('Failed to save admin lab orders:', err);
-  }
-  try {
-    if (!fs.existsSync(STANDALONE_LAB_DIR)) fs.mkdirSync(STANDALONE_LAB_DIR, { recursive: true });
-    fs.writeFileSync(STANDALONE_LAB_FILE, JSON.stringify(data, null, 2), 'utf8');
-  } catch (err) {
-    console.error('Failed to sync standalone lab orders:', err);
+    console.error('Failed to save lab orders:', err);
   }
 }
 

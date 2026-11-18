@@ -7,15 +7,36 @@ const patientDetailsStore = require('../patientDetailsStore');
 const router = express.Router();
 
 /**
- * Helper to fetch profiles safely with display_name, email, phone if available
+ * Helper to fetch profiles joined with patient_profiles:
+ * select
+ *   p.clerk_user_id,
+ *   pp.display_name,
+ *   pp.verified_email,
+ *   pp.clerk_created_at,
+ *   pp.synced_at,
+ *   (select count(*) from public.screenings s where s.patient_id = p.clerk_user_id) as screening_count
+ * from public.profiles p
+ * join public.patient_profiles pp using (clerk_user_id)
+ * where p.application_role = 'patient'
+ * order by pp.clerk_created_at desc;
  */
 async function fetchProfilesSafe(supabase, search) {
   try {
     let query = supabase
       .from('profiles')
-      .select('clerk_user_id, application_role, display_name, email, phone, created_at, updated_at')
-      .eq('application_role', 'patient')
-      .order('created_at', { ascending: false });
+      .select(`
+        clerk_user_id,
+        application_role,
+        created_at,
+        updated_at,
+        patient_profiles (
+          display_name,
+          verified_email,
+          clerk_created_at,
+          synced_at
+        )
+      `)
+      .eq('application_role', 'patient');
 
     if (search && search.trim()) {
       query = query.ilike('clerk_user_id', `%${search.trim()}%`);
@@ -23,22 +44,59 @@ async function fetchProfilesSafe(supabase, search) {
 
     const { data, error } = await query;
     if (error) throw error;
-    return data || [];
+
+    let items = (data || []).map((p) => {
+      const pp = p.patient_profiles || {};
+      return {
+        clerk_user_id: p.clerk_user_id,
+        application_role: p.application_role,
+        display_name: pp.display_name || null,
+        email: pp.verified_email || null,
+        clerk_created_at: pp.clerk_created_at || null,
+        synced_at: pp.synced_at || null,
+        created_at: pp.clerk_created_at || p.created_at,
+        updated_at: p.updated_at,
+      };
+    });
+
+    // If search text was provided, also filter by display_name or email in memory
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      items = items.filter(
+        (i) =>
+          (i.clerk_user_id && i.clerk_user_id.toLowerCase().includes(q)) ||
+          (i.display_name && i.display_name.toLowerCase().includes(q)) ||
+          (i.email && i.email.toLowerCase().includes(q))
+      );
+    }
+
+    // Order by pp.clerk_created_at desc
+    items.sort((a, b) => {
+      const da = new Date(a.clerk_created_at || a.created_at || 0).getTime();
+      const db = new Date(b.clerk_created_at || b.created_at || 0).getTime();
+      return db - da;
+    });
+
+    return items;
   } catch (err) {
-    // If display_name / email columns don't exist yet in Supabase schema, fallback to base columns
-    let query = supabase
-      .from('profiles')
-      .select('clerk_user_id, application_role, created_at, updated_at')
-      .eq('application_role', 'patient')
-      .order('created_at', { ascending: false });
+    console.warn('[PatientsSafe] patient_profiles query error, falling back:', err.message);
+    try {
+      let query = supabase
+        .from('profiles')
+        .select('clerk_user_id, application_role, created_at, updated_at')
+        .eq('application_role', 'patient')
+        .order('created_at', { ascending: false });
 
-    if (search && search.trim()) {
-      query = query.ilike('clerk_user_id', `%${search.trim()}%`);
+      if (search && search.trim()) {
+        query = query.ilike('clerk_user_id', `%${search.trim()}%`);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data || [];
+    } catch (_) {
+      return [];
     }
-
-    const { data, error } = await query;
-    if (error) throw error;
-    return data || [];
   }
 }
 
@@ -105,11 +163,14 @@ router.get('/', async (req, res, next) => {
       const gender = pDetails.gender || null;
       const notes = pDetails.notes || null;
 
+      const screeningCount = screeningCounts[p.clerk_user_id] || 0;
+
       return {
         clerk_user_id: p.clerk_user_id,
         application_role: p.application_role,
         display_name: displayName,
         email: email,
+        verified_email: email,
         phone: phone,
         gender: gender,
         notes: notes,
@@ -119,9 +180,12 @@ router.get('/', async (req, res, next) => {
         is_banned: isBanned,
         banned_at: ban?.banned_at || null,
         banned_reason: ban?.banned_reason || null,
+        clerk_created_at: p.clerk_created_at || null,
+        synced_at: p.synced_at || null,
         created_at: p.created_at,
         updated_at: p.updated_at,
-        screenings_count: screeningCounts[p.clerk_user_id] || 0,
+        screening_count: screeningCount,
+        screenings_count: screeningCount,
         review_requests_count: reviewCounts[p.clerk_user_id] || 0,
       };
     });
@@ -173,7 +237,17 @@ router.get('/:id', async (req, res, next) => {
       return res.status(404).json({ error: 'Patient profile not found' });
     }
 
-    // Fetch live identity details from Clerk and local patient store
+    // Fetch details from patient_profiles, Clerk, and local patient store
+    let pp = null;
+    try {
+      const { data } = await supabase
+        .from('patient_profiles')
+        .select('display_name, verified_email, clerk_created_at, synced_at')
+        .eq('clerk_user_id', id)
+        .maybeSingle();
+      pp = data;
+    } catch (_) {}
+
     const clerkInfo = await getClerkUser(id);
     const pDetails = patientDetailsStore.getDetails(id) || {};
     const ban = banStore.getBan(id);
@@ -194,12 +268,13 @@ router.get('/:id', async (req, res, next) => {
       .order('created_at', { ascending: false });
 
     const displayName =
+      pp?.display_name ||
       profile.display_name ||
       pDetails.display_name ||
       clerkInfo.display_name ||
       `Patient (${profile.clerk_user_id.substring(profile.clerk_user_id.length - 8)})`;
 
-    const email = profile.email || pDetails.email || clerkInfo.email || null;
+    const email = pp?.verified_email || profile.email || pDetails.email || clerkInfo.email || null;
     const phone = profile.phone || pDetails.phone || clerkInfo.phone || null;
     const gender = pDetails.gender || null;
     const notes = pDetails.notes || null;
@@ -210,6 +285,7 @@ router.get('/:id', async (req, res, next) => {
         application_role: profile.application_role,
         display_name: displayName,
         email: email,
+        verified_email: email,
         phone: phone,
         gender: gender,
         notes: notes,
@@ -219,8 +295,12 @@ router.get('/:id', async (req, res, next) => {
         is_banned: Boolean(ban && ban.is_banned),
         banned_at: ban?.banned_at || null,
         banned_reason: ban?.banned_reason || null,
-        created_at: profile.created_at,
+        clerk_created_at: pp?.clerk_created_at || null,
+        synced_at: pp?.synced_at || null,
+        created_at: pp?.clerk_created_at || profile.created_at,
         updated_at: profile.updated_at,
+        screening_count: (screenings || []).length,
+        screenings_count: (screenings || []).length,
       },
       screenings: screenings || [],
       review_requests: reviews || [],

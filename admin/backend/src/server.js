@@ -42,15 +42,21 @@ const doctorRoutes = require('./routes/doctors');
 const patientRoutes = require('./routes/patients');
 const statRoutes = require('./routes/stats');
 const authRoutes = require('./routes/auth');
+const financialRoutes = require('./routes/financial');
+const paymentRoutes = require('./routes/payment');
 const { authMiddleware } = require('./auth');
 
 // Public auth endpoints for 2FA setup, login, session check, and logout
 app.use('/api/auth', authRoutes);
 
+// Public / Patient payment endpoints (SSLCommerz Developer Sandbox checkout & webhooks)
+app.use('/api/payment', paymentRoutes);
+
 // Protected Super Admin management endpoints (requires 15-minute 2FA session token)
 app.use('/api/doctors', authMiddleware, doctorRoutes);
 app.use('/api/patients', authMiddleware, patientRoutes);
 app.use('/api/stats', authMiddleware, statRoutes);
+app.use('/api/financial', authMiddleware, financialRoutes);
 
 // Central error handler
 app.use((err, req, res, next) => {

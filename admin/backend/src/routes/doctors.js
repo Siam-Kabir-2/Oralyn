@@ -1,11 +1,12 @@
 const express = require('express');
 const { getSupabaseClient } = require('../supabase');
 const config = require('../config');
+const doctorFeeStore = require('../doctorFeeStore');
 
 const router = express.Router();
 
 /**
- * Helper to check and compute suspension status.
+ * Helper to check and compute suspension status and consultation fees.
  */
 function enrichDoctor(doctor) {
   const isSuspended = doctor.verification_state === 'suspended';
@@ -22,8 +23,13 @@ function enrichDoctor(doctor) {
     }
   }
 
+  const fee = doctor.consultation_fee !== undefined
+    ? doctor.consultation_fee
+    : doctorFeeStore.getDoctorFee(doctor.clerk_user_id);
+
   return {
     ...doctor,
+    consultation_fee: fee,
     is_suspended: isSuspended,
     is_suspension_expired: isSuspensionExpired,
     suspension_remaining_ms: remainingMs,
@@ -181,6 +187,10 @@ router.post('/', async (req, res, next) => {
 
     if (docError) throw docError;
 
+    if (req.body.consultation_fee !== undefined) {
+      await doctorFeeStore.setDoctorFee(doctorUserId, req.body.consultation_fee);
+    }
+
     res.status(201).json({
       message: 'Doctor added successfully',
       doctor: enrichDoctor(doctor),
@@ -215,17 +225,36 @@ router.put('/:id', async (req, res, next) => {
     if (registration_reference !== undefined) updates.registration_reference = registration_reference.trim();
     if (workplace !== undefined) updates.workplace = workplace ? workplace.trim() : null;
 
-    const { data: updated, error } = await supabase
-      .from('doctor_profiles')
-      .update(updates)
-      .eq('clerk_user_id', id)
-      .select()
-      .single();
+    if (req.body.consultation_fee !== undefined) {
+      const fee = parseInt(req.body.consultation_fee, 10) || 500;
+      await doctorFeeStore.setDoctorFee(id, fee);
+    }
 
-    if (error) throw error;
+    let updated = null;
+    try {
+      const { data, error } = await supabase
+        .from('doctor_profiles')
+        .update(updates)
+        .eq('clerk_user_id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      updated = data;
+    } catch (_) {
+      // In case column update failed on older schema
+      delete updates.consultation_fee;
+      const { data } = await supabase
+        .from('doctor_profiles')
+        .update(updates)
+        .eq('clerk_user_id', id)
+        .select()
+        .single();
+      updated = data;
+    }
+
     res.json({
       message: 'Doctor profile updated',
-      doctor: enrichDoctor(updated),
+      doctor: enrichDoctor(updated || { clerk_user_id: id, ...updates }),
     });
   } catch (err) {
     next(err);

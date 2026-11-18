@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, UserCheck, Users, ShieldAlert, Activity } from 'lucide-react';
+import { LayoutDashboard, UserCheck, Users, CreditCard, Activity } from 'lucide-react';
 
 export default function Sidebar({ activeTab, onTabChange }) {
   return (
@@ -35,6 +35,14 @@ export default function Sidebar({ activeTab, onTabChange }) {
         >
           <Users size={18} />
           <span>Patient Management</span>
+        </button>
+
+        <button
+          className={`nav-link ${activeTab === 'financial' ? 'active' : ''}`}
+          onClick={() => onTabChange('financial')}
+        >
+          <CreditCard size={18} />
+          <span>Financial Ledger</span>
         </button>
       </nav>
 

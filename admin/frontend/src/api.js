@@ -110,6 +110,34 @@ export const api = {
   reinstateDoctor: (id) => request(`/doctors/${id}/reinstate`, { method: 'POST' }),
   deleteDoctor: (id) => request(`/doctors/${id}`, { method: 'DELETE' }),
 
+  // Financial Ledger & Analytics
+  getFinancialStats: () => request('/financial/stats'),
+  getFinancialTransactions: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.type) query.set('type', params.type);
+    if (params.status) query.set('status', params.status);
+    if (params.search) query.set('search', params.search);
+    return request(`/financial/transactions?${query.toString()}`);
+  },
+
+  // Payment (SSLCommerz Developer Sandbox)
+  initiateConsultationPayment: (payload) => request('/payment/initiate-consultation', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  confirmConsultationPayment: (payload) => request('/payment/confirm-consultation', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  initiateLabPayment: (payload) => request('/payment/initiate-lab', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+  confirmLabPayment: (payload) => request('/payment/confirm-lab', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  }),
+
   // Patients
   getPatients: (params = {}) => {
     const query = new URLSearchParams();

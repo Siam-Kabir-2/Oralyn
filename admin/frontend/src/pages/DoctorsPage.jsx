@@ -45,6 +45,7 @@ export default function DoctorsPage() {
     qualification: '',
     registration_reference: '',
     workplace: '',
+    consultation_fee: 500,
     verification_state: 'verified',
   });
 
@@ -54,6 +55,7 @@ export default function DoctorsPage() {
     qualification: '',
     registration_reference: '',
     workplace: '',
+    consultation_fee: 500,
   });
 
   const [suspensionData, setSuspensionData] = useState({
@@ -120,6 +122,7 @@ export default function DoctorsPage() {
       qualification: doctor.qualification || '',
       registration_reference: doctor.registration_reference || '',
       workplace: doctor.workplace || '',
+      consultation_fee: doctor.consultation_fee !== undefined ? doctor.consultation_fee : 500,
     });
     setEditModalOpen(true);
   };
@@ -366,6 +369,7 @@ export default function DoctorsPage() {
                 <th>Doctor</th>
                 <th>Specialization & Qualification</th>
                 <th>Workplace & Reg #</th>
+                <th>Consultation Fee</th>
                 <th>Status & Availability</th>
                 <th>Active Cases</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
@@ -387,6 +391,10 @@ export default function DoctorsPage() {
                   <td>
                     <div>{doc.workplace || '—'}</div>
                     <div style={{ fontSize: '11px', color: '#64748b' }}>Ref: {doc.registration_reference}</div>
+                  </td>
+                  <td>
+                    <span style={{ fontWeight: 600, color: '#0f172a' }}>৳{doc.consultation_fee || 500}</span>
+                    <div style={{ fontSize: '11px', color: '#64748b' }}>80% Dr / 20% Plat</div>
                   </td>
                   <td>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
@@ -573,6 +581,23 @@ export default function DoctorsPage() {
           </div>
 
           <div className="form-group">
+            <label className="form-label">Consultation Fee (BDT) *</label>
+            <input
+              type="number"
+              min={100}
+              step={50}
+              className="form-control"
+              placeholder="e.g. 800"
+              value={newDoctor.consultation_fee}
+              onChange={(e) => setNewDoctor({ ...newDoctor, consultation_fee: parseInt(e.target.value, 10) || 0 })}
+              required
+            />
+            <small style={{ fontSize: '11px', color: '#64748b', display: 'block', marginTop: '4px' }}>
+              Managed by Super Admin. Patient pays via SSLCommerz. Doctor receives 80%, Platform earns 20%.
+            </small>
+          </div>
+
+          <div className="form-group">
             <label className="form-label">Initial Verification Status</label>
             <select
               className="form-control"
@@ -659,6 +684,22 @@ export default function DoctorsPage() {
               value={editDoctorForm.workplace}
               onChange={(e) => setEditDoctorForm({ ...editDoctorForm, workplace: e.target.value })}
             />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Consultation Fee (BDT) *</label>
+            <input
+              type="number"
+              min={100}
+              step={50}
+              className="form-control"
+              value={editDoctorForm.consultation_fee}
+              onChange={(e) => setEditDoctorForm({ ...editDoctorForm, consultation_fee: parseInt(e.target.value, 10) || 0 })}
+              required
+            />
+            <small style={{ fontSize: '11px', color: '#64748b', display: 'block', marginTop: '4px' }}>
+              Super Admin fee control. Doctor receives 80% (৳{Math.round((editDoctorForm.consultation_fee || 500) * 0.8)}), Platform earns 20% (৳{Math.round((editDoctorForm.consultation_fee || 500) * 0.2)}).
+            </small>
           </div>
         </form>
       </Modal>

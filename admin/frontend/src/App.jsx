@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard';
 import DoctorsPage from './pages/DoctorsPage';
 import PatientsPage from './pages/PatientsPage';
+import FinancialPage from './pages/FinancialPage';
 import LoginScreen from './components/LoginScreen';
 import { getAdminToken, clearAdminSession, EXPIRES_KEY, api } from './api';
 
@@ -50,6 +51,7 @@ export default function App() {
     dashboard: 'Clinical Overview & Insights',
     doctors: 'Doctor Verification & Access Controls',
     patients: 'Patient Directory & Safety Oversight',
+    financial: 'Financial Ledger & Revenue Splits',
   };
 
   return (
@@ -65,6 +67,7 @@ export default function App() {
           {activeTab === 'dashboard' && <Dashboard onNavigate={setActiveTab} />}
           {activeTab === 'doctors' && <DoctorsPage />}
           {activeTab === 'patients' && <PatientsPage />}
+          {activeTab === 'financial' && <FinancialPage />}
         </main>
       </div>
     </div>

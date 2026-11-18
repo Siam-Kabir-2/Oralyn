@@ -1,0 +1,261 @@
+[
+  {
+    "id": "lab_1795040711307_7l8qz",
+    "screening_id": "scr_waived_1795040711302",
+    "case_assignment_id": "assign_w_1795040711302",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "patient_id": "pat_karim_99",
+    "patient_name": "Karim Uddin",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "standard_fee": 1200
+      }
+    ],
+    "clinical_notes": "Compassionate care - waive my commission.",
+    "total_lab_fee": 1200,
+    "doctor_commission_waived": true,
+    "doctor_share": 0,
+    "platform_share": 900,
+    "payment_status": "pending_payment",
+    "order_status": "awaiting_payment",
+    "payment_tran_id": null,
+    "report_findings": null,
+    "report_summary": null,
+    "technician_name": null,
+    "created_at": "2026-11-18T22:25:11.307Z",
+    "paid_at": null,
+    "completed_at": null
+  },
+  {
+    "id": "lab_1795040711198_2lzkt",
+    "screening_id": "scr_e2e_1795040710900",
+    "case_assignment_id": "assign_1795040711192",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "patient_id": "pat_karim_99",
+    "patient_name": "Karim Uddin",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "test_name": "Oral Exfoliative Cytology",
+        "standard_fee": 1200
+      },
+      {
+        "test_code": "VITAL_STAIN",
+        "test_name": "Toluidine Blue Vital Tissue Staining",
+        "standard_fee": 800
+      }
+    ],
+    "clinical_notes": "White plaque on lateral border of tongue with ulceration.",
+    "total_lab_fee": 2000,
+    "doctor_commission_waived": false,
+    "doctor_share": 500,
+    "platform_share": 1500,
+    "payment_status": "paid",
+    "order_status": "received_by_lab",
+    "payment_tran_id": null,
+    "report_findings": null,
+    "report_summary": null,
+    "technician_name": null,
+    "created_at": "2026-11-18T22:25:11.198Z",
+    "paid_at": "2026-11-18T22:25:11.465Z",
+    "completed_at": null
+  },
+  {
+    "id": "lab_1795040615606_rlplx",
+    "screening_id": "scr_waived_1795040615604",
+    "case_assignment_id": "assign_w_1795040615604",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "patient_id": "pat_karim_99",
+    "patient_name": "Karim Uddin",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "standard_fee": 1200
+      }
+    ],
+    "clinical_notes": "Compassionate care - waive my commission.",
+    "total_lab_fee": 1200,
+    "doctor_commission_waived": true,
+    "doctor_share": 0,
+    "platform_share": 900,
+    "payment_status": "pending_payment",
+    "order_status": "awaiting_payment",
+    "payment_tran_id": null,
+    "report_findings": null,
+    "report_summary": null,
+    "technician_name": null,
+    "created_at": "2026-11-18T22:23:35.606Z",
+    "paid_at": null,
+    "completed_at": null
+  },
+  {
+    "id": "lab_1795040615498_septd",
+    "screening_id": "scr_e2e_1795040615208",
+    "case_assignment_id": "assign_1795040615495",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "patient_id": "pat_karim_99",
+    "patient_name": "Karim Uddin",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "test_name": "Oral Exfoliative Cytology",
+        "standard_fee": 1200
+      },
+      {
+        "test_code": "VITAL_STAIN",
+        "test_name": "Toluidine Blue Vital Tissue Staining",
+        "standard_fee": 800
+      }
+    ],
+    "clinical_notes": "White plaque on lateral border of tongue with ulceration.",
+    "total_lab_fee": 2000,
+    "doctor_commission_waived": false,
+    "doctor_share": 500,
+    "platform_share": 1500,
+    "payment_status": "paid",
+    "order_status": "completed",
+    "payment_tran_id": null,
+    "report_findings": "Smear demonstrates mild hyperkeratosis with occasional enlarged, hyperchromatic nuclei. No frank malignant architectural alteration observed.",
+    "report_summary": "Oral Leukoplakia - Mild Epithelial Dysplasia (CIN I equivalent). Benign hyperkeratotic reaction.",
+    "technician_name": "Dr. H. Rahman, M.D. (Oral Pathologist)",
+    "created_at": "2026-11-18T22:23:35.498Z",
+    "paid_at": "2026-11-18T22:23:35.762Z",
+    "completed_at": "2026-11-18T22:23:35.920Z",
+    "specimen_notes": "Cytology smear adequate. Fixation intact."
+  },
+  {
+    "id": "lab_1795040599072_vlp9y",
+    "screening_id": "scr_waived_1795040599066",
+    "case_assignment_id": "assign_w_1795040599066",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "patient_id": "pat_karim_99",
+    "patient_name": "Karim Uddin",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "standard_fee": 1200
+      }
+    ],
+    "clinical_notes": "Compassionate care - waive my commission.",
+    "total_lab_fee": 1200,
+    "doctor_commission_waived": true,
+    "doctor_share": 0,
+    "platform_share": 900,
+    "payment_status": "pending_payment",
+    "order_status": "awaiting_payment",
+    "payment_tran_id": null,
+    "report_findings": null,
+    "report_summary": null,
+    "technician_name": null,
+    "created_at": "2026-11-18T22:23:19.072Z",
+    "paid_at": null,
+    "completed_at": null
+  },
+  {
+    "id": "lab_1795040598963_0kzld",
+    "screening_id": "scr_e2e_1795040598665",
+    "case_assignment_id": "assign_1795040598955",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "patient_id": "pat_karim_99",
+    "patient_name": "Karim Uddin",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "test_name": "Oral Exfoliative Cytology",
+        "standard_fee": 1200
+      },
+      {
+        "test_code": "VITAL_STAIN",
+        "test_name": "Toluidine Blue Vital Tissue Staining",
+        "standard_fee": 800
+      }
+    ],
+    "clinical_notes": "White plaque on lateral border of tongue with ulceration.",
+    "total_lab_fee": 2000,
+    "doctor_commission_waived": false,
+    "doctor_share": 500,
+    "platform_share": 1500,
+    "payment_status": "paid",
+    "order_status": "completed",
+    "payment_tran_id": null,
+    "report_findings": "Smear demonstrates mild hyperkeratosis with occasional enlarged, hyperchromatic nuclei. No frank malignant architectural alteration observed.",
+    "report_summary": "Oral Leukoplakia - Mild Epithelial Dysplasia (CIN I equivalent). Benign hyperkeratotic reaction.",
+    "technician_name": "Dr. H. Rahman, M.D. (Oral Pathologist)",
+    "created_at": "2026-11-18T22:23:18.963Z",
+    "paid_at": "2026-11-18T22:23:19.230Z",
+    "completed_at": "2026-11-18T22:23:19.399Z",
+    "specimen_notes": "Cytology smear adequate. Fixation intact."
+  },
+  {
+    "id": "lab_1795040563392_acnkl",
+    "screening_id": "scr_waived_1795040563389",
+    "case_assignment_id": "assign_w_1795040563389",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "patient_id": "pat_karim_99",
+    "patient_name": "Karim Uddin",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "standard_fee": 1200
+      }
+    ],
+    "clinical_notes": "Compassionate care - waive my commission.",
+    "total_lab_fee": 1200,
+    "doctor_commission_waived": true,
+    "doctor_share": 0,
+    "platform_share": 900,
+    "payment_status": "pending_payment",
+    "order_status": "awaiting_payment",
+    "payment_tran_id": null,
+    "report_findings": null,
+    "report_summary": null,
+    "technician_name": null,
+    "created_at": "2026-11-18T22:22:43.392Z",
+    "paid_at": null,
+    "completed_at": null
+  },
+  {
+    "id": "lab_1795040563166_sa2lr",
+    "screening_id": "scr_e2e_1795040552336",
+    "case_assignment_id": "assign_1795040563145",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "patient_id": "pat_karim_99",
+    "patient_name": "Karim Uddin",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "test_name": "Oral Exfoliative Cytology",
+        "standard_fee": 1200
+      },
+      {
+        "test_code": "VITAL_STAIN",
+        "test_name": "Toluidine Blue Vital Tissue Staining",
+        "standard_fee": 800
+      }
+    ],
+    "clinical_notes": "White plaque on lateral border of tongue with ulceration.",
+    "total_lab_fee": 2000,
+    "doctor_commission_waived": false,
+    "doctor_share": 500,
+    "platform_share": 1500,
+    "payment_status": "paid",
+    "order_status": "completed",
+    "payment_tran_id": null,
+    "report_findings": "Smear demonstrates mild hyperkeratosis with occasional enlarged, hyperchromatic nuclei. No frank malignant architectural alteration observed.",
+    "report_summary": "Oral Leukoplakia - Mild Epithelial Dysplasia (CIN I equivalent). Benign hyperkeratotic reaction.",
+    "technician_name": "Dr. H. Rahman, M.D. (Oral Pathologist)",
+    "created_at": "2026-11-18T22:22:43.166Z",
+    "paid_at": "2026-11-18T22:22:43.563Z",
+    "completed_at": "2026-11-18T22:22:43.745Z",
+    "specimen_notes": "Cytology smear adequate. Fixation intact."
+  }
+]

@@ -1,0 +1,338 @@
+[
+  {
+    "id": "wd-1795045095084-hmtj",
+    "doctor_id": "doc_withdraw_test_1795045094742",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 300,
+    "payment_method": "bank",
+    "account_details": {
+      "bank_name": "Dutch Bangla Bank Ltd",
+      "branch_name": "Dhanmondi Branch",
+      "account_number": "152.120.98471",
+      "account_name": "Dr. Nafis Iqbal"
+    },
+    "notes": "Direct bank payout",
+    "status": "paid",
+    "transaction_reference": "EFT_DBBL_772183",
+    "admin_notes": "BEFTN settlement dispatched",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:38:15.084Z",
+    "resolved_at": "2026-11-18T23:38:15.240Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-18T23:38:15.240Z"
+  },
+  {
+    "id": "wd-1795045095002-ha9g",
+    "doctor_id": "doc_withdraw_test_1795045094742",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 500,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01899123456"
+    },
+    "notes": "Personal bKash wallet withdrawal",
+    "status": "paid",
+    "transaction_reference": "BKH98234710",
+    "admin_notes": "Sent via bKash personal wallet",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:38:15.002Z",
+    "resolved_at": "2026-11-18T23:38:15.160Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-18T23:38:15.160Z"
+  },
+  {
+    "id": "wd-1795045087539-6qzd",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "amount": 100,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01799887766"
+    },
+    "notes": "Direct payout from Admin",
+    "status": "paid",
+    "transaction_reference": "BKH_DIRECT_1795045087536",
+    "admin_notes": "Direct payout from Admin",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:38:07.539Z",
+    "resolved_at": "2026-11-18T23:38:07.539Z",
+    "paid_at": "2026-11-18T23:38:07.539Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795043673131-h3nn",
+    "doctor_id": "doc_withdraw_test_1795043672817",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 300,
+    "payment_method": "bank",
+    "account_details": {
+      "bank_name": "Dutch Bangla Bank Ltd",
+      "branch_name": "Dhanmondi Branch",
+      "account_number": "152.120.98471",
+      "account_name": "Dr. Nafis Iqbal"
+    },
+    "notes": "Direct bank payout",
+    "status": "paid",
+    "transaction_reference": "EFT_DBBL_772183",
+    "admin_notes": "BEFTN settlement dispatched",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:14:33.131Z",
+    "resolved_at": "2026-11-18T23:14:33.294Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-18T23:14:33.294Z"
+  },
+  {
+    "id": "wd-1795043673053-gjxu",
+    "doctor_id": "doc_withdraw_test_1795043672817",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 500,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01899123456"
+    },
+    "notes": "Personal bKash wallet withdrawal",
+    "status": "paid",
+    "transaction_reference": "BKH98234710",
+    "admin_notes": "Sent via bKash personal wallet",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:14:33.053Z",
+    "resolved_at": "2026-11-18T23:14:33.219Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-18T23:14:33.219Z"
+  },
+  {
+    "id": "wd-1795043442582-ofv5",
+    "doctor_id": "doc_withdraw_test_1795043442221",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 300,
+    "payment_method": "bank",
+    "account_details": {
+      "bank_name": "Dutch Bangla Bank Ltd",
+      "branch_name": "Dhanmondi Branch",
+      "account_number": "152.120.98471",
+      "account_name": "Dr. Nafis Iqbal"
+    },
+    "notes": "Direct bank payout",
+    "status": "paid",
+    "transaction_reference": "EFT_DBBL_772183",
+    "admin_notes": "BEFTN settlement dispatched",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:10:42.582Z",
+    "resolved_at": "2026-11-18T23:10:42.744Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-18T23:10:42.744Z"
+  },
+  {
+    "id": "wd-1795043442491-rkow",
+    "doctor_id": "doc_withdraw_test_1795043442221",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 500,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01899123456"
+    },
+    "notes": "Personal bKash wallet withdrawal",
+    "status": "paid",
+    "transaction_reference": "BKH98234710",
+    "admin_notes": "Sent via bKash personal wallet",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:10:42.491Z",
+    "resolved_at": "2026-11-18T23:10:42.663Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-18T23:10:42.663Z"
+  },
+  {
+    "id": "wd-1795043436606-x0ti",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "amount": 100,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01799887766"
+    },
+    "notes": "Direct payout from Admin",
+    "status": "paid",
+    "transaction_reference": "BKH_DIRECT_1795043436602",
+    "admin_notes": "Direct payout from Admin",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:10:36.606Z",
+    "resolved_at": "2026-11-18T23:10:36.606Z",
+    "paid_at": "2026-11-18T23:10:36.606Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795043205936-th6s",
+    "doctor_id": "doc_withdraw_test_1795043193578",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 300,
+    "payment_method": "bank",
+    "account_details": {
+      "bank_name": "Dutch Bangla Bank Ltd",
+      "branch_name": "Dhanmondi Branch",
+      "account_number": "152.120.98471",
+      "account_name": "Dr. Nafis Iqbal"
+    },
+    "notes": "Direct bank payout",
+    "status": "paid",
+    "transaction_reference": "EFT_DBBL_772183",
+    "admin_notes": "BEFTN settlement dispatched",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:06:45.936Z",
+    "resolved_at": "2026-11-18T23:06:46.105Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-18T23:06:46.105Z"
+  },
+  {
+    "id": "wd-1795043205854-okp1",
+    "doctor_id": "doc_withdraw_test_1795043193578",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 500,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01899123456"
+    },
+    "notes": "Personal bKash wallet withdrawal",
+    "status": "paid",
+    "transaction_reference": "BKH98234710",
+    "admin_notes": "Sent via bKash personal wallet",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T23:06:45.854Z",
+    "resolved_at": "2026-11-18T23:06:46.021Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-18T23:06:46.021Z"
+  },
+  {
+    "id": "wd-1795041985393-cf60",
+    "doctor_id": "doc_withdraw_test_1795041985030",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 300,
+    "payment_method": "bank",
+    "account_details": {
+      "bank_name": "Dutch Bangla Bank Ltd",
+      "branch_name": "Dhanmondi Branch",
+      "account_number": "152.120.98471",
+      "account_name": "Dr. Nafis Iqbal"
+    },
+    "notes": "Direct bank payout",
+    "status": "resolved",
+    "transaction_reference": "EFT_DBBL_772183",
+    "admin_notes": "BEFTN settlement dispatched",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T22:46:25.393Z",
+    "resolved_at": "2026-11-18T22:46:25.555Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795041985314-ti89",
+    "doctor_id": "doc_withdraw_test_1795041985030",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 500,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01899123456"
+    },
+    "notes": "Personal bKash wallet withdrawal",
+    "status": "resolved",
+    "transaction_reference": "BKH98234710",
+    "admin_notes": "Sent via bKash personal wallet",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T22:46:25.314Z",
+    "resolved_at": "2026-11-18T22:46:25.477Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795041628032-r61u",
+    "doctor_id": "doc_withdraw_test_1795041627661",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 300,
+    "payment_method": "bank",
+    "account_details": {
+      "bank_name": "Dutch Bangla Bank Ltd",
+      "branch_name": "Dhanmondi Branch",
+      "account_number": "152.120.98471",
+      "account_name": "Dr. Nafis Iqbal"
+    },
+    "notes": "Direct bank payout",
+    "status": "resolved",
+    "transaction_reference": "EFT_DBBL_772183",
+    "admin_notes": "BEFTN settlement dispatched",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T22:40:28.032Z",
+    "resolved_at": "2026-11-18T22:40:28.210Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795041627941-1y10",
+    "doctor_id": "doc_withdraw_test_1795041627661",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 500,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01899123456"
+    },
+    "notes": "Personal bKash wallet withdrawal",
+    "status": "resolved",
+    "transaction_reference": "BKH98234710",
+    "admin_notes": "Sent via bKash personal wallet",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T22:40:27.941Z",
+    "resolved_at": "2026-11-18T22:40:28.131Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795041508298-9osw",
+    "doctor_id": "doc_withdraw_test_1795041507829",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 300,
+    "payment_method": "bank",
+    "account_details": {
+      "bank_name": "Dutch Bangla Bank Ltd",
+      "branch_name": "Dhanmondi Branch",
+      "account_number": "152.120.98471",
+      "account_name": "Dr. Nafis Iqbal"
+    },
+    "notes": "Direct bank payout",
+    "status": "resolved",
+    "transaction_reference": "EFT_DBBL_772183",
+    "admin_notes": "BEFTN settlement dispatched",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T22:38:28.298Z",
+    "resolved_at": "2026-11-18T22:38:28.474Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795041508208-2tlu",
+    "doctor_id": "doc_withdraw_test_1795041507829",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 500,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01899123456"
+    },
+    "notes": "Personal bKash wallet withdrawal",
+    "status": "resolved",
+    "transaction_reference": "BKH98234710",
+    "admin_notes": "Sent via bKash personal wallet",
+    "rejection_reason": null,
+    "requested_at": "2026-11-18T22:38:28.208Z",
+    "resolved_at": "2026-11-18T22:38:28.384Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-init-101",
+    "doctor_id": "doc_siam_kabir",
+    "doctor_name": "Dr. Md. Siam Kabir",
+    "amount": 500,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01712345678",
+      "account_type": "personal"
+    },
+    "status": "resolved",
+    "transaction_reference": "BKH98234710",
+    "admin_notes": "Paid via bKash Personal",
+    "rejection_reason": null,
+    "requested_at": "2026-11-16T22:38:28.204Z",
+    "resolved_at": "2026-11-17T04:38:28.204Z"
+  }
+]

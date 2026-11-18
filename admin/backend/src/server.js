@@ -39,8 +39,12 @@ app.get('/api/health', async (req, res) => {
 });
 
 const doctorRoutes = require('./routes/doctors');
+const patientRoutes = require('./routes/patients');
+const statRoutes = require('./routes/stats');
 
 app.use('/api/doctors', doctorRoutes);
+app.use('/api/patients', patientRoutes);
+app.use('/api/stats', statRoutes);
 
 // Central error handler
 app.use((err, req, res, next) => {

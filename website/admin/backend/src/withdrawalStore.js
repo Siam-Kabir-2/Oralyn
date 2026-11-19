@@ -438,6 +438,10 @@ class WithdrawalStore {
 
     return req;
   }
+
+  createWithdrawal(params) {
+    return this.createWithdrawalRequest(params);
+  }
 }
 
 module.exports = new WithdrawalStore();

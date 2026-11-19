@@ -1,5 +1,22 @@
 [
   {
+    "id": "wd-1795070194225-ybof",
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "amount": 100,
+    "payment_method": "bkash",
+    "account_details": {
+      "account_number": "01711223344"
+    },
+    "notes": "Test withdrawal via portal",
+    "status": "pending",
+    "transaction_reference": null,
+    "admin_notes": null,
+    "rejection_reason": null,
+    "requested_at": "2026-11-19T06:36:34.225Z",
+    "resolved_at": null
+  },
+  {
     "id": "wd-1795045095084-hmtj",
     "doctor_id": "doc_withdraw_test_1795045094742",
     "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",

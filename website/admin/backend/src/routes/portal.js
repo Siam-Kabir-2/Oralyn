@@ -701,7 +701,8 @@ router.post('/doctor/:doctorId/withdraw', async (req, res, next) => {
 
     const docName = req.body.doctor_name || 'Dr. Specialist';
 
-    const reqRecord = await withdrawalStore.createWithdrawal({
+    const createFn = (withdrawalStore.createWithdrawalRequest || withdrawalStore.createWithdrawal).bind(withdrawalStore);
+    const reqRecord = await createFn({
       doctor_id: doctorId,
       doctor_name: docName,
       amount: amt,

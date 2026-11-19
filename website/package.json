@@ -1,0 +1,14 @@
+{
+  "name": "oralyn-website-platform",
+  "version": "1.0.0",
+  "description": "Oralyn Master Web Suite: Superadmin, Doctor, Patient, and Pathology Lab Portals",
+  "private": true,
+  "scripts": {
+    "start:admin:backend": "cd admin/backend && node src/server.js",
+    "start:admin:frontend": "cd admin/frontend && npx vite --port 3000",
+    "start:doctor": "cd doctor && npx vite --port 3010",
+    "start:patient": "cd patient && npx vite --port 3020",
+    "start:lab:backend": "cd lab/backend && node src/server.js",
+    "start:lab:frontend": "cd lab/frontend && npx vite --port 3050"
+  }
+}

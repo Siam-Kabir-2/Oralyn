@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oralyn Web Platform | Unified Portal Gateway</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0284c7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 1000px;
+      width: 100%;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 14px;
+    }
+    .title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.03em;
+    }
+    .subtitle {
+      font-size: 1rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    .portal-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .portal-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 20px -8px rgba(0,0,0,0.08);
+      border-color: #cbd5e1;
+    }
+    .portal-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 16px;
+    }
+    .portal-name {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .portal-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+    .portal-port {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #475569;
+      display: inline-block;
+    }
+    .flow-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-top: 10px;
+    }
+    .flow-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 12px;
+    }
+    .flow-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+    .flow-step-item {
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .flow-step-num {
+      font-weight: 800;
+      color: #0284c7;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand-pill">Unified Clinical Tele-Healthcare Suite</div>
+      <h1 class="title">Oralyn Web Platform</h1>
+      <p class="subtitle">Complete clinical ecosystem spanning AI screening, doctor consultation, pathology lab, and superadmin oversight</p>
+    </div>
+
+    <div class="grid">
+      <!-- Admin Portal -->
+      <a href="http://localhost:3000" target="_blank" class="portal-card" style="border-top: 4px solid #0284c7;">
+        <div>
+          <div class="portal-icon" style="background: #e0f2fe; color: #0284c7;">🛡️</div>
+          <div class="portal-name">Superadmin Portal</div>
+          <div class="portal-desc">Manage doctors, set consultation fees, oversee financial ledger (80/20 split), and execute direct doctor payouts.</div>
+        </div>
+        <div class="portal-port">Frontend: :3000 • API: :5000</div>
+      </a>
+
+      <!-- Doctor Portal -->
+      <a href="http://localhost:3010" target="_blank" class="portal-card" style="border-top: 4px solid #0d9488;">
+        <div>
+          <div class="portal-icon" style="background: #f0fdfa; color: #0d9488;">🩺</div>
+          <div class="portal-name">Doctor Workspace</div>
+          <div class="portal-desc">Review assigned cases, order lab tests with 25% commission waiver, review pathology reports, and issue prescription.pdf.</div>
+        </div>
+        <div class="portal-port">Frontend: :3010 • API: :5000</div>
+      </a>
+
+      <!-- Patient Portal -->
+      <a href="http://localhost:3020" target="_blank" class="portal-card" style="border-top: 4px solid #3b82f6;">
+        <div>
+          <div class="portal-icon" style="background: #eff6ff; color: #3b82f6;">🔬</div>
+          <div class="portal-name">Patient Care Portal</div>
+          <div class="portal-desc">AI oral lesion screening, book doctors with SSLCommerz sandbox checkout, pay lab fees, and download prescriptions.</div>
+        </div>
+        <div class="portal-port">Frontend: :3020 • API: :5000</div>
+      </a>
+
+      <!-- Lab Panel -->
+      <a href="http://localhost:3050" target="_blank" class="portal-card" style="border-top: 4px solid #8b5cf6;">
+        <div>
+          <div class="portal-icon" style="background: #f5f3ff; color: #8b5cf6;">🧪</div>
+          <div class="portal-name">Pathology Lab Panel</div>
+          <div class="portal-desc">Receive specimen orders after patient payment, conduct histological / cytological analysis, and upload pathology findings.</div>
+        </div>
+        <div class="portal-port">Frontend: :3050 • API: :5050</div>
+      </a>
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-title">End-to-End Clinical & Financial Lifecycle:</div>
+      <div class="flow-steps">
+        <div class="flow-step-item">
+          <div class="flow-step-num">Step 1: Patient Screen & Book</div>
+          Patient uploads lesion photo for AI analysis, chooses a doctor, and pays consultation fee via SSLCommerz sandbox.
+        </div>
+        <div class="flow-step-item">
+          <div class="flow-step-num">Step 2: 80/20 Fee Split</div>
+          80% of consultation fee credited to Doctor due balance; 20% to Platform revenue in financial ledger.
+        </div>
+        <div class="flow-step-item">
+          <div class="flow-step-num">Step 3: Doctor Lab Referral</div>
+          Doctor reviews case and orders lab tests. Doctor can optionally waive 25% commission for compassionate care.
+        </div>
+        <div class="flow-step-item">
+          <div class="flow-step-num">Step 4: Lab Analysis</div>
+          Patient pays lab fee (25/75 split). Lab panel receives order, analyses specimen, and submits pathology report findings.
+        </div>
+        <div class="flow-step-item">
+          <div class="flow-step-num">Step 5: Prescription & Resolve</div>
+          Doctor formulates diagnosis, prescribes medications, signs digitally, issues prescription.pdf, and case is resolved.
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,5 +1,9 @@
 const http = require('http');
-const { getTOTPSecret, generateTOTP } = require('../admin/backend/src/auth');
+const fs = require('fs');
+const authPath = fs.existsSync(require('path').join(__dirname, '../website/admin/backend/src/auth.js'))
+  ? '../website/admin/backend/src/auth'
+  : '../admin/backend/src/auth';
+const { getTOTPSecret, generateTOTP } = require(authPath);
 
 function request(path, method = 'GET', body = null, token = null) {
   return new Promise((resolve, reject) => {

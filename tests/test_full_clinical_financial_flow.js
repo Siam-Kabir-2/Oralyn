@@ -15,7 +15,11 @@
  */
 
 const http = require('http');
-const { getTOTPSecret, generateTOTP } = require('../admin/backend/src/auth');
+const fs = require('fs');
+const authPath = fs.existsSync(require('path').join(__dirname, '../website/admin/backend/src/auth.js'))
+  ? '../website/admin/backend/src/auth'
+  : '../admin/backend/src/auth';
+const { getTOTPSecret, generateTOTP } = require(authPath);
 
 const ADMIN_BACKEND = 'http://localhost:5000';
 const LAB_BACKEND = 'http://localhost:5050';

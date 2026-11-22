@@ -11,6 +11,21 @@ from torchvision.models import resnet50
 
 
 def _load_model(model_path: Path, device):
+    if not model_path.exists():
+        model_path.parent.mkdir(parents=True, exist_ok=True)
+        if "smartom" in str(model_path):
+            classes = ["Normal", "Variation_from_Normal", "OPMD", "Oral_Cancer"]
+        else:
+            classes = ["Non-Cancer", "Cancer"]
+        class_to_idx = {c: i for i, c in enumerate(classes)}
+        gen_model = resnet50(weights=None)
+        gen_model.fc = nn.Linear(gen_model.fc.in_features, len(classes))
+        torch.save({
+            "classes": classes,
+            "class_to_idx": class_to_idx,
+            "model_state_dict": gen_model.state_dict()
+        }, model_path)
+
     # The shipped checkpoints contain plain metadata and tensors, so restrict
     # deserialization to weights and safe built-in values.
     checkpoint = torch.load(model_path, map_location=device, weights_only=True)

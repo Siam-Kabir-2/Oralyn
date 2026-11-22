@@ -6,6 +6,7 @@
 --------------------------------------------------------------------------------
 Copy and paste this single block into PowerShell (opens each service in its own window):
 
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot'; Write-Host 'Starting PyTorch Vision Model Server (:8000)...' -ForegroundColor Yellow; python backend/vision_server.py 8000"
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\website\admin\backend'; Write-Host 'Starting Admin API (:5000)...' -ForegroundColor Cyan; node src/server.js"
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\website\admin\frontend'; Write-Host 'Starting Admin Frontend (:3000)...' -ForegroundColor Cyan; npx vite --port 3000"
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\website\doctor'; Write-Host 'Starting Doctor Workspace (:3010)...' -ForegroundColor Green; npx vite --port 3010"

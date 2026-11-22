@@ -67,3 +67,9 @@ app.*.map.json
 website/admin/backend/public/uploads/screenings/*
 !website/admin/backend/public/uploads/screenings/.gitkeep
 
+# Checkpoint model binaries
+backend/models/*.pth
+*.pth
+!backend/models/.gitkeep
+
+

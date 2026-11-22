@@ -139,7 +139,7 @@ export default function LoginPage({ onLoginSuccess }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <button
               type="button"
-              onClick={() => handleQuickDemoLogin('BMDC-A-78491')}
+              onClick={() => handleQuickDemoLogin('BMDC-REG-48291')}
               disabled={loading}
               style={{
                 width: '100%',
@@ -153,11 +153,11 @@ export default function LoginPage({ onLoginSuccess }) {
                 cursor: 'pointer'
               }}
             >
-              <strong>Dr. Rafiqul Islam, BDS</strong> <span style={{ color: '#64748b' }}>(BMDC-A-78491 - Maxillofacial)</span>
+              <strong>Dr. Rafiqul Islam, BDS</strong> <span style={{ color: '#64748b' }}>(BMDC-REG-48291 - Maxillofacial)</span>
             </button>
             <button
               type="button"
-              onClick={() => handleQuickDemoLogin('BMDC-A-99231')}
+              onClick={() => handleQuickDemoLogin('2207106')}
               disabled={loading}
               style={{
                 width: '100%',
@@ -171,7 +171,25 @@ export default function LoginPage({ onLoginSuccess }) {
                 cursor: 'pointer'
               }}
             >
-              <strong>Md. Siam Kabir</strong> <span style={{ color: '#64748b' }}>(BMDC-A-99231 - Neurosurgeon)</span>
+              <strong>Md. Siam Kabir</strong> <span style={{ color: '#64748b' }}>(BMDC-2207106 - Neurosurgeon)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickDemoLogin('2207103')}
+              disabled={loading}
+              style={{
+                width: '100%',
+                textAlign: 'left',
+                padding: '8px 10px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: 6,
+                fontSize: '0.82rem',
+                color: '#1e293b',
+                cursor: 'pointer'
+              }}
+            >
+              <strong>Shawon</strong> <span style={{ color: '#64748b' }}>(BMDC-2207103 - Oral Clinician)</span>
             </button>
           </div>
         </div>

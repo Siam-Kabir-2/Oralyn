@@ -44,6 +44,116 @@ function writeJson(filePath, data) {
 }
 
 // -------------------------------------------------------------
+// Doctor Identity, Aliases & Multi-Workspace Mapping
+// -------------------------------------------------------------
+const DOCTOR_ALIAS_MAP = {
+  siam: {
+    canonical_id: 'user_3M5Rxr9r4LZK6rIMnnZ8AelJ7EN',
+    display_name: 'Md. Siam kabir',
+    specialization: 'Neurosurgeon',
+    qualification: 'MBBS',
+    workplace: 'Dhaka Medical College, Dhaka',
+    registration_reference: '2207106',
+    aliases: [
+      'user_3M5Rxr9r4LZK6rIMnnZ8AelJ7EN',
+      'user_doc_siam_001',
+      'doc_siam_kabir',
+      'doc_siam_001',
+      '2207106',
+      'BMDC-A-99231',
+      'bmdc-a-99231',
+      'BMDC-2207106',
+      'bmdc-2207106'
+    ],
+    name_keywords: ['siam', 'kabir']
+  },
+  rafiqul: {
+    canonical_id: 'user_doc1795043645855amlzxggh',
+    display_name: 'Dr. Rafiqul Islam, BDS',
+    specialization: 'Oral & Maxillofacial Surgery',
+    qualification: 'BDS, FCPS (Oral Surgery)',
+    workplace: 'Dhaka Dental College Hospital',
+    registration_reference: 'BMDC-REG-48291',
+    aliases: [
+      'user_doc1795043645855amlzxggh',
+      'user_doc1795043672181p0xrmzzr',
+      'user_doc1795045100411q5825uif',
+      'user_3MMaQo2yR36B5v9K8sJ7t4L1Q0w',
+      'BMDC-A-78491',
+      'bmdc-a-78491',
+      'BMDC-REG-48291',
+      'bmdc-reg-48291'
+    ],
+    name_keywords: ['rafiqul', 'rafiq']
+  },
+  shawon: {
+    canonical_id: 'user_doc1795043667134gkcysram',
+    display_name: 'Shawon',
+    specialization: 'Oral Clinician, BDS',
+    qualification: 'BDS',
+    workplace: 'KUET',
+    registration_reference: '2207103',
+    aliases: [
+      'user_doc1795043667134gkcysram',
+      'user_doc_shawon_001',
+      '2207103',
+      'BMDC-A-54321',
+      'bmdc-a-54321',
+      'BMDC-2207103',
+      'bmdc-2207103'
+    ],
+    name_keywords: ['shawon']
+  }
+};
+
+function matchesDoctor(docIdOrKeyword, caseDoctorId, caseDoctorName) {
+  if (!caseDoctorId) return true;
+  const target = (docIdOrKeyword || '').toLowerCase().trim();
+  const cId = (caseDoctorId || '').toLowerCase().trim();
+  const cName = (caseDoctorName || '').toLowerCase().trim();
+
+  if (target === cId) return true;
+
+  for (const key of Object.keys(DOCTOR_ALIAS_MAP)) {
+    const meta = DOCTOR_ALIAS_MAP[key];
+    const isTargetThisDoctor =
+      meta.aliases.some(a => a.toLowerCase() === target) ||
+      meta.name_keywords.some(k => target.includes(k));
+
+    if (isTargetThisDoctor) {
+      const isCaseMatch =
+        meta.aliases.some(a => a.toLowerCase() === cId) ||
+        meta.name_keywords.some(k => cName.includes(k));
+      if (isCaseMatch) return true;
+    }
+  }
+
+  return cId === target || (cName && cName.includes(target));
+}
+
+function resolveCanonicalDoctor(identifier) {
+  const clean = (identifier || '').toLowerCase().trim();
+  for (const key of Object.keys(DOCTOR_ALIAS_MAP)) {
+    const meta = DOCTOR_ALIAS_MAP[key];
+    const match =
+      meta.aliases.some(a => a.toLowerCase() === clean) ||
+      meta.name_keywords.some(k => clean.includes(k));
+    if (match) {
+      return {
+        clerk_user_id: meta.canonical_id,
+        display_name: meta.display_name,
+        specialization: meta.specialization,
+        qualification: meta.qualification,
+        workplace: meta.workplace,
+        registration_reference: meta.registration_reference,
+        verification_state: 'verified'
+      };
+    }
+  }
+  return null;
+}
+
+// -------------------------------------------------------------
 // Authentication Endpoints for Patient & Doctor Portals
 // -------------------------------------------------------------
 
@@ -204,56 +314,59 @@ router.post('/auth/doctor/login', async (req, res) => {
       return res.status(400).json({ error: 'Doctor email or BMDC registration reference is required.' });
     }
 
-    let matchedDoc = null;
+    // 1. Check known doctor aliases and canonical identities
+    let matchedDoc = resolveCanonicalDoctor(identifier);
 
-    // Check Supabase doctor_profiles
-    try {
-      const supabase = getSupabaseClient();
-      const { data: docs } = await supabase
-        .from('doctor_profiles')
-        .select('clerk_user_id, display_name, specialization, qualification, workplace, registration_reference, verification_state');
+    // 2. Check Supabase doctor_profiles
+    if (!matchedDoc) {
+      try {
+        const supabase = getSupabaseClient();
+        const { data: docs } = await supabase
+          .from('doctor_profiles')
+          .select('clerk_user_id, display_name, specialization, qualification, workplace, registration_reference, verification_state');
 
-      if (docs && docs.length > 0) {
-        matchedDoc = docs.find(d =>
-          (d.clerk_user_id || '').toLowerCase() === identifier ||
-          (d.registration_reference || '').toLowerCase() === identifier ||
-          (d.display_name || '').toLowerCase().includes(identifier)
-        );
+        if (docs && docs.length > 0) {
+          matchedDoc = docs.find(d =>
+            (d.clerk_user_id || '').toLowerCase() === identifier ||
+            (d.registration_reference || '').toLowerCase() === identifier ||
+            (d.display_name || '').toLowerCase().includes(identifier)
+          );
+        }
+      } catch (err) {
+        console.warn('Supabase doctor lookup warning:', err.message);
       }
-    } catch (err) {
-      console.warn('Supabase doctor lookup warning:', err.message);
     }
 
-    // Known verified clinicians fallback
+    // 3. Fallback to known verified clinicians
     if (!matchedDoc) {
-      if (identifier.includes('rafiqul') || identifier.includes('bmdc-a-78491') || identifier.includes('rafiq')) {
+      if (identifier.includes('rafiqul') || identifier.includes('78491') || identifier.includes('48291') || identifier.includes('rafiq')) {
         matchedDoc = {
-          clerk_user_id: 'user_3MMaQo2yR36B5v9K8sJ7t4L1Q0w',
+          clerk_user_id: 'user_doc1795043645855amlzxggh',
           display_name: 'Dr. Rafiqul Islam, BDS',
           specialization: 'Oral & Maxillofacial Surgery',
-          qualification: 'BDS (DU), FCPS (Oral & Maxillofacial Surgery)',
-          workplace: 'Dhaka Dental College & Hospital',
-          registration_reference: 'BMDC-A-78491',
+          qualification: 'BDS, FCPS (Oral Surgery)',
+          workplace: 'Dhaka Dental College Hospital',
+          registration_reference: 'BMDC-REG-48291',
           verification_state: 'verified'
         };
-      } else if (identifier.includes('siam') || identifier.includes('neuro') || identifier.includes('bmdc-a-99231')) {
+      } else if (identifier.includes('siam') || identifier.includes('neuro') || identifier.includes('99231') || identifier.includes('2207106')) {
         matchedDoc = {
-          clerk_user_id: 'user_doc_siam_001',
-          display_name: 'Md. Siam Kabir',
-          specialization: 'Neurosurgeon / Oral Clinician',
-          qualification: 'MBBS, MS (Neurosurgery)',
-          workplace: 'National Institute of Neurosciences & Hospital',
-          registration_reference: 'BMDC-A-99231',
+          clerk_user_id: 'user_3M5Rxr9r4LZK6rIMnnZ8AelJ7EN',
+          display_name: 'Md. Siam kabir',
+          specialization: 'Neurosurgeon',
+          qualification: 'MBBS',
+          workplace: 'Dhaka Medical College, Dhaka',
+          registration_reference: '2207106',
           verification_state: 'verified'
         };
-      } else if (identifier.includes('shawon') || identifier.includes('oral')) {
+      } else if (identifier.includes('shawon') || identifier.includes('oral') || identifier.includes('2207103')) {
         matchedDoc = {
-          clerk_user_id: 'user_doc_shawon_001',
+          clerk_user_id: 'user_doc1795043667134gkcysram',
           display_name: 'Shawon',
           specialization: 'Oral Clinician, BDS',
-          qualification: 'BDS, PGT',
-          workplace: 'Oral Care Centre',
-          registration_reference: 'BMDC-A-54321',
+          qualification: 'BDS',
+          workplace: 'KUET',
+          registration_reference: '2207103',
           verification_state: 'verified'
         };
       } else {
@@ -548,8 +661,8 @@ router.get('/doctor/:doctorId/cases', (req, res) => {
   const labOrders = readJson(LAB_ORDERS_FILE);
   const prescriptions = readJson(PRESCRIPTIONS_FILE);
 
-  // Filter cases for this doctor or all test cases if generic
-  const doctorCases = cases.filter(c => c.doctor_id === doctorId || !c.doctor_id);
+  // Filter cases for this doctor with flexible multi-alias matching
+  const doctorCases = cases.filter(c => matchesDoctor(doctorId, c.doctor_id, c.doctor_name));
 
   // Sync with lab order and prescription statuses
   const enriched = doctorCases.map(c => {
@@ -818,14 +931,15 @@ router.get('/doctor/:doctorId/earnings', async (req, res, next) => {
   try {
     const { doctorId } = req.params;
 
-    // Get all transactions where doctor_id matches
+    // Get all transactions where doctor matches
     const allTxs = await financialStore.getAllTransactions();
-    const docTxs = allTxs.filter(t => t.doctor_id === doctorId && t.payment_status === 'completed');
+    const docTxs = allTxs.filter(t => matchesDoctor(doctorId, t.doctor_id, t.doctor_name) && t.payment_status === 'completed');
 
     const totalEarned = docTxs.reduce((sum, t) => sum + (parseFloat(t.doctor_share) || 0), 0);
 
-    // Get withdrawals
-    const withdrawals = await withdrawalStore.getDoctorWithdrawals(doctorId);
+    // Get withdrawals for this doctor
+    const allWithdrawals = await withdrawalStore.getAllWithdrawals();
+    const withdrawals = allWithdrawals.filter(w => matchesDoctor(doctorId, w.doctor_id, w.doctor_name));
     const totalPaid = withdrawals
       .filter(w => w.status === 'resolved' || w.status === 'paid')
       .reduce((sum, w) => sum + (parseFloat(w.amount) || 0), 0);
@@ -838,7 +952,22 @@ router.get('/doctor/:doctorId/earnings', async (req, res, next) => {
     const availableBalance = Math.max(0, parseFloat((dueAmount - pendingWithdrawal).toFixed(2)));
 
     // Preferred payout method
-    const preferredMethod = await withdrawalStore.getDoctorPreferredPayoutMethod(doctorId) || { method: 'bkash', account_number: '01700000000' };
+    let preferredMethod = await withdrawalStore.getDoctorPreferredPayoutMethod(doctorId);
+    if (!preferredMethod) {
+      for (const key of Object.keys(DOCTOR_ALIAS_MAP)) {
+        const meta = DOCTOR_ALIAS_MAP[key];
+        if (matchesDoctor(doctorId, meta.canonical_id, meta.display_name)) {
+          for (const alias of meta.aliases) {
+            preferredMethod = await withdrawalStore.getDoctorPreferredPayoutMethod(alias);
+            if (preferredMethod) break;
+          }
+        }
+        if (preferredMethod) break;
+      }
+    }
+    if (!preferredMethod) {
+      preferredMethod = { method: 'bkash', account_number: '01712345678' };
+    }
 
     res.json({
       success: true,

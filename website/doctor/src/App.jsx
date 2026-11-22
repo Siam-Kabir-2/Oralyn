@@ -10,7 +10,15 @@ export default function App() {
   const [currentDoctor, setCurrentDoctor] = useState(() => {
     try {
       const saved = localStorage.getItem('oralyn_doctor_user');
-      return saved ? JSON.parse(saved) : null;
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      if (parsed && (parsed.clerk_user_id === 'user_doc_siam_001' || (parsed.display_name || '').toLowerCase().includes('siam'))) {
+        parsed.clerk_user_id = 'user_3M5Rxr9r4LZK6rIMnnZ8AelJ7EN';
+        parsed.display_name = 'Md. Siam kabir';
+        parsed.registration_reference = '2207106';
+        localStorage.setItem('oralyn_doctor_user', JSON.stringify(parsed));
+      }
+      return parsed;
     } catch (_) {
       return null;
     }

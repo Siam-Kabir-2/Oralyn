@@ -1,16 +1,16 @@
 import React from 'react';
-import { Sparkles, User, Users, FileText, Stethoscope } from 'lucide-react';
 
-export default function Navbar({ activeTab, setActiveTab, currentPatient, patients, onSelectPatient, activeCasesCount }) {
+export default function Navbar({ activeTab, setActiveTab, currentPatient, onLogout, activeCasesCount }) {
   return (
-    <nav className="navbar">
+    <nav className="navbar" style={{ borderBottom: '1px solid #e2e8f0', background: '#ffffff', padding: '12px 24px' }}>
       <div className="brand-section">
-        <div className="brand-icon">
-          <Sparkles size={24} />
-        </div>
         <div>
-          <div className="brand-title">Oralyn Care</div>
-          <div className="brand-subtitle">AI Screening & Clinical Tele-Consultations</div>
+          <div className="brand-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}>
+            Oralyn Patient Portal
+          </div>
+          <div className="brand-subtitle" style={{ fontSize: '0.75rem', color: '#64748b' }}>
+            Clinical Screening & Telemedicine
+          </div>
         </div>
       </div>
 
@@ -19,67 +19,57 @@ export default function Navbar({ activeTab, setActiveTab, currentPatient, patien
           className={`nav-item ${activeTab === 'screening' ? 'active' : ''}`}
           onClick={() => setActiveTab('screening')}
         >
-          <Sparkles size={16} />
-          <span>AI Oral Screening</span>
+          <span>Oral Lesion Screening</span>
         </button>
 
         <button
           className={`nav-item ${activeTab === 'doctors' ? 'active' : ''}`}
           onClick={() => setActiveTab('doctors')}
         >
-          <Stethoscope size={16} />
-          <span>Consult a Doctor</span>
+          <span>Consult a Specialist</span>
         </button>
 
         <button
           className={`nav-item ${activeTab === 'consultations' ? 'active' : ''}`}
           onClick={() => setActiveTab('consultations')}
         >
-          <FileText size={16} />
-          <span>My Consultations & Rx</span>
+          <span>My Cases & Prescriptions</span>
           {activeCasesCount > 0 && (
-            <span className="badge badge-info" style={{ marginLeft: 4 }}>
+            <span className="badge badge-info" style={{ marginLeft: 6, fontSize: '0.72rem' }}>
               {activeCasesCount}
             </span>
           )}
         </button>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div className="patient-profile-box">
-          <div className="patient-avatar">
-            {currentPatient?.display_name ? currentPatient.display_name.charAt(0).toUpperCase() : 'P'}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ textAlign: 'right' }}>
+          <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
+            {currentPatient?.display_name || 'Patient'}
           </div>
-          <div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
-              <select
-                value={currentPatient?.clerk_user_id || ''}
-                onChange={(e) => {
-                  const pat = patients.find(p => p.clerk_user_id === e.target.value);
-                  if (pat) onSelectPatient(pat);
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
-                  color: '#0f172a',
-                  cursor: 'pointer',
-                  outline: 'none'
-                }}
-              >
-                {patients.map(p => (
-                  <option key={p.clerk_user_id} value={p.clerk_user_id}>
-                    {p.display_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-              {currentPatient?.verified_email || 'patient@oralyn.health'}
-            </div>
+          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+            {currentPatient?.verified_email || 'patient@oralyn.health'}
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          style={{
+            padding: '6px 12px',
+            fontSize: '0.78rem',
+            fontWeight: 600,
+            color: '#475569',
+            background: '#f1f5f9',
+            border: '1px solid #cbd5e1',
+            borderRadius: 6,
+            cursor: 'pointer',
+            transition: 'all 0.15s ease'
+          }}
+          title="Sign out of patient portal"
+        >
+          Sign Out
+        </button>
       </div>
     </nav>
   );

@@ -86,7 +86,7 @@ export default function LabPaymentModal({ isOpen, onClose, caseItem, currentPati
               {/* Fee Split Notification */}
               <div style={{ background: isWaived ? '#f0fdf4' : '#f0f9ff', border: isWaived ? '1px solid #86efac' : '1px solid #bae6fd', padding: 12, borderRadius: 8, marginBottom: 18 }}>
                 <div style={{ fontSize: '0.78rem', fontWeight: 700, color: isWaived ? '#166534' : '#0369a1', marginBottom: 4 }}>
-                  {isWaived ? '❤️ Doctor Compassion Waiver Applied (0% Doctor Commission)' : '⚖️ Diagnostic Fee Split (25% Doctor / 75% Platform):'}
+                  {isWaived ? 'Doctor Compassion Waiver Applied (0% Doctor Commission)' : 'Diagnostic Fee Split (25% Doctor / 75% Platform):'}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: '#475569', display: 'flex', justifyContent: 'space-between' }}>
                   <span>• Doctor Referral Share: <strong>{isWaived ? '৳0.00 (Waived)' : `৳${doctorShare.toFixed(2)}`}</strong></span>
@@ -156,7 +156,7 @@ export default function LabPaymentModal({ isOpen, onClose, caseItem, currentPati
                 Cancel
               </button>
               <button className="btn btn-success" onClick={handlePay} disabled={loading} style={{ minWidth: 200 }}>
-                {loading ? 'Processing Sandbox Gateway...' : `✓ Pay ৳${totalAmount} via SSLCommerz`}
+                {loading ? 'Processing Sandbox Gateway...' : `Pay ৳${totalAmount} via SSLCommerz`}
               </button>
             </div>
           </div>

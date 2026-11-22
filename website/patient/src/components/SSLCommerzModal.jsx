@@ -162,7 +162,7 @@ export default function SSLCommerzModal({ isOpen, onClose, doctor, screening, cu
                 Cancel
               </button>
               <button className="btn btn-success" onClick={handlePay} disabled={loading} style={{ minWidth: 200 }}>
-                {loading ? 'Processing Sandbox Gateway...' : `✓ Pay ৳${fee} via SSLCommerz`}
+                {loading ? 'Processing Sandbox Gateway...' : `Pay ৳${fee} via SSLCommerz`}
               </button>
             </div>
           </div>

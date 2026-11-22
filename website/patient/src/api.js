@@ -1,5 +1,41 @@
 const BASE_URL = 'http://localhost:5000/api/portal';
 
+export async function loginPatient(credentials) {
+  const res = await fetch(`${BASE_URL}/auth/patient/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(credentials)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to authenticate patient');
+  return data;
+}
+
+export async function registerPatient(patientData) {
+  const res = await fetch(`${BASE_URL}/auth/patient/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patientData)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to register patient');
+  return data;
+}
+
+export async function logoutPatient() {
+  const res = await fetch(`${BASE_URL}/auth/patient/logout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  });
+  return res.json().catch(() => ({ success: true }));
+}
+
+export async function fetchDiseasesCatalog() {
+  const res = await fetch(`${BASE_URL}/screening/diseases`);
+  if (!res.ok) throw new Error('Failed to fetch disease catalog');
+  return res.json();
+}
+
 export async function fetchDoctors() {
   const res = await fetch(`${BASE_URL}/doctors`);
   if (!res.ok) throw new Error('Failed to fetch doctors');
@@ -13,13 +49,14 @@ export async function fetchPatients() {
 }
 
 export async function runAiScreening(payload) {
-  const res = await fetch(`${BASE_URL}/screening`, {
+  const res = await fetch(`${BASE_URL}/screening/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   });
-  if (!res.ok) throw new Error('Screening analysis failed');
-  return res.json();
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Screening analysis failed');
+  return data;
 }
 
 export async function bookConsultation(payload) {
@@ -28,8 +65,9 @@ export async function bookConsultation(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   });
-  if (!res.ok) throw new Error('Failed to initiate consultation booking');
-  return res.json();
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to initiate consultation booking');
+  return data;
 }
 
 export async function confirmConsultation(payload) {
@@ -38,8 +76,9 @@ export async function confirmConsultation(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   });
-  if (!res.ok) throw new Error('Failed to confirm consultation payment');
-  return res.json();
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to confirm consultation payment');
+  return data;
 }
 
 export async function fetchPatientCases(patientId) {
@@ -54,8 +93,9 @@ export async function confirmLabPayment(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   });
-  if (!res.ok) throw new Error('Failed to confirm lab fee payment');
-  return res.json();
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to confirm lab fee payment');
+  return data;
 }
 
 export async function fetchLabCatalog() {

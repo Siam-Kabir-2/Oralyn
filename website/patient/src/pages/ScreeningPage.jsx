@@ -1,245 +1,568 @@
-import React, { useState } from 'react';
-import {
-  Sparkles,
-  UploadCloud,
-  CheckCircle,
-  AlertTriangle,
-  ArrowRight,
-  ShieldCheck,
-  Stethoscope,
-  Info
-} from 'lucide-react';
-import { runAiScreening } from '../api';
+import React, { useState, useRef, useEffect } from 'react';
+import { runAiScreening, fetchDiseasesCatalog } from '../api';
 
 export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
-  const [selectedSample, setSelectedSample] = useState('leukoplakia');
-  const [symptoms, setSymptoms] = useState('White patchy lesion on lateral tongue border noticed 3 weeks ago.');
+  const [activeMode, setActiveMode] = useState('upload'); // 'upload' | 'camera' | 'manual_test'
+  const [capturedImage, setCapturedImage] = useState(null);
+  const [symptoms, setSymptoms] = useState('');
+  const [selectedDisease, setSelectedDisease] = useState(null);
+  const [diseasesCatalog, setDiseasesCatalog] = useState([]);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
-  const SAMPLES = [
-    {
-      key: 'leukoplakia',
-      name: 'Homogeneous Leukoplakia',
-      site: 'Lateral border of tongue',
-      badge: 'Moderate Risk',
-      color: '#b45309',
-      bg: '#fef3c7',
-      desc: 'Non-removable white hyperkeratotic plaque'
-    },
-    {
-      key: 'erythroplakia',
-      name: 'Erythroplakia / Dysplasia',
-      site: 'Buccal mucosa / soft palate',
-      badge: 'High Risk (Urgent)',
-      color: '#b91c1c',
-      bg: '#fee2e2',
-      desc: 'Velvety red plaque with high malignant transformation risk'
-    },
-    {
-      key: 'lichen_planus',
-      name: 'Oral Lichen Planus',
-      site: 'Bilateral cheek mucosa',
-      badge: 'Low-Moderate Risk',
-      color: '#0369a1',
-      bg: '#e0f2fe',
-      desc: 'Lace-like Wickham striae inflammatory lesion'
-    },
-    {
-      key: 'normal',
-      name: 'Healthy Mucosa',
-      site: 'Gingiva / Hard Palate',
-      badge: 'Low Risk (Benign)',
-      color: '#047857',
-      bg: '#d1fae5',
-      desc: 'Normal pink, moist mucosa without lesions'
-    }
-  ];
+  // Camera stream state
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [isCameraActive, setIsCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState(null);
 
-  const handleRunScreening = async () => {
+  useEffect(() => {
+    // Load disease catalog for manual testing option
+    fetchDiseasesCatalog()
+      .then(res => {
+        if (res.diseases) setDiseasesCatalog(res.diseases);
+      })
+      .catch(err => console.warn('Could not load disease catalog:', err.message));
+  }, []);
+
+  // Stop camera stream on unmount
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, []);
+
+  const startCamera = async () => {
+    setCameraError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
+      });
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+        setIsCameraActive(true);
+      }
+    } catch (err) {
+      setCameraError('Unable to access camera. Please allow webcam permissions or upload an image file.');
+      setIsCameraActive(false);
+    }
+  };
+
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const tracks = videoRef.current.srcObject.getTracks();
+      tracks.forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    setIsCameraActive(false);
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/png');
+    setCapturedImage(dataUrl);
+    stopCamera();
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (uploadEvent) => {
+      setCapturedImage(uploadEvent.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const clearPhoto = () => {
+    setCapturedImage(null);
+    stopCamera();
+  };
+
+  // Run AI Screening via backend model
+  const handleAnalyzePhoto = async () => {
+    if (!capturedImage) {
+      setError('Please capture or upload an intra-oral lesion photo first.');
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
       const res = await runAiScreening({
-        patient_id: currentPatient.clerk_user_id,
-        patient_name: currentPatient.display_name,
-        sample_key: selectedSample,
-        symptoms
+        patient_id: currentPatient?.clerk_user_id,
+        patient_name: currentPatient?.display_name,
+        image_data: capturedImage,
+        symptoms: symptoms || 'Intra-oral photograph submitted for automated clinical risk screening.'
       });
       setResult(res.screening);
     } catch (err) {
-      setError(err.message || 'Screening analysis failed');
+      setError(err.message || 'AI Screening analysis failed. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  // Run Manual Disease Selection Testing Option
+  const handleManualDiseaseSelect = async (diseaseKey) => {
+    setSelectedDisease(diseaseKey);
+    setLoading(true);
+    setError(null);
+
+    const disease = diseasesCatalog.find(d => d.key === diseaseKey);
+    const simulatedSymptoms = disease ? disease.clinical_presentation : 'Manual disease testing simulation';
+    setSymptoms(simulatedSymptoms);
+
+    try {
+      const res = await runAiScreening({
+        patient_id: currentPatient?.clerk_user_id,
+        patient_name: currentPatient?.display_name,
+        manual_disease: diseaseKey,
+        image_data: capturedImage || null,
+        symptoms: simulatedSymptoms
+      });
+      setResult(res.screening);
+    } catch (err) {
+      setError(err.message || 'Manual disease screening failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getRiskBadgeStyle = (level) => {
+    const l = (level || '').toLowerCase();
+    if (l === 'high') {
+      return { background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b' };
+    }
+    if (l === 'moderate' || l === 'low-moderate') {
+      return { background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e' };
+    }
+    return { background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534' };
+  };
+
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <h1 className="page-title">AI Oral Lesion Screening</h1>
-        <p className="page-subtitle">
-          Screen oral mucosal lesions using our clinically validated deep learning vision model
+    <div className="page-container" style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px' }}>
+      
+      {/* Header */}
+      <div style={{ marginBottom: 24, borderBottom: '1px solid #e2e8f0', paddingBottom: 16 }}>
+        <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: '0 0 6px' }}>
+          Oral Lesion Screening & AI Risk Analysis
+        </h1>
+        <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0, lineHeight: 1.4 }}>
+          Capture or upload an intra-oral lesion photograph for diagnostic triage, or use the clinical testing mode to select conditions directly.
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 24, alignItems: 'flex-start' }}>
-        {/* Left Side: Upload & Clinical Sample Selection */}
-        <div className="card">
-          <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>
-            1. Select Clinical Lesion Image
-          </h2>
-          <p style={{ fontSize: '0.85rem', color: '#64748b', marginBottom: 16 }}>
-            Choose a representative clinical case or upload an intra-oral photograph:
-          </p>
+      <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 24, alignItems: 'flex-start' }}>
+        
+        {/* Left Column: Acquisition & Testing Options */}
+        <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 20 }}>
+          
+          {/* Mode Selector Tabs */}
+          <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', marginBottom: 18 }}>
+            <button
+              type="button"
+              onClick={() => { setActiveMode('upload'); stopCamera(); setError(null); }}
+              style={{
+                flex: 1,
+                padding: '10px 4px',
+                background: 'transparent',
+                border: 'none',
+                borderBottom: activeMode === 'upload' ? '2px solid #0f172a' : '2px solid transparent',
+                color: activeMode === 'upload' ? '#0f172a' : '#64748b',
+                fontWeight: activeMode === 'upload' ? 700 : 500,
+                fontSize: '0.84rem',
+                cursor: 'pointer'
+              }}
+            >
+              Upload Photo
+            </button>
+            <button
+              type="button"
+              onClick={() => { setActiveMode('camera'); startCamera(); setError(null); }}
+              style={{
+                flex: 1,
+                padding: '10px 4px',
+                background: 'transparent',
+                border: 'none',
+                borderBottom: activeMode === 'camera' ? '2px solid #0f172a' : '2px solid transparent',
+                color: activeMode === 'camera' ? '#0f172a' : '#64748b',
+                fontWeight: activeMode === 'camera' ? 700 : 500,
+                fontSize: '0.84rem',
+                cursor: 'pointer'
+              }}
+            >
+              Camera Capture
+            </button>
+            <button
+              type="button"
+              onClick={() => { setActiveMode('manual_test'); stopCamera(); setError(null); }}
+              style={{
+                flex: 1,
+                padding: '10px 4px',
+                background: 'transparent',
+                border: 'none',
+                borderBottom: activeMode === 'manual_test' ? '2px solid #0f172a' : '2px solid transparent',
+                color: activeMode === 'manual_test' ? '#0f172a' : '#64748b',
+                fontWeight: activeMode === 'manual_test' ? 700 : 500,
+                fontSize: '0.84rem',
+                cursor: 'pointer'
+              }}
+            >
+              Testing Option (Manual)
+            </button>
+          </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
-            {SAMPLES.map(sample => {
-              const isSelected = selectedSample === sample.key;
-              return (
-                <div
-                  key={sample.key}
-                  onClick={() => setSelectedSample(sample.key)}
+          {error && (
+            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 6, padding: '10px 12px', color: '#991b1b', fontSize: '0.82rem', marginBottom: 16 }}>
+              {error}
+            </div>
+          )}
+
+          {/* Mode 1: File Upload */}
+          {activeMode === 'upload' && (
+            <div>
+              <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: 8 }}>
+                Select Lesion Photograph:
+              </div>
+
+              {!capturedImage ? (
+                <label
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 14px',
-                    borderRadius: 10,
-                    border: isSelected ? '2px solid #0284c7' : '1px solid #e2e8f0',
-                    background: isSelected ? '#f0f9ff' : '#ffffff',
+                    display: 'block',
+                    border: '1.5px dashed #cbd5e1',
+                    borderRadius: 8,
+                    padding: '36px 16px',
+                    textAlign: 'center',
                     cursor: 'pointer',
+                    background: '#f8fafc',
                     transition: 'all 0.15s ease'
                   }}
                 >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>
-                        {sample.name}
-                      </span>
-                      <span style={{ background: sample.bg, color: sample.color, padding: '2px 8px', borderRadius: 4, fontSize: '0.72rem', fontWeight: 700 }}>
-                        {sample.badge}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 2 }}>
-                      Site: {sample.site} • {sample.desc}
-                    </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    style={{ display: 'none' }}
+                  />
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+                    Click to browse or drop an intra-oral image
                   </div>
-                  <div style={{ width: 18, height: 18, borderRadius: '50%', border: isSelected ? '5px solid #0284c7' : '2px solid #cbd5e1' }} />
+                  <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 4 }}>
+                    Supported formats: PNG, JPG, JPEG, WEBP (Max 20MB)
+                  </div>
+                </label>
+              ) : (
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ position: 'relative', border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden', background: '#000000' }}>
+                    <img
+                      src={capturedImage}
+                      alt="Oral lesion capture"
+                      style={{ width: '100%', maxHeight: 280, objectFit: 'contain', display: 'block' }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
+                    <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Photo attached ready for screening</span>
+                    <button
+                      type="button"
+                      onClick={clearPhoto}
+                      style={{ fontSize: '0.78rem', color: '#b91c1c', background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                    >
+                      Remove Photo
+                    </button>
+                  </div>
                 </div>
-              );
-            })}
-          </div>
+              )}
+            </div>
+          )}
 
-          <div className="form-group">
-            <label className="form-label">Observed Symptoms / History:</label>
-            <textarea
-              className="form-textarea"
-              rows={3}
-              value={symptoms}
-              onChange={(e) => setSymptoms(e.target.value)}
-              placeholder="Describe burning sensation, duration, tobacco or betel nut usage..."
-            />
-          </div>
+          {/* Mode 2: Live Camera Capture */}
+          {activeMode === 'camera' && (
+            <div>
+              {cameraError && (
+                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 6, padding: '10px 12px', color: '#991b1b', fontSize: '0.82rem', marginBottom: 14 }}>
+                  {cameraError}
+                </div>
+              )}
 
-          <button
-            className="btn btn-primary"
-            onClick={handleRunScreening}
-            disabled={loading}
-            style={{ width: '100%', padding: '12px', fontSize: '0.95rem' }}
-          >
-            <Sparkles size={18} />
-            <span>{loading ? 'Analyzing Lesion Features with AI...' : 'Run AI Lesion Analysis'}</span>
-          </button>
+              {!capturedImage ? (
+                <div>
+                  <div style={{ background: '#0f172a', borderRadius: 8, overflow: 'hidden', height: 260, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                    <canvas ref={canvasRef} style={{ display: 'none' }} />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+                    {!isCameraActive ? (
+                      <button
+                        type="button"
+                        onClick={startCamera}
+                        style={{ flex: 1, padding: '10px', background: '#0f172a', color: '#ffffff', border: 'none', borderRadius: 6, fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
+                      >
+                        Activate Camera
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={capturePhoto}
+                        style={{ flex: 1, padding: '10px', background: '#0f172a', color: '#ffffff', border: 'none', borderRadius: 6, fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
+                      >
+                        Capture Lesion Snapshot
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ position: 'relative', border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden', background: '#000000' }}>
+                    <img
+                      src={capturedImage}
+                      alt="Captured snapshot"
+                      style={{ width: '100%', maxHeight: 260, objectFit: 'contain', display: 'block' }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
+                    <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Snapshot recorded</span>
+                    <button
+                      type="button"
+                      onClick={() => { clearPhoto(); startCamera(); }}
+                      style={{ fontSize: '0.78rem', color: '#b91c1c', background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+                    >
+                      Retake Snapshot
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Mode 3: Manual Disease Selection Testing Option */}
+          {activeMode === 'manual_test' && (
+            <div>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 12px', marginBottom: 14 }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', marginBottom: 2 }}>
+                  Testing Mode: Select Condition Directly
+                </div>
+                <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                  Select any clinical diagnosis below to calibrate the backend diagnostic model and test downstream clinical workflows (prescriptions, lab referrals, and doctor consultation fees).
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 360, overflowY: 'auto' }}>
+                {diseasesCatalog.map(disease => {
+                  const isSelected = selectedDisease === disease.key;
+                  return (
+                    <div
+                      key={disease.key}
+                      onClick={() => handleManualDiseaseSelect(disease.key)}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 6,
+                        border: isSelected ? '1.5px solid #0f172a' : '1px solid #e2e8f0',
+                        background: isSelected ? '#f1f5f9' : '#ffffff',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
+                        <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
+                          {disease.predicted_class}
+                        </span>
+                        <span style={{ ...getRiskBadgeStyle(disease.risk_level), padding: '1px 6px', borderRadius: 4, fontSize: '0.7rem', fontWeight: 700 }}>
+                          {disease.risk_level} Risk
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                        Site: {disease.lesion_site} • Test: {disease.recommended_lab_name || 'Clinical Observation'}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Symptoms and Submission Form (when in upload/camera mode) */}
+          {activeMode !== 'manual_test' && (
+            <div style={{ marginTop: 18 }}>
+              <div style={{ marginBottom: 14 }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: 4 }}>
+                  Clinical Symptoms / Observations:
+                </label>
+                <textarea
+                  rows={3}
+                  value={symptoms}
+                  onChange={(e) => setSymptoms(e.target.value)}
+                  placeholder="Describe burning sensation, lesion duration, color, size, tobacco or betel nut usage..."
+                  style={{
+                    width: '100%',
+                    padding: '8px 10px',
+                    borderRadius: 6,
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.84rem',
+                    color: '#0f172a',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleAnalyzePhoto}
+                disabled={loading || !capturedImage}
+                style={{
+                  width: '100%',
+                  padding: '11px',
+                  background: loading || !capturedImage ? '#94a3b8' : '#0f172a',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: 6,
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  cursor: loading || !capturedImage ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {loading ? 'Screening Photo with Vision Model...' : 'Run AI Lesion Screening'}
+              </button>
+            </div>
+          )}
+
         </div>
 
-        {/* Right Side: AI Diagnostic Analysis Results */}
+        {/* Right Column: AI Screening Report */}
         <div>
           {!result ? (
-            <div className="card" style={{ textAlign: 'center', padding: '56px 24px', color: '#64748b' }}>
-              <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#e0f2fe', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-                <Sparkles size={24} />
+            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '48px 24px', textAlign: 'center', color: '#64748b' }}>
+              <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>
+                Screening Report Output
               </div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>
-                Screening Results Will Appear Here
-              </h3>
-              <p style={{ fontSize: '0.85rem', marginTop: 6 }}>
-                Click "Run AI Lesion Analysis" to evaluate risk stratification, confidence, and recommended clinical management.
+              <p style={{ fontSize: '0.82rem', margin: 0, lineHeight: 1.5 }}>
+                Capture an intra-oral image, upload a photograph, or pick a condition in Testing Mode to view the diagnostic evaluation and risk report.
               </p>
             </div>
           ) : (
-            <div className="card" style={{ border: '1.5px solid #0284c7' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <span className="badge badge-info" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <ShieldCheck size={14} /> AI Diagnostic Evaluation
-                </span>
-                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                  ID: #{result.id.slice(0, 8)}
+            <div style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: 8, padding: 22, boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+              
+              {/* Report Header */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: 12, marginBottom: 14 }}>
+                <div>
+                  <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b', fontWeight: 700 }}>
+                    AI Clinical Evaluation Report
+                  </span>
+                  <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                    Case Ref: #{result.id.slice(0, 8)} • {new Date(result.created_at).toLocaleDateString('en-GB')}
+                  </div>
+                </div>
+                <span style={{ ...getRiskBadgeStyle(result.risk_level), padding: '3px 8px', borderRadius: 4, fontSize: '0.75rem', fontWeight: 700 }}>
+                  [{result.risk_level} Risk]
                 </span>
               </div>
 
-              {/* Lesion Classification Result */}
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+              {/* Uploaded Photo Preview if available */}
+              {result.image_url && (
+                <div style={{ marginBottom: 14, border: '1px solid #e2e8f0', borderRadius: 6, overflow: 'hidden', maxHeight: 150, background: '#f8fafc' }}>
+                  <img
+                    src={result.image_url}
+                    alt="Analyzed lesion preview"
+                    style={{ width: '100%', height: 150, objectFit: 'contain', display: 'block' }}
+                  />
+                </div>
+              )}
+
+              {/* Diagnosis Block */}
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: '0.74rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 700 }}>
                   Predicted Pathology:
                 </div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
                   {result.predicted_class}
                 </div>
               </div>
 
-              {/* Risk Level & Confidence Box */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 18 }}>
-                <div style={{ background: '#f8fafc', padding: 14, borderRadius: 8, border: '1px solid #e2e8f0' }}>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>RISK LEVEL</div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: result.risk_level === 'High' ? '#b91c1c' : result.risk_level === 'Low' ? '#047857' : '#b45309', marginTop: 2 }}>
-                    {result.risk_level}
-                  </div>
+              {/* Metrics Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>MODEL CONFIDENCE</div>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>{result.confidence}%</div>
                 </div>
-
-                <div style={{ background: '#f8fafc', padding: 14, borderRadius: 8, border: '1px solid #e2e8f0' }}>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>MODEL CONFIDENCE</div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0284c7', marginTop: 2 }}>
-                    {result.confidence}%
-                  </div>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>RISK SCORE</div>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>{result.risk_score} / 1.0</div>
                 </div>
               </div>
 
-              {/* Recommendation Box */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, marginBottom: 18 }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>
-                  Clinical Guidance:
+              {/* Clinical Correlate & Lab Referral */}
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 12px', marginBottom: 14 }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0f172a', marginBottom: 2 }}>
+                  Anatomical Site & Correlate:
                 </div>
-                <div style={{ fontSize: '0.85rem', color: '#475569', lineHeight: 1.5 }}>
+                <div style={{ fontSize: '0.8rem', color: '#475569', lineHeight: 1.4 }}>
+                  {result.lesion_site || 'Lateral oral mucosa'}
+                </div>
+
+                {result.recommended_lab_name && (
+                  <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px dashed #cbd5e1' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0f172a' }}>
+                      Recommended Pathology Investigation:
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: '#0369a1', fontWeight: 600 }}>
+                      {result.recommended_lab_name}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Guidance & Urgency */}
+              <div style={{ marginBottom: 16 }}>
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0f172a', marginBottom: 2 }}>
+                  Clinical Recommendation:
+                </div>
+                <div style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.4 }}>
                   {result.recommendation}
                 </div>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0284c7', marginTop: 8 }}>
-                  • {result.urgency}
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0284c7', marginTop: 6 }}>
+                  Status: {result.urgency}
                 </div>
               </div>
 
-              {/* Direct Booking CTA */}
-              <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', padding: 16, borderRadius: 10 }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e40af', marginBottom: 4 }}>
-                  Consult an Oral Specialist Doctor
-                </div>
-                <p style={{ fontSize: '0.8rem', color: '#3b82f6', marginBottom: 12 }}>
-                  Have an experienced oral surgeon or dentist review this lesion and formulate an official prescription.
-                </p>
-                <button
-                  className="btn btn-primary"
-                  onClick={() => onConsultDoctor(result)}
-                  style={{ width: '100%' }}
-                >
-                  <Stethoscope size={16} />
-                  <span>Choose Doctor & Book Consultation</span>
-                  <ArrowRight size={16} />
-                </button>
-              </div>
+              {/* Action Button: Book Doctor */}
+              <button
+                type="button"
+                onClick={() => onConsultDoctor(result)}
+                style={{
+                  width: '100%',
+                  padding: '11px',
+                  background: '#0f172a',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: 6,
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  cursor: 'pointer'
+                }}
+              >
+                Proceed to Specialist Doctor Consultation
+              </button>
+
             </div>
           )}
         </div>
+
       </div>
     </div>
   );

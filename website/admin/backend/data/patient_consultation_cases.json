@@ -1,5 +1,107 @@
 [
   {
+    "id": "case_1795319964462",
+    "case_assignment_id": "case_1795319964462",
+    "screening_id": "scr_1795319964325_b969a8",
+    "screening_data": {
+      "id": "scr_1795319964325_b969a8",
+      "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+      "patient_name": "Masum Mollah",
+      "image_url": "/samples/oral_lesion_tongue.png",
+      "photo_uploaded": false,
+      "testing_mode": false,
+      "disease_key": "homogeneous_leukoplakia",
+      "predicted_class": "Homogeneous Leukoplakia (Precancerous Hyperkeratosis)",
+      "risk_level": "Moderate",
+      "risk_score": 0.68,
+      "confidence": 92.9,
+      "lesion_site": "Lateral border of tongue / Buccal mucosa",
+      "clinical_presentation": "Uniform, well-demarcated white hyperkeratotic plaque with shallow surface fissures. Cannot be wiped off with sterile gauze.",
+      "histopathologic_correlate": "Hyperorthokeratosis or hyperparakeratosis with acanthosis; mild-to-moderate basilar epithelial dysplasia.",
+      "recommended_lab_code": "CYTO_EXFOL",
+      "recommended_lab_name": "Oral Exfoliative Cytology",
+      "recommendation": "Conduct oral exfoliative scrape cytology for nuclear atypia analysis. Follow with 14-day observation post-removal of mechanical irritants or tobacco cessation.",
+      "urgency": "MODERATE PRIORITY - Clinical evaluation within 7 days",
+      "lifestyle_warning": "Avoid smoking, chewing betel quid, and sharp dental cusp irritation.",
+      "symptoms": "Non-removable white plaque on tongue lateral margin",
+      "created_at": "2026-11-22T03:59:24.325Z"
+    },
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+    "patient_name": "Masum Mollah",
+    "consultation_fee": 1000,
+    "payment_status": "paid",
+    "gateway_tran_id": "SSLCZ_CONS_TEST_1795319964325",
+    "status": "resolved",
+    "created_at": "2026-11-22T03:59:24.462Z",
+    "doctor_review": null,
+    "lab_order": {
+      "id": "lab_1795319964618",
+      "screening_id": "scr_1795319964325_b969a8",
+      "case_assignment_id": "case_1795319964462",
+      "doctor_id": "user_doc1795043645855amlzxggh",
+      "doctor_name": "Dr. Rafiqul Islam, BDS",
+      "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+      "patient_name": "Masum Mollah",
+      "tests_requested": [
+        {
+          "test_code": "CYTO_EXFOL",
+          "test_name": "Oral Exfoliative Cytology",
+          "standard_fee": 1200
+        },
+        {
+          "test_code": "VITAL_STAIN",
+          "test_name": "Toluidine Blue Vital Tissue Staining",
+          "standard_fee": 800
+        }
+      ],
+      "clinical_notes": "Evaluate tongue lesion for dysplastic cellular changes",
+      "total_lab_fee": 2000,
+      "doctor_commission_waived": false,
+      "doctor_share": 500,
+      "platform_share": 1500,
+      "order_status": "awaiting_payment",
+      "payment_status": "pending",
+      "created_at": "2026-11-22T03:59:24.618Z",
+      "report_findings": null,
+      "report_summary": null
+    },
+    "prescription": {
+      "id": "rx_1795319965025",
+      "case_assignment_id": "case_1795319964462",
+      "screening_id": "scr_1795319964325_b969a8",
+      "doctor_id": "user_doc1795043645855amlzxggh",
+      "doctor_name": "Dr. Rafiqul Islam, BDS",
+      "doctor_title": "BDS, FCPS (Oral Surgery), Oral & Maxillofacial Surgery",
+      "doctor_reg_no": "BMDC-REG-48291",
+      "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+      "patient_name": "Masum Mollah",
+      "diagnosis": "Mild Epithelial Dysplasia / Keratosis of Tongue",
+      "medications": [
+        {
+          "name": "Triamcinolone Acetonide 0.1% Paste",
+          "dosage": "Apply TDS",
+          "frequency": "14 days",
+          "instructions": "After meals"
+        },
+        {
+          "name": "Chlorhexidine 0.2% Rinse",
+          "dosage": "10ml",
+          "frequency": "BD 7 days",
+          "instructions": "Swish and spit"
+        }
+      ],
+      "clinical_advice": "Strict avoidance of tobacco and betel nut. Maintain oral hygiene.",
+      "next_follow_up": "3 weeks",
+      "lab_findings": "Benign Hyperkeratosis with Low Dysplasia Risk: Mild hyperkeratosis with minimal epithelial dysplasia. No overt malignancy.",
+      "pdf_filename": "prescription_scr_1795.pdf",
+      "pdf_data_base64": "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PAovRGVzdHMgPDwKICAvTmFtZXMgWwpdCj4+Cj4+CmVuZG9iagp4cmVmCjAgMTQKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAyNjM0IDAwMDAwIG4gCjAwMDAwMDI2OTEgMDAwMDAgbiAKMDAwMDAwMjU3MiAwMDAwMCBuIAowMDAwMDAyNTUxIDAwMDAwIG4gCjAwMDAwMDAyNTQgMDAwMDAgbiAKMDAwMDAwMDEzNyAwMDAwMCBuIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDI0NDkgMDAwMDAgbiAKMDAwMDAwMjM1MiAwMDAwMCBuIAowMDAwMDAyMjc2IDAwMDAwIG4gCjAwMDAwMDIxOTAgMDAwMDAgbiAKMDAwMDAwMjIxNSAwMDAwMCBuIAowMDAwMDAyMjQwIDAwMDAwIG4gCnRyYWlsZXIKPDwKL1NpemUgMTQKL1Jvb3QgMyAwIFIKL0luZm8gMTAgMCBSCi9JRCBbPDExYTBjMzAzMDkzODMwNTQ4OTc4NzhiODI3ZDg4ZGI5PiA8MTFhMGMzMDMwOTM4MzA1NDg5Nzg3OGI4MjdkODhkYjk+XQo+PgpzdGFydHhyZWYKMjczOAolJUVPRgo=",
+      "created_at": "2026-11-22T03:59:25.025Z",
+      "status": "resolved"
+    }
+  },
+  {
     "id": "case_1795070202237",
     "case_assignment_id": "case_1795070202237",
     "screening_id": "scr_1795070202148_zvci0",

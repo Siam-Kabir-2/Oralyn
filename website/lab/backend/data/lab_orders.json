@@ -1,5 +1,40 @@
 [
   {
+    "id": "lab_1795319964618",
+    "screening_id": "scr_1795319964325_b969a8",
+    "case_assignment_id": "case_1795319964462",
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+    "patient_name": "Masum Mollah",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "test_name": "Oral Exfoliative Cytology",
+        "standard_fee": 1200
+      },
+      {
+        "test_code": "VITAL_STAIN",
+        "test_name": "Toluidine Blue Vital Tissue Staining",
+        "standard_fee": 800
+      }
+    ],
+    "clinical_notes": "Evaluate tongue lesion for dysplastic cellular changes",
+    "total_lab_fee": 2000,
+    "doctor_commission_waived": false,
+    "doctor_share": 500,
+    "platform_share": 1500,
+    "order_status": "completed",
+    "payment_status": "paid",
+    "created_at": "2026-11-22T03:59:24.618Z",
+    "report_findings": "Mild hyperkeratosis with minimal epithelial dysplasia. No overt malignancy.",
+    "report_summary": "Benign Hyperkeratosis with Low Dysplasia Risk",
+    "paid_at": "2026-11-22T03:59:24.724Z",
+    "specimen_notes": "",
+    "technician_name": "Dr. Lab Pathologist, FCPS",
+    "completed_at": "2026-11-22T03:59:24.755Z"
+  },
+  {
     "id": "lab_1795070202357",
     "screening_id": "scr_1795070202148_zvci0",
     "case_assignment_id": "case_1795070202237",

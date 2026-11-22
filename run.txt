@@ -1,0 +1,80 @@
+================================================================================
+           ORALYN TELE-HEALTHCARE PLATFORM - MASTER RUN COMMANDS
+================================================================================
+
+[OPTION 1] ONE-CLICK RUNNER (POWERSHELL)
+--------------------------------------------------------------------------------
+Copy and paste this single block into PowerShell (opens each service in its own window):
+
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\website\admin\backend'; Write-Host 'Starting Admin API (:5000)...' -ForegroundColor Cyan; node src/server.js"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\website\admin\frontend'; Write-Host 'Starting Admin Frontend (:3000)...' -ForegroundColor Cyan; npx vite --port 3000"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\website\doctor'; Write-Host 'Starting Doctor Workspace (:3010)...' -ForegroundColor Green; npx vite --port 3010"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\website\patient'; Write-Host 'Starting Patient Portal (:3020)...' -ForegroundColor Blue; npx vite --port 3020"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\website\lab\backend'; Write-Host 'Starting Lab API (:5050)...' -ForegroundColor Magenta; node src/server.js"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$PSScriptRoot\website\lab\frontend'; Write-Host 'Starting Lab Frontend (:3050)...' -ForegroundColor Magenta; npx vite --port 3050"
+
+OR run the master script:
+powershell -ExecutionPolicy Bypass -File .\Start-Oralyn-Websites.ps1
+
+
+[OPTION 2] ONE-CLICK RUNNER (WINDOWS CMD / BATCH)
+--------------------------------------------------------------------------------
+Double-click "run_all.bat" in the project root, or paste these lines into Command Prompt:
+
+start "Oralyn Admin Backend (:5000)" cmd /k "cd website\admin\backend && node src\server.js"
+start "Oralyn Admin Frontend (:3000)" cmd /k "cd website\admin\frontend && npx vite --port 3000"
+start "Oralyn Doctor Workspace (:3010)" cmd /k "cd website\doctor && npx vite --port 3010"
+start "Oralyn Patient Portal (:3020)" cmd /k "cd website\patient && npx vite --port 3020"
+start "Oralyn Lab Backend (:5050)" cmd /k "cd website\lab\backend && node src\server.js"
+start "Oralyn Lab Frontend (:3050)" cmd /k "cd website\lab\frontend && npx vite --port 3050"
+
+
+[OPTION 3] RUN SERVICES MANUALLY (SEPARATE TERMINALS)
+--------------------------------------------------------------------------------
+
+1. Superadmin Backend API (Port 5000):
+   cd website/admin/backend
+   node src/server.js
+
+2. Superadmin Frontend (Port 3000):
+   cd website/admin/frontend
+   npm run dev
+
+3. Doctor Workspace (Port 3010):
+   cd website/doctor
+   npm run dev
+
+4. Patient Care Portal (Port 3020):
+   cd website/patient
+   npm run dev
+
+5. Pathology Lab Backend API (Port 5050):
+   cd website/lab/backend
+   node src/server.js
+
+6. Pathology Lab Frontend (Port 3050):
+   cd website/lab/frontend
+   npm run dev
+
+7. (Optional) FastAPI Model Backend (Port 8000):
+   powershell -ExecutionPolicy Bypass -File .\Start-Oralyn-Server.ps1
+   -- OR --
+   cd backend
+   python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+8. (Optional) Flutter Mobile App:
+   flutter run
+
+
+================================================================================
+                          PORTAL ACCESS URLS
+================================================================================
+Superadmin Portal:      http://localhost:3000
+Doctor Workspace:       http://localhost:3010
+Patient Care Portal:    http://localhost:3020
+Pathology Lab Panel:    http://localhost:3050
+Master Hub Dashboard:   website/index.html
+Admin Backend Health:   http://localhost:5000/api/health
+Lab Backend Health:     http://localhost:5050/api/health
+FastAPI Documentation:  http://localhost:8000/docs
+================================================================================

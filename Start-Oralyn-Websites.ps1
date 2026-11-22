@@ -6,7 +6,8 @@
 #>
 
 param(
-    [string]$Target = "all"
+    [string]$Target = "all",
+    [switch]$Background
 )
 
 $rootDir = $PSScriptRoot
@@ -16,29 +17,41 @@ Write-Host "==========================================================" -Foregro
 Write-Host " 🚀 Oralyn Master Web Suite Launcher" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
+function Launch-Service($name, $color, $workingDir, $cmd) {
+    if ($Background) {
+        Write-Host "  -> Starting $name in background..." -ForegroundColor $color
+        Start-Process powershell -ArgumentList "-Command", "cd '$workingDir'; $cmd" -WindowStyle Hidden
+    } else {
+        Write-Host "  -> Launching $name in dedicated window..." -ForegroundColor $color
+        Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$workingDir'; Write-Host '=== $name ===' -ForegroundColor $color; $cmd"
+    }
+}
+
 function Start-Admin {
     Write-Host "`n[1/4] Starting Superadmin API (:5000) & Portal (:3000)..." -ForegroundColor Yellow
-    Start-Process -FilePath "node" -ArgumentList "src/server.js" -WorkingDirectory (Join-Path $websiteDir "admin\backend")
-    Start-Process -FilePath "npm" -ArgumentList "run", "dev" -WorkingDirectory (Join-Path $websiteDir "admin\frontend")
+    Launch-Service "Superadmin API (:5000)" "Cyan" (Join-Path $websiteDir "admin\backend") "node src/server.js"
+    Start-Sleep -Milliseconds 600
+    Launch-Service "Superadmin Frontend (:3000)" "Cyan" (Join-Path $websiteDir "admin\frontend") "npx vite --port 3000"
     Write-Host "   -> Admin Portal: http://localhost:3000" -ForegroundColor Green
 }
 
 function Start-Lab {
     Write-Host "`n[2/4] Starting Pathology Lab API (:5050) & Panel (:3050)..." -ForegroundColor Yellow
-    Start-Process -FilePath "node" -ArgumentList "src/server.js" -WorkingDirectory (Join-Path $websiteDir "lab\backend")
-    Start-Process -FilePath "npm" -ArgumentList "run", "dev" -WorkingDirectory (Join-Path $websiteDir "lab\frontend")
+    Launch-Service "Lab Backend API (:5050)" "Magenta" (Join-Path $websiteDir "lab\backend") "node src/server.js"
+    Start-Sleep -Milliseconds 600
+    Launch-Service "Lab Frontend Panel (:3050)" "Magenta" (Join-Path $websiteDir "lab\frontend") "npx vite --port 3050"
     Write-Host "   -> Lab Panel: http://localhost:3050" -ForegroundColor Green
 }
 
 function Start-Doctor {
     Write-Host "`n[3/4] Starting Doctor Workspace (:3010)..." -ForegroundColor Yellow
-    Start-Process -FilePath "npm" -ArgumentList "run", "dev" -WorkingDirectory (Join-Path $websiteDir "doctor")
+    Launch-Service "Doctor Workspace (:3010)" "Green" (Join-Path $websiteDir "doctor") "npx vite --port 3010"
     Write-Host "   -> Doctor Workspace: http://localhost:3010" -ForegroundColor Green
 }
 
 function Start-Patient {
     Write-Host "`n[4/4] Starting Patient Care Portal (:3020)..." -ForegroundColor Yellow
-    Start-Process -FilePath "npm" -ArgumentList "run", "dev" -WorkingDirectory (Join-Path $websiteDir "patient")
+    Launch-Service "Patient Portal (:3020)" "Blue" (Join-Path $websiteDir "patient") "npx vite --port 3020"
     Write-Host "   -> Patient Portal: http://localhost:3020" -ForegroundColor Green
 }
 

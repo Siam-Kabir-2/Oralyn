@@ -1,5 +1,24 @@
 const BASE_URL = 'http://localhost:5000/api/portal';
 
+export async function loginDoctor(credentials) {
+  const res = await fetch(`${BASE_URL}/auth/doctor/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(credentials)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Doctor authentication failed');
+  return data;
+}
+
+export async function logoutDoctor() {
+  const res = await fetch(`${BASE_URL}/auth/doctor/logout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  });
+  return res.json().catch(() => ({ success: true }));
+}
+
 export async function fetchDoctors() {
   const res = await fetch(`${BASE_URL}/doctors`);
   if (!res.ok) throw new Error('Failed to fetch doctors');

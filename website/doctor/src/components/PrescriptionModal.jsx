@@ -101,7 +101,7 @@ export default function PrescriptionModal({ isOpen, onClose, caseItem, currentDo
             {caseItem.lab_order && (
               <div style={{ background: '#fefce8', border: '1px solid #fef08a', padding: 14, borderRadius: 8, marginBottom: 16 }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#854d0e', marginBottom: 4 }}>
-                  🔬 Pathology Lab Findings:
+                  Pathology Lab Findings:
                 </div>
                 <div style={{ fontSize: '0.88rem', color: '#713f12' }}>
                   {caseItem.lab_order.report_findings || 'Lab specimen evaluated. Epithelial cells show regular maturation without overt anaplasia.'}

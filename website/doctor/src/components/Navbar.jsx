@@ -1,16 +1,16 @@
 import React from 'react';
-import { Stethoscope, FileText, Wallet, UserCheck, ShieldCheck } from 'lucide-react';
 
-export default function Navbar({ activeTab, setActiveTab, currentDoctor, doctors, onSelectDoctor, earnings }) {
+export default function Navbar({ activeTab, setActiveTab, currentDoctor, onLogout, earnings }) {
   return (
-    <nav className="navbar">
+    <nav className="navbar" style={{ borderBottom: '1px solid #e2e8f0', background: '#ffffff', padding: '12px 24px' }}>
       <div className="brand-section">
-        <div className="brand-icon">
-          <Stethoscope size={24} />
-        </div>
         <div>
-          <div className="brand-title">Oralyn Doctor Workspace</div>
-          <div className="brand-subtitle">Clinical Decision Support & Tele-Diagnostics</div>
+          <div className="brand-title" style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}>
+            Oralyn Doctor Workspace
+          </div>
+          <div className="brand-subtitle" style={{ fontSize: '0.75rem', color: '#64748b' }}>
+            Clinical Tele-Diagnostics & Decision Support
+          </div>
         </div>
       </div>
 
@@ -19,7 +19,6 @@ export default function Navbar({ activeTab, setActiveTab, currentDoctor, doctors
           className={`nav-item ${activeTab === 'cases' ? 'active' : ''}`}
           onClick={() => setActiveTab('cases')}
         >
-          <FileText size={17} />
           <span>Assigned Cases</span>
         </button>
 
@@ -27,52 +26,43 @@ export default function Navbar({ activeTab, setActiveTab, currentDoctor, doctors
           className={`nav-item ${activeTab === 'earnings' ? 'active' : ''}`}
           onClick={() => setActiveTab('earnings')}
         >
-          <Wallet size={17} />
           <span>Earnings & Payouts</span>
           {earnings?.due_amount > 0 && (
-            <span className="badge badge-success" style={{ marginLeft: 4 }}>
-              ৳{earnings.due_amount}
+            <span className="badge badge-success" style={{ marginLeft: 6, fontSize: '0.72rem' }}>
+              Due: ৳{earnings.due_amount}
             </span>
           )}
         </button>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div className="doctor-profile-box">
-          <div className="doctor-avatar">
-            {currentDoctor?.display_name ? currentDoctor.display_name.charAt(0).toUpperCase() : 'D'}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ textAlign: 'right' }}>
+          <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a' }}>
+            {currentDoctor?.display_name || 'Dr. Specialist'}
           </div>
-          <div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <select
-                value={currentDoctor?.clerk_user_id || ''}
-                onChange={(e) => {
-                  const doc = doctors.find(d => d.clerk_user_id === e.target.value);
-                  if (doc) onSelectDoctor(doc);
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
-                  color: '#0f172a',
-                  cursor: 'pointer',
-                  outline: 'none'
-                }}
-              >
-                {doctors.map(d => (
-                  <option key={d.clerk_user_id} value={d.clerk_user_id}>
-                    {d.display_name} ({d.specialization})
-                  </option>
-                ))}
-              </select>
-              <ShieldCheck size={14} color="#0284c7" />
-            </div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-              Fee: ৳{currentDoctor?.consultation_fee || 500} • 80% Share
-            </div>
+          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+            {currentDoctor?.specialization || 'Oral Specialist'} • {currentDoctor?.registration_reference || 'BMDC Verified'}
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          style={{
+            padding: '6px 12px',
+            fontSize: '0.78rem',
+            fontWeight: 600,
+            color: '#475569',
+            background: '#f1f5f9',
+            border: '1px solid #cbd5e1',
+            borderRadius: 6,
+            cursor: 'pointer',
+            transition: 'all 0.15s ease'
+          }}
+          title="Sign out of doctor workspace"
+        >
+          Sign Out
+        </button>
       </div>
     </nav>
   );

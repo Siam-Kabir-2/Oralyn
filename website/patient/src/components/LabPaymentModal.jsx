@@ -13,8 +13,6 @@ export default function LabPaymentModal({ isOpen, onClose, caseItem, currentPati
   const order = caseItem.lab_order;
   const totalAmount = parseFloat(order.total_lab_fee) || 1200;
   const isWaived = Boolean(order.doctor_commission_waived);
-  const doctorShare = isWaived ? 0.00 : parseFloat((totalAmount * 0.25).toFixed(2));
-  const platformShare = parseFloat((totalAmount - doctorShare).toFixed(2));
   const tranId = `SSLCZ_LAB_${Date.now()}`;
 
   const handlePay = async () => {
@@ -83,21 +81,20 @@ export default function LabPaymentModal({ isOpen, onClose, caseItem, currentPati
                 </div>
               </div>
 
-              {/* Fee Split Notification */}
-              <div style={{ background: isWaived ? '#f0fdf4' : '#f0f9ff', border: isWaived ? '1px solid #86efac' : '1px solid #bae6fd', padding: 12, borderRadius: 8, marginBottom: 18 }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: isWaived ? '#166534' : '#0369a1', marginBottom: 4 }}>
-                  {isWaived ? 'Doctor Compassion Waiver Applied (0% Doctor Commission)' : 'Diagnostic Fee Split (25% Doctor / 75% Platform):'}
+              {/* Diagnostic Order Notification */}
+              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: 12, borderRadius: 8, marginBottom: 18 }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#166534', marginBottom: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <ShieldCheck size={16} /> Verified Pathology Order
                 </div>
-                <div style={{ fontSize: '0.8rem', color: '#475569', display: 'flex', justifyContent: 'space-between' }}>
-                  <span>• Doctor Referral Share: <strong>{isWaived ? '৳0.00 (Waived)' : `৳${doctorShare.toFixed(2)}`}</strong></span>
-                  <span>• Pathology Lab Operations: <strong>৳{platformShare.toFixed(2)}</strong></span>
+                <div style={{ fontSize: '0.8rem', color: '#15803d' }}>
+                  Laboratory processing initiated upon payment confirmation. Test reports are delivered directly to your doctor.
                 </div>
               </div>
 
               {/* Payment Method Selector */}
               <div style={{ marginBottom: 16 }}>
                 <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: 8 }}>
-                  Select Sandbox Payment Method:
+                  Select Payment Method:
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
                   <button
@@ -156,7 +153,7 @@ export default function LabPaymentModal({ isOpen, onClose, caseItem, currentPati
                 Cancel
               </button>
               <button className="btn btn-success" onClick={handlePay} disabled={loading} style={{ minWidth: 200 }}>
-                {loading ? 'Processing Sandbox Gateway...' : `Pay ৳${totalAmount} via SSLCommerz`}
+                {loading ? 'Processing Payment...' : `Pay ৳${totalAmount} via SSLCommerz`}
               </button>
             </div>
           </div>

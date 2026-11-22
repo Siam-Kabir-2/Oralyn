@@ -116,9 +116,10 @@ export default function DoctorsDirectoryPage({ doctors, currentPatient, activeSc
                       ৳{fee} <span style={{ fontSize: '0.75rem', color: '#64748b' }}>BDT</span>
                     </div>
                   </div>
-                  <div style={{ textAlign: 'right', fontSize: '0.72rem', color: '#047857' }}>
-                    <div>Doctor Share: ৳{(fee * 0.8).toFixed(2)}</div>
-                    <div style={{ color: '#64748b' }}>SSLCommerz Sandbox</div>
+                  <div style={{ textAlign: 'right' }}>
+                    <span className="badge badge-success" style={{ fontSize: '0.74rem' }}>
+                      Available for Booking
+                    </span>
                   </div>
                 </div>
 

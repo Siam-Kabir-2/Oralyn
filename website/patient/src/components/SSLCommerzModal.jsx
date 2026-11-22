@@ -11,8 +11,6 @@ export default function SSLCommerzModal({ isOpen, onClose, doctor, screening, cu
   const [error, setError] = useState(null);
 
   const fee = doctor.consultation_fee || 500;
-  const doctorShare = (fee * 0.8).toFixed(2);
-  const platformShare = (fee * 0.2).toFixed(2);
   const tranId = `SSLCZ_CONS_${Date.now()}`;
 
   const handlePay = async () => {
@@ -51,7 +49,7 @@ export default function SSLCommerzModal({ isOpen, onClose, doctor, screening, cu
               SSLCOMMERZ
             </span>
             <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-              Developer Sandbox
+              Secure Payment Gateway
             </span>
           </div>
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b' }}>
@@ -89,21 +87,20 @@ export default function SSLCommerzModal({ isOpen, onClose, doctor, screening, cu
                 </div>
               </div>
 
-              {/* Financial Split Info */}
+              {/* Security Info */}
               <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: 12, borderRadius: 8, marginBottom: 18 }}>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#166534', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <ShieldCheck size={16} /> Automated Financial Split Applied:
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#166534', marginBottom: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <ShieldCheck size={16} /> Verified Consultation Booking
                 </div>
-                <div style={{ fontSize: '0.8rem', color: '#15803d', display: 'flex', justifyContent: 'space-between' }}>
-                  <span>• Doctor Earnings (80%): <strong>৳{doctorShare} BDT</strong></span>
-                  <span>• Platform Service (20%): <strong>৳{platformShare} BDT</strong></span>
+                <div style={{ fontSize: '0.8rem', color: '#15803d' }}>
+                  Your screening report and clinical records are transferred securely to the consulting physician upon payment.
                 </div>
               </div>
 
               {/* Payment Methods */}
               <div style={{ marginBottom: 16 }}>
                 <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: 8 }}>
-                  Select Sandbox Payment Method:
+                  Select Payment Method:
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
                   <button
@@ -162,7 +159,7 @@ export default function SSLCommerzModal({ isOpen, onClose, doctor, screening, cu
                 Cancel
               </button>
               <button className="btn btn-success" onClick={handlePay} disabled={loading} style={{ minWidth: 200 }}>
-                {loading ? 'Processing Sandbox Gateway...' : `Pay ৳${fee} via SSLCommerz`}
+                {loading ? 'Processing Payment...' : `Pay ৳${fee} via SSLCommerz`}
               </button>
             </div>
           </div>
@@ -181,7 +178,6 @@ export default function SSLCommerzModal({ isOpen, onClose, doctor, screening, cu
 
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, textAlign: 'left', fontSize: '0.82rem', color: '#475569', marginBottom: 20 }}>
                 <div style={{ marginBottom: 4 }}><strong>Transaction ID:</strong> <code>{tranId}</code></div>
-                <div style={{ marginBottom: 4 }}><strong>Doctor Share (80%):</strong> ৳{doctorShare} BDT</div>
                 <div><strong>Status:</strong> Case Active • In Clinical Review</div>
               </div>
 

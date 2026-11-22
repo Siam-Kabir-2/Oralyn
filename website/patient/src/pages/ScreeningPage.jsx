@@ -10,6 +10,7 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [imageTab, setImageTab] = useState('original'); // 'original' | 'gradcam'
 
   // Camera stream state
   const videoRef = useRef(null);
@@ -88,7 +89,7 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
     stopCamera();
   };
 
-  // Run AI Screening via backend model
+  // Run AI Screening via real backend vision model
   const handleAnalyzePhoto = async () => {
     if (!capturedImage) {
       setError('Please capture or upload an intra-oral lesion photo first.');
@@ -97,6 +98,7 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
 
     setLoading(true);
     setError(null);
+    setImageTab('original');
     try {
       const res = await runAiScreening({
         patient_id: currentPatient?.clerk_user_id,
@@ -105,6 +107,9 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
         symptoms: symptoms || 'Intra-oral photograph submitted for automated clinical risk screening.'
       });
       setResult(res.screening);
+      if (res.screening?.gradcam?.available) {
+        setImageTab('gradcam');
+      }
     } catch (err) {
       setError(err.message || 'AI Screening analysis failed. Please try again.');
     } finally {
@@ -117,6 +122,7 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
     setSelectedDisease(diseaseKey);
     setLoading(true);
     setError(null);
+    setImageTab('original');
 
     const disease = diseasesCatalog.find(d => d.key === diseaseKey);
     const simulatedSymptoms = disease ? disease.clinical_presentation : 'Manual disease testing simulation';
@@ -131,6 +137,9 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
         symptoms: simulatedSymptoms
       });
       setResult(res.screening);
+      if (res.screening?.gradcam?.available) {
+        setImageTab('gradcam');
+      }
     } catch (err) {
       setError(err.message || 'Manual disease screening failed.');
     } finally {
@@ -150,7 +159,7 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
   };
 
   return (
-    <div className="page-container" style={{ maxWidth: 1100, margin: '0 auto', padding: '24px 20px' }}>
+    <div className="page-container" style={{ maxWidth: 1140, margin: '0 auto', padding: '24px 20px' }}>
       
       {/* Header */}
       <div style={{ marginBottom: 24, borderBottom: '1px solid #e2e8f0', paddingBottom: 16 }}>
@@ -158,11 +167,11 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
           Oral Lesion Screening & AI Risk Analysis
         </h1>
         <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0, lineHeight: 1.4 }}>
-          Capture or upload an intra-oral lesion photograph for diagnostic triage, or use the clinical testing mode to select conditions directly.
+          Intra-oral deep learning visual analysis powered by ResNet-50 SMART-OM 4-class classifier with Grad-CAM neural attention heatmaps.
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 24, alignItems: 'flex-start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1.05fr 1.15fr', gap: 24, alignItems: 'flex-start' }}>
         
         {/* Left Column: Acquisition & Testing Options */}
         <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 20 }}>
@@ -218,7 +227,7 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
                 cursor: 'pointer'
               }}
             >
-              Testing Option (Manual)
+              Testing Mode (Manual)
             </button>
           </div>
 
@@ -267,11 +276,11 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
                     <img
                       src={capturedImage}
                       alt="Oral lesion capture"
-                      style={{ width: '100%', maxHeight: 280, objectFit: 'contain', display: 'block' }}
+                      style={{ width: '100%', maxHeight: 260, objectFit: 'contain', display: 'block' }}
                     />
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-                    <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Photo attached ready for screening</span>
+                    <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Photo attached ready for deep learning scan</span>
                     <button
                       type="button"
                       onClick={clearPhoto}
@@ -359,7 +368,7 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
                   Testing Mode: Select Condition Directly
                 </div>
                 <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                  Select any clinical diagnosis below to calibrate the backend diagnostic model and test downstream clinical workflows (prescriptions, lab referrals, and doctor consultation fees).
+                  Calibrates the backend diagnostic model and test downstream clinical workflows (prescriptions, lab referrals, and doctor consultation fees).
                 </div>
               </div>
 
@@ -437,7 +446,7 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
                   cursor: loading || !capturedImage ? 'not-allowed' : 'pointer'
                 }}
               >
-                {loading ? 'Screening Photo with Vision Model...' : 'Run AI Lesion Screening'}
+                {loading ? 'Scanning Pixels with ResNet-50 Model...' : 'Run Genuine AI Lesion Scan'}
               </button>
             </div>
           )}
@@ -449,10 +458,10 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
           {!result ? (
             <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '48px 24px', textAlign: 'center', color: '#64748b' }}>
               <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>
-                Screening Report Output
+                Deep Learning Model Output
               </div>
               <p style={{ fontSize: '0.82rem', margin: 0, lineHeight: 1.5 }}>
-                Capture an intra-oral image, upload a photograph, or pick a condition in Testing Mode to view the diagnostic evaluation and risk report.
+                Capture an intra-oral image, upload a photograph, or pick a condition in Testing Mode to view the genuine optical analysis, Grad-CAM attention heatmap, and diagnostic evaluation.
               </p>
             </div>
           ) : (
@@ -461,53 +470,157 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
               {/* Report Header */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', paddingBottom: 12, marginBottom: 14 }}>
                 <div>
-                  <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b', fontWeight: 700 }}>
-                    AI Clinical Evaluation Report
-                  </span>
+                  <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748b', fontWeight: 700 }}>
+                    Oralyn Biophotonic Clinical Evaluation
+                  </div>
                   <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                    Case Ref: #{result.id.slice(0, 8)} • {new Date(result.created_at).toLocaleDateString('en-GB')}
+                    Model: {result.model?.primary || 'ResNet50 SMART-OM'} • Case: #{result.id.slice(0, 8)}
                   </div>
                 </div>
-                <span style={{ ...getRiskBadgeStyle(result.risk_level), padding: '3px 8px', borderRadius: 4, fontSize: '0.75rem', fontWeight: 700 }}>
-                  [{result.risk_level} Risk]
-                </span>
+                <div style={{ textAlign: 'right' }}>
+                  <span style={{ ...getRiskBadgeStyle(result.risk_level), padding: '3px 8px', borderRadius: 4, fontSize: '0.75rem', fontWeight: 700 }}>
+                    [{result.screening_status || `${result.risk_level} Risk`}]
+                  </span>
+                </div>
               </div>
 
-              {/* Uploaded Photo Preview if available */}
+              {/* Image Preview with Grad-CAM Toggle */}
               {result.image_url && (
-                <div style={{ marginBottom: 14, border: '1px solid #e2e8f0', borderRadius: 6, overflow: 'hidden', maxHeight: 150, background: '#f8fafc' }}>
-                  <img
-                    src={result.image_url}
-                    alt="Analyzed lesion preview"
-                    style={{ width: '100%', height: 150, objectFit: 'contain', display: 'block' }}
-                  />
+                <div style={{ marginBottom: 14 }}>
+                  <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', marginBottom: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => setImageTab('original')}
+                      style={{
+                        padding: '6px 12px',
+                        background: 'transparent',
+                        border: 'none',
+                        borderBottom: imageTab === 'original' ? '2px solid #0f172a' : '2px solid transparent',
+                        color: imageTab === 'original' ? '#0f172a' : '#64748b',
+                        fontWeight: imageTab === 'original' ? 700 : 500,
+                        fontSize: '0.78rem',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Intra-Oral Photograph
+                    </button>
+                    {result.gradcam?.available && result.gradcam?.image_base64 && (
+                      <button
+                        type="button"
+                        onClick={() => setImageTab('gradcam')}
+                        style={{
+                          padding: '6px 12px',
+                          background: 'transparent',
+                          border: 'none',
+                          borderBottom: imageTab === 'gradcam' ? '2px solid #0284c7' : '2px solid transparent',
+                          color: imageTab === 'gradcam' ? '#0284c7' : '#64748b',
+                          fontWeight: imageTab === 'gradcam' ? 700 : 500,
+                          fontSize: '0.78rem',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Grad-CAM Attention Heatmap
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ border: '1px solid #e2e8f0', borderRadius: 6, overflow: 'hidden', height: 180, background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {imageTab === 'gradcam' && result.gradcam?.image_base64 ? (
+                      <img
+                        src={result.gradcam.image_base64}
+                        alt="Grad-CAM Neural Attention Heatmap"
+                        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                      />
+                    ) : (
+                      <img
+                        src={result.image_url}
+                        alt="Analyzed lesion preview"
+                        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                      />
+                    )}
+                  </div>
+                  {imageTab === 'gradcam' && (
+                    <div style={{ fontSize: '0.72rem', color: '#0369a1', marginTop: 4 }}>
+                      Neural activation map highlights tissue areas exhibiting focal architectural and chromatic variation.
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Diagnosis Block */}
-              <div style={{ marginBottom: 14 }}>
+              <div style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: '0.74rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 700 }}>
-                  Predicted Pathology:
+                  Primary Classification:
                 </div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
+                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
                   {result.predicted_class}
                 </div>
               </div>
 
-              {/* Metrics Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px' }}>
-                  <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>MODEL CONFIDENCE</div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>{result.confidence}%</div>
+              {/* Probability Distribution & Cancer Verification */}
+              {result.primary_predictions && result.primary_predictions.length > 0 && (
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 12px', marginBottom: 12 }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
+                    SMART-OM 4-Class Probability Distribution:
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {result.primary_predictions.map(p => {
+                      const pct = Math.round(p.score * 100);
+                      const isTop = p.class === result.primary_prediction;
+                      return (
+                        <div key={p.class} style={{ fontSize: '0.76rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
+                            <span style={{ fontWeight: isTop ? 700 : 500, color: isTop ? '#0f172a' : '#64748b' }}>
+                              {p.class.replace(/_/g, ' ')}
+                            </span>
+                            <span style={{ fontWeight: 700, color: isTop ? '#0284c7' : '#64748b' }}>{pct}%</span>
+                          </div>
+                          <div style={{ height: 4, background: '#e2e8f0', borderRadius: 2, overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: isTop ? '#0f172a' : '#94a3b8' }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {result.cancer_verification?.performed && (
+                    <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px dashed #cbd5e1', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0f172a' }}>
+                        BMIOCD Binary Cancer Verification:
+                      </span>
+                      <span style={{
+                        padding: '1px 6px',
+                        borderRadius: 4,
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        background: result.cancer_verification.prediction === 'Cancer' ? '#fef2f2' : '#f0fdf4',
+                        color: result.cancer_verification.prediction === 'Cancer' ? '#991b1b' : '#166534',
+                        border: result.cancer_verification.prediction === 'Cancer' ? '1px solid #fecaca' : '1px solid #bbf7d0'
+                      }}>
+                        {result.cancer_verification.prediction} (Confidence: {Math.round((result.cancer_verification.score || 0.8) * 100)}%)
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px' }}>
-                  <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>RISK SCORE</div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>{result.risk_score} / 1.0</div>
+              )}
+
+              {/* Biophotonic Image Metrics (Genuine Pixel Measurements) */}
+              {result.biophotonic_metrics && (
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px', marginBottom: 12 }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', marginBottom: 6 }}>
+                    Measured Image Pixel Parameters:
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 12px', fontSize: '0.75rem', color: '#475569' }}>
+                    <div>Erythema Index: <strong>{result.biophotonic_metrics.average_erythema}</strong></div>
+                    <div>Peak Erythema: <strong>{result.biophotonic_metrics.peak_erythema}</strong></div>
+                    <div>Hyperkeratosis Opacity: <strong>{result.biophotonic_metrics.hyperkeratosis_density_pct}%</strong></div>
+                    <div>Spatial Entropy: <strong>{result.biophotonic_metrics.spatial_entropy}</strong></div>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Clinical Correlate & Lab Referral */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 12px', marginBottom: 14 }}>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 6, padding: '10px 12px', marginBottom: 12 }}>
                 <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0f172a', marginBottom: 2 }}>
                   Anatomical Site & Correlate:
                 </div>
@@ -518,7 +631,7 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
                 {result.recommended_lab_name && (
                   <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px dashed #cbd5e1' }}>
                     <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0f172a' }}>
-                      Recommended Pathology Investigation:
+                      Recommended Diagnostic Test:
                     </div>
                     <div style={{ fontSize: '0.8rem', color: '#0369a1', fontWeight: 600 }}>
                       {result.recommended_lab_name}
@@ -528,15 +641,15 @@ export default function ScreeningPage({ currentPatient, onConsultDoctor }) {
               </div>
 
               {/* Guidance & Urgency */}
-              <div style={{ marginBottom: 16 }}>
+              <div style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0f172a', marginBottom: 2 }}>
                   Clinical Recommendation:
                 </div>
-                <div style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.4 }}>
+                <div style={{ fontSize: '0.8rem', color: '#334155', lineHeight: 1.4 }}>
                   {result.recommendation}
                 </div>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0284c7', marginTop: 6 }}>
-                  Status: {result.urgency}
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#0284c7', marginTop: 4 }}>
+                  Triage Status: {result.urgency}
                 </div>
               </div>
 

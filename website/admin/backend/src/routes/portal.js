@@ -402,7 +402,7 @@ router.get('/screening/diseases', (req, res) => {
  */
 const handleScreeningAnalysis = async (req, res) => {
   try {
-    const report = screeningModel.analyzeScreening(req.body);
+    const report = await screeningModel.analyzeScreening(req.body);
     res.json({
       success: true,
       screening: report,

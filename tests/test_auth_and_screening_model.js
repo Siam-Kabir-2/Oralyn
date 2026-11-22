@@ -86,7 +86,8 @@ async function runTests() {
 
   // 5. Vision Model Screening with Base64 Captured Photo
   console.log('\nStep 5: Screening with Captured Base64 Photo');
-  const samplePhoto = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJAD/6gh35xAAAAAElFTkSuQmCC';
+  // 16x16 valid red lesion PNG
+  const samplePhoto = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAKElEQVR42mP8z8BQDMRMDAwM/xkYGP4zMTAwMDAwMDAwMDCgGBhqAAB+bA/5F5K8rwAAAABJRU5ErkJggg==';
   const photoScreening = await request('http://localhost:5000/api/portal/screening/analyze', 'POST', {
     patient_id: patLogin.data.patient.clerk_user_id,
     patient_name: patLogin.data.patient.display_name,
@@ -96,11 +97,17 @@ async function runTests() {
   assert.strictEqual(photoScreening.status, 200);
   assert.strictEqual(photoScreening.data.success, true);
   assert.ok(photoScreening.data.screening.image_url.includes('http://localhost:5000/uploads/screenings/'));
-  assert.ok(photoScreening.data.screening.predicted_class.includes('Leukoplakia'));
+  assert.ok(photoScreening.data.screening.primary_prediction);
+  assert.ok(photoScreening.data.screening.screening_status);
+  assert.strictEqual(photoScreening.data.screening.gradcam?.available, true);
+  assert.ok(photoScreening.data.screening.biophotonic_metrics);
   console.log(`  ✓ Photo saved & vision model classified:`);
-  console.log(`    - Pathology: ${photoScreening.data.screening.predicted_class}`);
+  console.log(`    - Primary Prediction: ${photoScreening.data.screening.primary_prediction}`);
+  console.log(`    - Screening Status: ${photoScreening.data.screening.screening_status}`);
+  console.log(`    - Specific Pathology: ${photoScreening.data.screening.predicted_class}`);
   console.log(`    - Risk Level: ${photoScreening.data.screening.risk_level} (Score: ${photoScreening.data.screening.risk_score})`);
-  console.log(`    - Confidence: ${photoScreening.data.screening.confidence}%`);
+  console.log(`    - Grad-CAM Heatmap: Available (${photoScreening.data.screening.gradcam.image_base64.slice(0, 30)}...)`);
+  console.log(`    - Biophotonic Metrics:`, photoScreening.data.screening.biophotonic_metrics);
   console.log(`    - Image URL: ${photoScreening.data.screening.image_url}`);
 
   // 6. Manual Testing Option: Oral Squamous Cell Carcinoma

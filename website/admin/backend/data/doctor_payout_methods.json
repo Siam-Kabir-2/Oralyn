@@ -3,7 +3,8 @@
     "method": "bkash",
     "phone_number": "01712345678",
     "account_type": "personal",
-    "label": "bKash (01712345678)"
+    "label": "BKASH (01712345678)",
+    "updated_at": "2026-11-22T04:09:30.751Z"
   },
   "doc_masum_mollah": {
     "method": "nagad",
@@ -22,7 +23,7 @@
   "doc_test_specialist_01": {
     "method": "bkash",
     "phone_number": "01799887766",
-    "updated_at": "2026-11-18T23:38:07.541Z",
+    "updated_at": "2026-11-22T04:09:24.655Z",
     "label": "BKASH (01799887766)"
   },
   "doc_withdraw_test_1795043442221": {
@@ -30,5 +31,29 @@
     "phone_number": "01799887766",
     "updated_at": "2026-11-18T23:14:32.638Z",
     "label": "BKASH (01799887766)"
+  },
+  "user_doc1795043645855amlzxggh": {
+    "method": "bkash",
+    "phone_number": "01712345678",
+    "updated_at": "2026-11-22T04:09:20.996Z",
+    "label": "BKASH (01712345678)"
+  },
+  "user_doc1795043667134gkcysram": {
+    "method": "bkash",
+    "phone_number": "01712345678",
+    "updated_at": "2026-11-22T04:09:22.801Z",
+    "label": "BKASH (01712345678)"
+  },
+  "doc_withdraw_test_1795043128288": {
+    "method": "bkash",
+    "phone_number": "01712345678",
+    "updated_at": "2026-11-22T04:09:26.824Z",
+    "label": "BKASH (01712345678)"
+  },
+  "doc_withdraw_test_1795041470818": {
+    "method": "bkash",
+    "phone_number": "01712345678",
+    "updated_at": "2026-11-22T04:09:29.025Z",
+    "label": "BKASH (01712345678)"
   }
 }

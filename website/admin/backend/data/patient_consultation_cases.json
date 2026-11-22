@@ -1,5 +1,156 @@
 [
   {
+    "id": "case_1795321051545",
+    "case_assignment_id": "case_1795321051545",
+    "screening_id": "scr_1795321051379_1e945f",
+    "screening_data": {
+      "id": "scr_1795321051379_1e945f",
+      "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+      "patient_name": "Masum Mollah",
+      "image_url": "/samples/oral_lesion_tongue.png",
+      "photo_uploaded": false,
+      "testing_mode": true,
+      "primary_prediction": "OPMD",
+      "primary_score": 0.9359999999999999,
+      "primary_predictions": [
+        {
+          "class": "OPMD",
+          "score": 0.8239
+        },
+        {
+          "class": "Variation_from_Normal",
+          "score": 0.088
+        },
+        {
+          "class": "Normal",
+          "score": 0.044
+        },
+        {
+          "class": "Oral_Cancer",
+          "score": 0.044
+        }
+      ],
+      "screening_status": "Professional Review Recommended",
+      "cancer_verification": {
+        "performed": true,
+        "prediction": "Non-Cancer",
+        "score": 0.842,
+        "predictions": [
+          {
+            "class": "Cancer",
+            "score": 0.158
+          },
+          {
+            "class": "Non-Cancer",
+            "score": 0.842
+          }
+        ]
+      },
+      "gradcam": {
+        "available": true,
+        "label": "Area highlighted for review (Grad-CAM)",
+        "image_base64": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwQDAwQEBAQFBQQFBwsHBwYGBw4KCggLEA4RERAOEA8SFBoWEhMYEw8QFh8XGBsbHR0dERYgIh8cIhocHRz/2wBDAQUFBQcGBw0HBw0cEhASHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBz/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCTgJkQP//Z"
+      },
+      "model": {
+        "primary": "ResNet50 SMART-OM 4-class",
+        "verification": "ResNet50 BMIOCD binary"
+      },
+      "predicted_class": "Homogeneous Leukoplakia (Precancerous Hyperkeratosis)",
+      "risk_level": "Moderate",
+      "risk_score": 0.68,
+      "confidence": 93.6,
+      "lesion_site": "Lateral border of tongue / Buccal mucosa",
+      "recommended_lab_code": "CYTO_EXFOL",
+      "recommended_lab_name": "Oral Exfoliative Cytology",
+      "recommendation": "Non-removable hyperkeratotic white plaque. Conduct oral exfoliative scrape cytology for nuclear atypia and evaluate in 14 days.",
+      "urgency": "MODERATE PRIORITY - Clinical evaluation within 7 days",
+      "biophotonic_metrics": {
+        "average_erythema": 0,
+        "peak_erythema": 0,
+        "hyperkeratosis_density_pct": 0,
+        "ulcer_core_ratio_pct": 0,
+        "spatial_entropy": 0.375
+      },
+      "disclaimer": "AI-assisted research screening only. This result is not a definitive histological clinical diagnosis.",
+      "symptoms": "Non-removable white plaque on tongue lateral margin",
+      "created_at": "2026-11-22T04:17:31.431Z"
+    },
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+    "patient_name": "Masum Mollah",
+    "consultation_fee": 1000,
+    "payment_status": "paid",
+    "gateway_tran_id": "SSLCZ_CONS_TEST_1795321051432",
+    "status": "resolved",
+    "created_at": "2026-11-22T04:17:31.545Z",
+    "doctor_review": null,
+    "lab_order": {
+      "id": "lab_1795321051679",
+      "screening_id": "scr_1795321051379_1e945f",
+      "case_assignment_id": "case_1795321051545",
+      "doctor_id": "user_doc1795043645855amlzxggh",
+      "doctor_name": "Dr. Rafiqul Islam, BDS",
+      "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+      "patient_name": "Masum Mollah",
+      "tests_requested": [
+        {
+          "test_code": "CYTO_EXFOL",
+          "test_name": "Oral Exfoliative Cytology",
+          "standard_fee": 1200
+        },
+        {
+          "test_code": "VITAL_STAIN",
+          "test_name": "Toluidine Blue Vital Tissue Staining",
+          "standard_fee": 800
+        }
+      ],
+      "clinical_notes": "Evaluate tongue lesion for dysplastic cellular changes",
+      "total_lab_fee": 2000,
+      "doctor_commission_waived": false,
+      "doctor_share": 500,
+      "platform_share": 1500,
+      "order_status": "awaiting_payment",
+      "payment_status": "pending",
+      "created_at": "2026-11-22T04:17:31.680Z",
+      "report_findings": null,
+      "report_summary": null
+    },
+    "prescription": {
+      "id": "rx_1795321052107",
+      "case_assignment_id": "case_1795321051545",
+      "screening_id": "scr_1795321051379_1e945f",
+      "doctor_id": "user_doc1795043645855amlzxggh",
+      "doctor_name": "Dr. Rafiqul Islam, BDS",
+      "doctor_title": "BDS, FCPS (Oral Surgery), Oral & Maxillofacial Surgery",
+      "doctor_reg_no": "BMDC-REG-48291",
+      "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+      "patient_name": "Masum Mollah",
+      "diagnosis": "Mild Epithelial Dysplasia / Keratosis of Tongue",
+      "medications": [
+        {
+          "name": "Triamcinolone Acetonide 0.1% Paste",
+          "dosage": "Apply TDS",
+          "frequency": "14 days",
+          "instructions": "After meals"
+        },
+        {
+          "name": "Chlorhexidine 0.2% Rinse",
+          "dosage": "10ml",
+          "frequency": "BD 7 days",
+          "instructions": "Swish and spit"
+        }
+      ],
+      "clinical_advice": "Strict avoidance of tobacco and betel nut. Maintain oral hygiene.",
+      "next_follow_up": "3 weeks",
+      "lab_findings": "Benign Hyperkeratosis with Low Dysplasia Risk: Mild hyperkeratosis with minimal epithelial dysplasia. No overt malignancy.",
+      "pdf_filename": "prescription_scr_1795.pdf",
+      "pdf_data_base64": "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PDwKL0Rlc3RzIDw8CiAgL05hbWVzIFsKXQo+Pgo+PgplbmRvYmoKeHJlZgowIDE0CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMjYzNSAwMDAwMCBuIAowMDAwMDAyNjkyIDAwMDAwIG4gCjAwMDAwMDI1NzMgMDAwMDAgbiAKMDAwMDAwMjU1MiAwMDAwMCBuIAowMDAwMDAwMjU0IDAwMDAwIG4gCjAwMDAwMDAxMzcgMDAwMDAgbiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAyNDUwIDAwMDAwIG4gCjAwMDAwMDIzNTMgMDAwMDAgbiAKMDAwMDAwMjI3NyAwMDAwMCBuIAowMDAwMDAyMTkxIDAwMDAwIG4gCjAwMDAwMDIyMTYgMDAwMDAgbiAKMDAwMDAwMjI0MSAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9TaXplIDE0Ci9Sb290IDMgMCBSCi9JbmZvIDEwIDAgUgovSUQgWzw1NmFmYjA2OTUzN2E5YzMwN2U3OTRlM2Y5NjNhYjRlYj4gPDU2YWZiMDY5NTM3YTljMzA3ZTc5NGUzZjk2M2FiNGViPl0KPj4Kc3RhcnR4cmVmCjI3MzkKJSVFT0YK",
+      "created_at": "2026-11-22T04:17:32.107Z",
+      "status": "resolved"
+    }
+  },
+  {
     "id": "case_1795319964462",
     "case_assignment_id": "case_1795319964462",
     "screening_id": "scr_1795319964325_b969a8",

@@ -1,5 +1,138 @@
 [
   {
+    "id": "wd-1795320570749-nw49",
+    "doctor_id": "doc_siam_kabir",
+    "doctor_name": "Dr. Md. Siam Kabir",
+    "amount": 440,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01712345678"
+    },
+    "notes": "Direct payout via BKASH for consultations",
+    "status": "paid",
+    "transaction_reference": "TRX_1795320569865",
+    "admin_notes": "Direct payout via BKASH for consultations",
+    "rejection_reason": null,
+    "requested_at": "2026-11-22T04:09:30.749Z",
+    "resolved_at": "2026-11-22T04:09:30.749Z",
+    "paid_at": "2026-11-22T04:09:30.749Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795320569023-w7qo",
+    "doctor_id": "doc_withdraw_test_1795041470818",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 800,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01712345678"
+    },
+    "notes": "Direct payout via BKASH for consultations",
+    "status": "paid",
+    "transaction_reference": "TRX_1795320568152",
+    "admin_notes": "Direct payout via BKASH for consultations",
+    "rejection_reason": null,
+    "requested_at": "2026-11-22T04:09:29.023Z",
+    "resolved_at": "2026-11-22T04:09:29.023Z",
+    "paid_at": "2026-11-22T04:09:29.023Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795320566821-gmoh",
+    "doctor_id": "doc_withdraw_test_1795043128288",
+    "doctor_name": "Dr. Nafis Iqbal (Oral Surgeon)",
+    "amount": 800,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01712345678"
+    },
+    "notes": "Direct payout via BKASH for consultations",
+    "status": "paid",
+    "transaction_reference": "TRX_1795320566169",
+    "admin_notes": "Direct payout via BKASH for consultations",
+    "rejection_reason": null,
+    "requested_at": "2026-11-22T04:09:26.821Z",
+    "resolved_at": "2026-11-22T04:09:26.821Z",
+    "paid_at": "2026-11-22T04:09:26.821Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795320564653-jl91",
+    "doctor_id": "doc_test_specialist_01",
+    "doctor_name": "Dr. Tahmina Akter (Oral Surgeon)",
+    "amount": 9800,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01799887766"
+    },
+    "notes": "Direct payout via BKASH for consultations",
+    "status": "paid",
+    "transaction_reference": "TRX_1795320563829",
+    "admin_notes": "Direct payout via BKASH for consultations",
+    "rejection_reason": null,
+    "requested_at": "2026-11-22T04:09:24.653Z",
+    "resolved_at": "2026-11-22T04:09:24.653Z",
+    "paid_at": "2026-11-22T04:09:24.653Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795320562798-h48z",
+    "doctor_id": "user_doc1795043667134gkcysram",
+    "doctor_name": "Shawon",
+    "amount": 4000,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01712345678"
+    },
+    "notes": "Direct payout via BKASH for consultations",
+    "status": "paid",
+    "transaction_reference": "TRX_1795320561922",
+    "admin_notes": "Direct payout via BKASH for consultations",
+    "rejection_reason": null,
+    "requested_at": "2026-11-22T04:09:22.798Z",
+    "resolved_at": "2026-11-22T04:09:22.798Z",
+    "paid_at": "2026-11-22T04:09:22.798Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795320560993-cynx",
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "amount": 800,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01712345678"
+    },
+    "notes": "Direct payout via BKASH for consultations",
+    "status": "paid",
+    "transaction_reference": "TRX_1795320560166",
+    "admin_notes": "Direct payout via BKASH for consultations",
+    "rejection_reason": null,
+    "requested_at": "2026-11-22T04:09:20.993Z",
+    "resolved_at": "2026-11-22T04:09:20.993Z",
+    "paid_at": "2026-11-22T04:09:20.993Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795320558535-1v7t",
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "amount": 4000,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01712345678"
+    },
+    "notes": "Direct payout via BKASH for consultations",
+    "status": "paid",
+    "transaction_reference": "TRX_1795320557399",
+    "admin_notes": "Direct payout via BKASH for consultations",
+    "rejection_reason": null,
+    "requested_at": "2026-11-22T04:09:18.535Z",
+    "resolved_at": "2026-11-22T04:09:18.535Z",
+    "paid_at": "2026-11-22T04:09:18.535Z",
+    "resolved_by": "Super Admin"
+  },
+  {
     "id": "wd-1795070194225-ybof",
     "doctor_id": "user_doc1795043645855amlzxggh",
     "doctor_name": "Dr. Rafiqul Islam, BDS",

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.core.auth import AuthenticatedUser, authenticated_user
-from app.persistence.supabase import PersistenceConflict, PersistenceUnavailable
+from app.persistence.supabase import PatientRestricted, PersistenceConflict, PersistenceUnavailable
 from app.services.clerk_profile import ClerkProfileUnavailable
 
 
@@ -91,6 +91,8 @@ async def request_doctor_review(
             if consent.preferred_doctor_directory_id else None,
         )
         return review
+    except PatientRestricted:
+        raise HTTPException(403, "Patient account is restricted") from None
     except PermissionError:
         raise HTTPException(404, "Eligible screening not found") from None
     except PersistenceConflict:

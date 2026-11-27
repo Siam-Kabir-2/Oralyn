@@ -21,6 +21,17 @@ class PersistenceConflict(Exception):
     pass
 
 
+class PatientRestricted(Exception):
+    pass
+
+
+def _check_patient_restriction(response: httpx.Response) -> None:
+    if (response.status_code == 403
+            and response.headers.get("content-type", "").startswith("application/json")
+            and response.json().get("code") == "PT403"):
+        raise PatientRestricted
+
+
 class SupabaseRepository:
     screening_select = (
         "id,created_at,patient_id,idempotency_key,"
@@ -98,6 +109,40 @@ class SupabaseRepository:
         if response.status_code != 200 or not response.json():
             raise PersistenceUnavailable("Could not load profile")
         return response.json()[0]
+
+    async def patient_is_banned(self, token: str, user_id: str) -> bool:
+        response = await self._request(
+            "GET", f"{self.url}/rest/v1/profiles", headers=self._user_headers(token),
+            params={"select": "is_banned", "clerk_user_id": f"eq.{user_id}",
+                    "limit": "1"},
+        )
+        if response.status_code != 200:
+            raise PersistenceUnavailable("Could not check Patient access")
+        rows = response.json()
+        return bool(rows and rows[0]["is_banned"])
+
+    async def list_admin_rows(self, table: str, params: dict[str, str]) -> list[dict]:
+        response = await self._request(
+            "GET", f"{self.url}/rest/v1/{table}", headers=self._admin_headers(),
+            params=params,
+        )
+        if response.status_code != 200:
+            raise PersistenceUnavailable("Could not list Admin records")
+        return response.json()
+
+    async def change_admin_record(self, function: str, payload: dict) -> None:
+        response = await self._request(
+            "POST", f"{self.url}/rest/v1/rpc/{function}",
+            headers=self._admin_headers(), json=payload,
+        )
+        if response.status_code == 403:
+            raise PermissionError
+        if response.status_code == 404:
+            raise LookupError
+        if response.status_code == 409:
+            raise PersistenceConflict
+        if response.status_code not in (200, 204):
+            raise PersistenceUnavailable("Could not save Admin change")
 
     async def sync_patient_profile(self, user_id: str, identity: dict) -> None:
         """Store only fields fetched server-side from the matching Clerk user."""
@@ -219,6 +264,7 @@ class SupabaseRepository:
             headers={**self._user_headers(token), "content-type": "application/json"},
             json=payload,
         )
+        _check_patient_restriction(response)
         if response.status_code == 403:
             raise PermissionError("Screening is not eligible")
         if response.status_code == 409:
@@ -497,6 +543,7 @@ class SupabaseRepository:
                 "p_assets": assets,
             },
         )
+        _check_patient_restriction(response)
         if response.status_code not in (200, 201):
             raise PersistenceUnavailable("Could not save screening metadata")
         row = response.json()[0]

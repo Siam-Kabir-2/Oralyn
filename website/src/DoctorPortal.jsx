@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import CaseDocuments from './CaseDocuments';
 import ScreeningDetails from './ScreeningDetails';
 import { caseStatus, formatDate, ResourceStatus, reviewFields, useResource } from './resources';
 
@@ -91,6 +92,7 @@ function CaseDetail({ api, assignmentId, onSaved, onUnavailable }) {
           <ScreeningDetails api={api} screening={detail.data.screening} />
           <ReviewForm api={api} assignment={detail.data.assignment} review={detail.data.review}
             onSaved={onSaved} onUnavailable={onUnavailable} />
+          <CaseDocuments api={api} screeningId={detail.data.screening.id} assignmentId={assignmentId} />
         </>
       )}
     </section>

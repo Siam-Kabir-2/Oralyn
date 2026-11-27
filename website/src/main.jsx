@@ -4,15 +4,17 @@ import { createRoot } from 'react-dom/client';
 import { createApi, parseApiOrigin } from './api';
 import AdminPortal from './AdminPortal';
 import DoctorPortal from './DoctorPortal';
+import LabPortal from './LabPortal';
 import PatientPortal from './PatientPortal';
 import { ResourceStatus, useResource } from './resources';
 import './styles.css';
 
-const portalTitles = { patient: 'Patient portal', doctor: 'Doctor workspace', admin: 'Admin portal' };
+const portalTitles = { patient: 'Patient portal', doctor: 'Doctor workspace', admin: 'Admin portal', lab: 'Lab workspace' };
 const signInMessages = {
   patient: 'Use your Oralyn app account to view or save screenings.',
   doctor: 'Use your verified Oralyn doctor account to review assigned cases.',
   admin: 'Sign in with an authorized Oralyn admin account.',
+  lab: 'Sign in with your Oralyn lab staff account to work on your facility’s orders.',
 };
 
 function Workspace({ role, api }) {
@@ -20,7 +22,7 @@ function Workspace({ role, api }) {
   if (!profile.data) {
     return <section className="card"><ResourceStatus resource={profile} loading="Checking your account…" /></section>;
   }
-  if (profile.data.application_role !== role
+  if (profile.data.application_role !== (role === 'lab' ? 'lab_staff' : role)
     || (role === 'doctor' && profile.data.doctor_profiles?.verification_state !== 'verified')) {
     return (
       <section className="card stack">
@@ -30,7 +32,7 @@ function Workspace({ role, api }) {
       </section>
     );
   }
-  const View = { patient: PatientPortal, doctor: DoctorPortal, admin: AdminPortal }[role];
+  const View = { patient: PatientPortal, doctor: DoctorPortal, admin: AdminPortal, lab: LabPortal }[role];
   return <View api={api} />;
 }
 
@@ -82,6 +84,10 @@ function Home() {
         <a className="card stack" href="/admin">
           <strong>Admin portal</strong>
           <span>Review doctor applications and manage patient restrictions and fees.</span>
+        </a>
+        <a className="card stack" href="/lab">
+          <strong>Lab workspace</strong>
+          <span>Process assigned lab orders and publish reports.</span>
         </a>
       </nav>
     </main>

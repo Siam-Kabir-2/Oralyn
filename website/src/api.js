@@ -28,7 +28,7 @@ export function parseApiOrigin(value) {
 }
 
 export function createApi(origin, getToken, fetchRequest = fetch) {
-  async function request(path, { method = 'GET', body, signal, image = false } = {}) {
+  async function request(path, { method = 'GET', body, signal, binary = false } = {}) {
     const token = await getToken();
     if (!token) throw new ApiError(401, errors[401]);
 
@@ -52,7 +52,7 @@ export function createApi(origin, getToken, fetchRequest = fetch) {
       throw new ApiError(response.status, errors[response.status] || 'The Oralyn service is temporarily unavailable.');
     }
     if (response.status === 204) return;
-    return image ? response.blob() : response.json();
+    return binary ? response.blob() : response.json();
   }
 
   const screeningPath = (id) => `/screenings/${encodeURIComponent(id)}`;
@@ -75,7 +75,7 @@ export function createApi(origin, getToken, fetchRequest = fetch) {
     assignedCase: (id, signal) => request(doctorCasePath(id), { signal }),
     screeningAsset(id, kind, signal) {
       if (kind !== 'original' && kind !== 'gradcam') throw new Error('Unknown image type.');
-      return request(`${screeningPath(id)}/assets/${kind}`, { signal, image: true });
+      return request(`${screeningPath(id)}/assets/${kind}`, { signal, binary: true });
     },
     saveScreening(file, idempotencyKey) {
       const body = new FormData();
@@ -98,5 +98,16 @@ export function createApi(origin, getToken, fetchRequest = fetch) {
     adminVerification: (id, body) => adminUpdate('doctors', id, 'verification', body),
     adminFee: (id, body) => adminUpdate('doctors', id, 'fee', body),
     adminRestriction: (id, body) => adminUpdate('patients', id, 'restriction', body),
+    caseDocuments: (id, signal) => request(`${screeningPath(id)}/documents`, { signal }),
+    labCatalog: (signal) => request('/lab/catalog', { signal }),
+    createLabOrder: (id, body) => request(`${doctorCasePath(id)}/lab-orders`, { method: 'POST', body }),
+    issuePrescription: (id, body) => request(`${doctorCasePath(id)}/prescriptions`, { method: 'POST', body }),
+    labQueue: (params, signal) => request(`/lab/orders?${new URLSearchParams(params)}`, { signal }),
+    startLabOrder: (id) => request(`/lab/orders/${encodeURIComponent(id)}/start`, { method: 'PUT' }),
+    submitLabReport: (id, body) => request(`/lab/orders/${encodeURIComponent(id)}/report`, { method: 'PUT', body }),
+    carePdf(id, kind) {
+      if (kind !== 'prescription' && kind !== 'lab-report') throw new Error('Unknown document type.');
+      return request(`/documents/${kind}/${encodeURIComponent(id)}/pdf`, { binary: true });
+    },
   };
 }

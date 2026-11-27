@@ -92,6 +92,9 @@ dt { font-weight: 650; }
 dd { overflow-wrap: anywhere; }
 .review-notes { display: grid; gap: 0.75rem; }
 .review-notes dd { white-space: pre-wrap; }
+.document-items { padding-left: 1.4rem; }
+.document-reference { overflow-wrap: anywhere; }
+fieldset { min-width: 0; border: 1px solid var(--border); border-radius: 0.45rem; }
 .screening-image { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.65rem; min-width: 0; }
 .screening-image figcaption { font-weight: 600; margin-bottom: 0.55rem; }
 .screening-image img { width: 100%; max-height: 20rem; object-fit: contain; display: block; }

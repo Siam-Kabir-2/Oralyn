@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CaseDocuments from './CaseDocuments';
 import ScreeningDetails from './ScreeningDetails';
 import { caseStatus, formatDate, ResourceStatus, reviewFields, useResource } from './resources';
 
@@ -155,6 +156,7 @@ export default function PatientPortal({ api }) {
             {requests.data && !reviewRequest && (
               <ReviewRequest api={api} screeningId={selected.id} onRequested={requests.reload} />
             )}
+            <CaseDocuments api={api} screeningId={selected.id} />
           </section>
         )}
         <section className="card stack">

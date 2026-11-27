@@ -84,3 +84,13 @@ test('Admin fee changes send the current revision and handle an empty success re
   });
   assert.equal(await api.adminFee(directoryId, body), undefined);
 });
+
+test('Lab PDFs are fetched through the same authenticated API as case records', async () => {
+  const api = createApi(origin, async () => 'patient-token', async (url, options) => {
+    assert.equal(url, `${origin}/documents/lab-report/${assignmentId}/pdf`);
+    assert.equal(options.headers.Authorization, 'Bearer patient-token');
+    assert.equal(options.redirect, 'error');
+    return new Response('%PDF-synthetic', { headers: { 'Content-Type': 'application/pdf' } });
+  });
+  assert.equal((await api.carePdf(assignmentId, 'lab-report')).type, 'application/pdf');
+});

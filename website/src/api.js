@@ -8,6 +8,7 @@ export class ApiError extends Error {
 const errors = {
   400: 'Check the submitted information or choose a supported image.',
   401: 'Your session has ended. Sign in again.',
+  402: 'Payment is required before this request can proceed.',
   403: 'Your account cannot access this resource.',
   404: 'This record is no longer available to your account.',
   409: 'This request conflicts with a newer update. Refresh and try again.',
@@ -109,5 +110,14 @@ export function createApi(origin, getToken, fetchRequest = fetch) {
       if (kind !== 'prescription' && kind !== 'lab-report') throw new Error('Unknown document type.');
       return request(`/documents/${kind}/${encodeURIComponent(id)}/pdf`, { binary: true });
     },
+    checkoutQuote: (body) => request('/payments/sandbox/quote', { method: 'POST', body }),
+    startCheckout: (body) => request('/payments/sandbox/checkout', { method: 'POST', body }),
+    checkoutStatus: (id, signal) => request(`/payments/sandbox/checkout/${encodeURIComponent(id)}`, { signal }),
+    sandboxEarnings: (signal) => request('/payments/sandbox/doctor/earnings', { signal }),
+    requestSandboxWithdrawal: (body) => request('/payments/sandbox/doctor/withdrawals', { method: 'POST', body }),
+    sandboxFinance: (offset, signal) => request(`/payments/sandbox/admin/finance?offset=${offset}`, { signal }),
+    resolveSandboxWithdrawal: (id, body) => request(
+      `/payments/sandbox/admin/withdrawals/${encodeURIComponent(id)}`, { method: 'PUT', body },
+    ),
   };
 }

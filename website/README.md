@@ -31,9 +31,28 @@ A trusted database operator registers facilities in `oralyn_private.lab_faciliti
 3. In the Doctor workspace or Flutter, refresh the case documents and issue the clinician's prescription.
 4. In the Patient portal or Flutter History, open the same screening, check its lab status, and save the two PDFs.
 
-The report and prescription records retain their authors and content. FastAPI generates their PDFs on the first authorized download and caches them in the private `care-documents` bucket. Each download checks current ownership, doctor assignment, or lab membership. Clinic facilities, test ordering, and report delivery run independently of checkout.
+The report and prescription records retain their authors and content. FastAPI generates their PDFs on the first authorized download and caches them in the private `care-documents` bucket. Each download checks current ownership, doctor assignment, or lab membership. Lab orders created with a sandbox payment requirement enter the lab queue after payment verification.
 
 Run `supabase/tests/lab_and_prescriptions_checks.sql` on a disposable database to check facility isolation, current case access, retries, and report publication with rollback-only fixtures.
+
+## SSLCommerz sandbox checkout
+
+Apply `202611280003_sandbox_checkout.sql` and `202611280004_sandbox_withdrawals.sql` in order after the lab migration. Both checkout flags default to off and the existing free case flow stays available. Use a disposable staging database, synthetic accounts, SSLCommerz sandbox credentials, and publicly reachable HTTPS origins.
+
+| Server variable | Value |
+| --- | --- |
+| `ORALYN_SSLCOMMERZ_SANDBOX_STORE_ID` | Sandbox merchant store ID |
+| `ORALYN_SSLCOMMERZ_SANDBOX_STORE_PASSWORD` | Sandbox merchant secret |
+| `ORALYN_PAYMENT_CALLBACK_ORIGIN` | Public HTTPS origin of FastAPI |
+| `ORALYN_PAYMENT_PATIENT_ORIGIN` | HTTPS origin serving the Patient portal and payment status |
+
+Configure SSLCommerz IPN at `/payments/sandbox/ipn` on the callback origin. Use doctor consultation fees and `oralyn_private.lab_test_catalog.checkout_price_minor` values between 1,000 and 50,000,000 paisa for paid services. A trusted database operator enables the relevant row in `oralyn_private.checkout_settings` after verifying the sandbox callback. A zero or unset consultation price can continue through the direct review flow.
+
+FastAPI validates payment directly with SSLCommerz before settling. The database attaches a case entitlement or releases an order and writes one ledger entry in the same transaction. The ledger records the sandbox consultation split of 80% doctor and the balance to the platform. Sandbox lab proceeds are recorded without referral credits. A validated payment that cannot be fulfilled, or that the gateway marks high risk, is recorded as held for manual review. Interrupted initialization requires reconciliation with the sandbox merchant before reopening it. The same order or screening never creates a second gateway transaction automatically.
+
+Verified doctors can open Sandbox earnings on web or Flutter and request a simulated withdrawal. Pending requests reserve test credits. The web Admin Finance section records an approval or a rejection with the operator and time. Rejection releases the reserve and requires a reason. All balances and decisions use sandbox credits.
+
+Run `supabase/tests/sandbox_checkout_checks.sql` in a disposable database for rollback-only tests. For the full browser check, complete one hosted sandbox checkout and compare the verified receipt, case access or lab queue, and ledger entry. Send the same IPN again and confirm there is still one ledger entry. For a consultation, submit a sandbox withdrawal and verify the reserve, Admin decision, and updated doctor balance. [SSLCommerz integration guide](https://developer.sslcommerz.com/doc/v4/)
 
 ## Verify a cross-client case
 

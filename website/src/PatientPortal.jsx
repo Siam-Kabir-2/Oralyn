@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CaseDocuments from './CaseDocuments';
+import SandboxCheckout, { CheckoutReturn } from './SandboxCheckout';
 import ScreeningDetails from './ScreeningDetails';
 import { caseStatus, formatDate, ResourceStatus, reviewFields, useResource } from './resources';
 
@@ -45,13 +46,16 @@ function ScreeningUpload({ api, onSaved }) {
   );
 }
 
-function ReviewRequest({ api, screeningId, onRequested }) {
+function ReviewRequest({ api, screeningId, preferredDoctor, onRequested }) {
   const doctors = useResource(api.doctors);
-  const [directoryId, setDirectoryId] = useState('');
+  const [directoryId, setDirectoryId] = useState(preferredDoctor || '');
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [quote, setQuote] = useState(null);
   const selectableDoctors = doctors.data?.filter((doctor) => doctor.directory_id);
+  const paymentTarget = { kind: 'consultation', target_id: screeningId,
+    doctor_directory_id: directoryId, consent_to_share: consent };
 
   async function submit(event) {
     event.preventDefault();
@@ -62,7 +66,15 @@ function ReviewRequest({ api, screeningId, onRequested }) {
       await api.requestReview(screeningId, directoryId);
       onRequested();
     } catch (failure) {
-      setError(failure.message);
+      if (failure.status === 402) {
+        try {
+          setQuote(await api.checkoutQuote(paymentTarget));
+        } catch (quoteError) {
+          setError(quoteError.message);
+        }
+      } else {
+        setError(failure.message);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -76,8 +88,8 @@ function ReviewRequest({ api, screeningId, onRequested }) {
       {selectableDoctors?.length > 0 && (
         <form className="stack" onSubmit={submit}>
           <label htmlFor="doctor-choice">Verified doctor</label>
-          <select id="doctor-choice" value={directoryId} required disabled={submitting}
-            onChange={(event) => setDirectoryId(event.target.value)}>
+          <select id="doctor-choice" value={directoryId} required disabled={submitting || Boolean(preferredDoctor)}
+            onChange={(event) => { setDirectoryId(event.target.value); setQuote(null); }}>
             <option value="">Select a doctor</option>
             {selectableDoctors.map((doctor) => (
               <option key={doctor.directory_id} value={doctor.directory_id}>
@@ -87,12 +99,13 @@ function ReviewRequest({ api, screeningId, onRequested }) {
           </select>
           <label className="checkbox-label">
             <input type="checkbox" checked={consent} required disabled={submitting}
-              onChange={(event) => setConsent(event.target.checked)} />
+              onChange={(event) => { setConsent(event.target.checked); setQuote(null); }} />
             Share this screening and its images with the selected doctor for review.
           </label>
           <button className="primary" type="submit" disabled={!directoryId || !consent || submitting}>
             {submitting ? 'Requesting review…' : 'Request review'}
           </button>
+          {quote && consent && <SandboxCheckout api={api} target={paymentTarget} amountMinor={quote.amount_minor} />}
         </form>
       )}
       {error && <p className="notice" role="alert">{error}</p>}
@@ -105,12 +118,14 @@ export default function PatientPortal({ api }) {
   const requests = useResource(api.reviewRequests);
   const feedback = useResource(api.feedback);
   const [selectedId, setSelectedId] = useState(null);
+  const checkoutId = new URLSearchParams(window.location.search).get('checkout');
   const selected = screenings.data?.find((screening) => screening.id === selectedId);
   const reviewRequest = requests.data?.find((request) => request.screening_id === selectedId);
 
   return (
     <div className="workspace-grid">
       <div className="stack">
+        {checkoutId && <CheckoutReturn api={api} paymentId={checkoutId} />}
         <ScreeningUpload api={api} onSaved={(id) => {
           setSelectedId(id);
           screenings.reload();
@@ -153,8 +168,10 @@ export default function PatientPortal({ api }) {
                 {reviewRequest.preferred_doctor_name && <p className="muted">{reviewRequest.preferred_doctor_name}</p>}
               </section>
             )}
-            {requests.data && !reviewRequest && (
-              <ReviewRequest api={api} screeningId={selected.id} onRequested={requests.reload} />
+            {requests.data && (!reviewRequest || reviewRequest.status === 'pending_assignment') && (
+              <ReviewRequest key={reviewRequest?.preferred_doctor_directory_id || selected.id}
+                api={api} screeningId={selected.id} preferredDoctor={reviewRequest?.preferred_doctor_directory_id}
+                onRequested={requests.reload} />
             )}
             <CaseDocuments api={api} screeningId={selected.id} />
           </section>

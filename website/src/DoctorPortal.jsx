@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import CaseDocuments from './CaseDocuments';
 import ScreeningDetails from './ScreeningDetails';
 import { caseStatus, formatDate, ResourceStatus, reviewFields, useResource } from './resources';
+import { DoctorEarnings } from './SandboxFinance';
 
 function ReviewForm({ api, assignment, review, onSaved, onUnavailable }) {
   const [fields, setFields] = useState(() => ({
@@ -104,6 +105,7 @@ export default function DoctorPortal({ api }) {
   const [selectedId, setSelectedId] = useState(null);
   const [updatedStatus, setUpdatedStatus] = useState({});
   const [unavailable, setUnavailable] = useState(false);
+  const [showEarnings, setShowEarnings] = useState(false);
   const selected = assigned.data?.find((item) => item.id === selectedId);
 
   function refresh() {
@@ -119,6 +121,9 @@ export default function DoctorPortal({ api }) {
           <h2>Assigned cases</h2>
           <button className="secondary" type="button" onClick={refresh}>Refresh</button>
         </div>
+        <button className="secondary" type="button" aria-expanded={showEarnings}
+          onClick={() => setShowEarnings((visible) => !visible)}>Sandbox earnings</button>
+        {showEarnings && <DoctorEarnings api={api} />}
         <ResourceStatus resource={assigned} loading="Loading assigned cases…" />
         {assigned.data?.length === 0 && <p className="muted">New assignments will appear here.</p>}
         <ul className="record-list">

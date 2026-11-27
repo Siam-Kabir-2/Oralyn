@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { formatDate, ResourceStatus, useResource } from './resources';
+import SandboxCheckout from './SandboxCheckout';
 
 export const labStatuses = {
   ordered: 'Ordered',
@@ -39,14 +40,17 @@ export function DownloadCarePdf({ api, id, kind }) {
   );
 }
 
-export function LabOrderInfo({ order, api }) {
+export function LabOrderInfo({ order, api, canPay = false }) {
+  const paymentDue = Number.isInteger(order.checkout_amount_minor) && order.paid_at == null;
   return (
     <div className="stack">
       <div>
         <h3>{order.facility_name}</h3>
-        <p className="muted">{labStatuses[order.status]} · {formatDate(order.created_at)}</p>
+        <p className="muted">{paymentDue ? 'Awaiting payment' : labStatuses[order.status]} · {formatDate(order.created_at)}</p>
       </div>
       <ul className="document-items">{order.tests.map((test) => <li key={test.code}>{test.name}</li>)}</ul>
+      {paymentDue && canPay && <SandboxCheckout api={api}
+        target={{ kind: 'lab', target_id: order.id }} amountMinor={order.checkout_amount_minor} />}
       {order.status === 'reported' && (
         <>
           <dl className="review-notes">
@@ -246,7 +250,9 @@ export default function CaseDocuments({ api, screeningId, assignmentId }) {
             <p className="muted">Lab orders and issued prescriptions will appear here.</p>
           )}
           {documents.data.orders.map((order) => (
-            <article className="section-divider" key={order.id}><LabOrderInfo api={api} order={order} /></article>
+            <article className="section-divider" key={order.id}>
+              <LabOrderInfo api={api} order={order} canPay={!assignmentId} />
+            </article>
           ))}
           {documents.data.prescriptions.map((prescription) => (
             <article className="stack section-divider" key={prescription.id}>

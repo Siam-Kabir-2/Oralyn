@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { formatDate, ResourceStatus, useResource } from './resources';
+import { AdminSandboxFinance } from './SandboxFinance';
 
 const pageSize = 25;
 const verificationActions = {
@@ -302,11 +303,12 @@ function Activity({ api }) {
 
 export default function AdminPortal({ api }) {
   const [section, setSection] = useState('Doctors');
-  const View = { Doctors, Patients, Activity }[section];
+  const views = { Doctors, Patients, Activity, Finance: AdminSandboxFinance };
+  const View = views[section];
   return (
     <div className="stack">
       <nav className="actions" aria-label="Admin sections">
-        {['Doctors', 'Patients', 'Activity'].map((name) => (
+        {Object.keys(views).map((name) => (
           <button className={section === name ? 'primary' : 'secondary'} aria-pressed={section === name}
             key={name} type="button" onClick={() => setSection(name)}>{name}</button>
         ))}

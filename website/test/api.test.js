@@ -94,3 +94,14 @@ test('Lab PDFs are fetched through the same authenticated API as case records', 
   });
   assert.equal((await api.carePdf(assignmentId, 'lab-report')).type, 'application/pdf');
 });
+
+test('sandbox checkout sends the quoted amount as a precondition and uses the Clerk session', async () => {
+  const target = { kind: 'lab', target_id: assignmentId, expected_amount_minor: 120050 };
+  const api = createApi(origin, async () => 'patient-token', async (url, options) => {
+    assert.equal(url, `${origin}/payments/sandbox/checkout`);
+    assert.equal(options.headers.Authorization, 'Bearer patient-token');
+    assert.deepEqual(JSON.parse(options.body), target);
+    return Response.json({ id: assignmentId, state: 'open', amount_minor: 120050 });
+  });
+  assert.equal((await api.startCheckout(target)).state, 'open');
+});

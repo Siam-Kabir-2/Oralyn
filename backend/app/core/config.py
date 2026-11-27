@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_WEB_ORIGIN = "http://127.0.0.1:8081"
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,11 @@ class Settings:
     # while bounding the original-size Grad-CAM overlay allocations.
     max_image_pixels: int = 4_000_000
     max_request_overhead: int = 64 * 1024
+    web_origins: tuple[str, ...] = (DEFAULT_WEB_ORIGIN,)
+
+    def __post_init__(self) -> None:
+        if "*" in self.web_origins:
+            raise ValueError("ORALYN_WEB_ORIGINS must contain explicit browser origins")
 
     @property
     def max_request_bytes(self) -> int:
@@ -37,6 +43,7 @@ class Settings:
         env_file = os.getenv("ORALYN_ENV_FILE")
         load_dotenv(env_file if env_file else BACKEND_ROOT / ".env")
         model_dir = Path(os.getenv("ORALYN_MODEL_DIR", BACKEND_ROOT / "models"))
+        web_origins = os.getenv("ORALYN_WEB_ORIGINS", DEFAULT_WEB_ORIGIN)
         return cls(
             model_dir=model_dir.resolve(),
             clerk_issuer=os.getenv("CLERK_ISSUER", "").rstrip("/"),
@@ -54,6 +61,11 @@ class Settings:
             supabase_secret_key=os.getenv("SUPABASE_SECRET_KEY", ""),
             supabase_storage_bucket=os.getenv(
                 "SUPABASE_STORAGE_BUCKET", "screening-images"
+            ),
+            web_origins=tuple(
+                origin.strip().rstrip("/")
+                for origin in web_origins.split(",")
+                if origin.strip()
             ),
         )
 

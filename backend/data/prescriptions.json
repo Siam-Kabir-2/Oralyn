@@ -1,5 +1,104 @@
 [
   {
+    "id": "rx_1795418475560",
+    "case_assignment_id": "case_1795418387060",
+    "screening_id": "scr_1795418373443_df2e84",
+    "doctor_id": "user_3M5Rxr9r4LZK6rIMnnZ8AelJ7EN",
+    "doctor_name": "Md. Siam kabir",
+    "doctor_title": "MBBS, Neurosurgeon",
+    "doctor_reg_no": "2207106",
+    "patient_id": "user_3MICQ0hgsgO6H5voYngC9KYpuT9",
+    "patient_name": "Md Shahidur Rahman",
+    "diagnosis": "Oral Squamous Cell Carcinoma (Suspected Malignancy)",
+    "medications": [
+      {
+        "name": "Triamcinolone Acetonide 0.1% Oral Paste",
+        "dosage": "Apply thin film to lesion",
+        "frequency": "TDS (after meals)",
+        "instructions": "Do not eat or drink for 30 minutes after application"
+      },
+      {
+        "name": "Chlorhexidine Gluconate 0.2% Oral Rinse",
+        "dosage": "10 ml rinse for 60 seconds",
+        "frequency": "BD x 7 days",
+        "instructions": "Swish and spit, do not swallow"
+      }
+    ],
+    "clinical_advice": "Maintain strict oral hygiene. Complete cessation of tobacco, betel nut, and alcohol consumption. Avoid spicy, hot foods.",
+    "next_follow_up": "2 weeks for clinical re-evaluation",
+    "lab_findings": "ABCD: ABCD",
+    "pdf_filename": "prescription_scr_1795.pdf",
+    "pdf_data_base64": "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Z2VzIDEgMCBSCi9OYW1lcyAyIDAgUgo+PgplbmRvYmoKMSAwIG9iago8PAovVHlwZSAvUGFnZXMKL0NvdW50IDEKL0tpZHMgWzcgMCBSXQo+PgplbmRvYmoKMiAwIG9iago8PAovRGVzdHMgPDwKICAvTmFtZXMgWwpdCj4+Cj4+CmVuZG9iagp4cmVmCjAgMTQKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAyNzMzIDAwMDAwIG4gCjAwMDAwMDI3OTAgMDAwMDAgbiAKMDAwMDAwMjY3MSAwMDAwMCBuIAowMDAwMDAyNjUwIDAwMDAwIG4gCjAwMDAwMDAyNTQgMDAwMDAgbiAKMDAwMDAwMDEzNyAwMDAwMCBuIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDI1NDggMDAwMDAgbiAKMDAwMDAwMjQ1MSAwMDAwMCBuIAowMDAwMDAyMzc1IDAwMDAwIG4gCjAwMDAwMDIyODkgMDAwMDAgbiAKMDAwMDAwMjMxNCAwMDAwMCBuIAowMDAwMDAyMzM5IDAwMDAwIG4gCnRyYWlsZXIKPDwKL1NpemUgMTQKL1Jvb3QgMyAwIFIKL0luZm8gMTAgMCBSCi9JRCBbPDI0ZjExODljOGZmODU0MDZhZjQwZmQ2ZTAxODJkNmZiPiA8MjRmMTE4OWM4ZmY4NTQwNmFmNDBmZDZlMDE4MmQ2ZmI+XQo+PgpzdGFydHhyZWYKMjgzNwolJUVPRgo=",
+    "created_at": "2026-11-23T07:21:15.560Z",
+    "status": "resolved"
+  },
+  {
+    "id": "rx_1795322332798",
+    "case_assignment_id": "case_1795322332297",
+    "screening_id": "scr_1795322332111_06aa08",
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "doctor_title": "BDS, FCPS (Oral Surgery), Oral & Maxillofacial Surgery",
+    "doctor_reg_no": "BMDC-REG-48291",
+    "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+    "patient_name": "Masum Mollah",
+    "diagnosis": "Mild Epithelial Dysplasia / Keratosis of Tongue",
+    "medications": [
+      {
+        "name": "Triamcinolone Acetonide 0.1% Paste",
+        "dosage": "Apply TDS",
+        "frequency": "14 days",
+        "instructions": "After meals"
+      },
+      {
+        "name": "Chlorhexidine 0.2% Rinse",
+        "dosage": "10ml",
+        "frequency": "BD 7 days",
+        "instructions": "Swish and spit"
+      }
+    ],
+    "clinical_advice": "Strict avoidance of tobacco and betel nut. Maintain oral hygiene.",
+    "next_follow_up": "3 weeks",
+    "lab_findings": "Benign Hyperkeratosis with Low Dysplasia Risk: Mild hyperkeratosis with minimal epithelial dysplasia. No overt malignancy.",
+    "pdf_filename": "prescription_scr_1795.pdf",
+    "pdf_data_base64": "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Ci9EZXN0cyA8PAogIC9OYW1lcyBbCl0KPj4KPj4KZW5kb2JqCnhyZWYKMCAxNAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDI2MzMgMDAwMDAgbiAKMDAwMDAwMjY5MCAwMDAwMCBuIAowMDAwMDAyNTcxIDAwMDAwIG4gCjAwMDAwMDI1NTAgMDAwMDAgbiAKMDAwMDAwMDI1NCAwMDAwMCBuIAowMDAwMDAwMTM3IDAwMDAwIG4gCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMjQ0OCAwMDAwMCBuIAowMDAwMDAyMzUxIDAwMDAwIG4gCjAwMDAwMDIyNzUgMDAwMDAgbiAKMDAwMDAwMjE4OSAwMDAwMCBuIAowMDAwMDAyMjE0IDAwMDAwIG4gCjAwMDAwMDIyMzkgMDAwMDAgbiAKdHJhaWxlcgo8PAovU2l6ZSAxNAovUm9vdCAzIDAgUgovSW5mbyAxMCAwIFIKL0lEIFs8YjA1MDcwNWY1ZjMyMWQ4OTYzZjRiNGZlYTYzMGRiODU+IDxiMDUwNzA1ZjVmMzIxZDg5NjNmNGI0ZmVhNjMwZGI4NT5dCj4+CnN0YXJ0eHJlZgoyNzM3CiUlRU9GCg==",
+    "created_at": "2026-11-22T04:38:52.798Z",
+    "status": "resolved"
+  },
+  {
+    "id": "rx_1795321607303",
+    "case_assignment_id": "case_1795321606900",
+    "screening_id": "scr_1795321606741_1c9e43",
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "doctor_title": "BDS, FCPS (Oral Surgery), Oral & Maxillofacial Surgery",
+    "doctor_reg_no": "BMDC-REG-48291",
+    "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+    "patient_name": "Masum Mollah",
+    "diagnosis": "Mild Epithelial Dysplasia / Keratosis of Tongue",
+    "medications": [
+      {
+        "name": "Triamcinolone Acetonide 0.1% Paste",
+        "dosage": "Apply TDS",
+        "frequency": "14 days",
+        "instructions": "After meals"
+      },
+      {
+        "name": "Chlorhexidine 0.2% Rinse",
+        "dosage": "10ml",
+        "frequency": "BD 7 days",
+        "instructions": "Swish and spit"
+      }
+    ],
+    "clinical_advice": "Strict avoidance of tobacco and betel nut. Maintain oral hygiene.",
+    "next_follow_up": "3 weeks",
+    "lab_findings": "Benign Hyperkeratosis with Low Dysplasia Risk: Mild hyperkeratosis with minimal epithelial dysplasia. No overt malignancy.",
+    "pdf_filename": "prescription_scr_1795.pdf",
+    "pdf_data_base64": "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Ci9EZXN0cyA8PAogIC9OYW1lcyBbCl0KPj4KPj4KZW5kb2JqCnhyZWYKMCAxNAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDI2MzMgMDAwMDAgbiAKMDAwMDAwMjY5MCAwMDAwMCBuIAowMDAwMDAyNTcxIDAwMDAwIG4gCjAwMDAwMDI1NTAgMDAwMDAgbiAKMDAwMDAwMDI1NCAwMDAwMCBuIAowMDAwMDAwMTM3IDAwMDAwIG4gCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMjQ0OCAwMDAwMCBuIAowMDAwMDAyMzUxIDAwMDAwIG4gCjAwMDAwMDIyNzUgMDAwMDAgbiAKMDAwMDAwMjE4OSAwMDAwMCBuIAowMDAwMDAyMjE0IDAwMDAwIG4gCjAwMDAwMDIyMzkgMDAwMDAgbiAKdHJhaWxlcgo8PAovU2l6ZSAxNAovUm9vdCAzIDAgUgovSW5mbyAxMCAwIFIKL0lEIFs8MDQxY2RlYmRjYjhlNGViZGZjMDZkN2ZhOWNiNjAyNjM+IDwwNDFjZGViZGNiOGU0ZWJkZmMwNmQ3ZmE5Y2I2MDI2Mz5dCj4+CnN0YXJ0eHJlZgoyNzM3CiUlRU9GCg==",
+    "created_at": "2026-11-22T04:26:47.303Z",
+    "status": "resolved"
+  },
+  {
     "id": "rx_1795321052107",
     "case_assignment_id": "case_1795321051545",
     "screening_id": "scr_1795321051379_1e945f",

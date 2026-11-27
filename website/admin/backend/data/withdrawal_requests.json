@@ -1,5 +1,63 @@
 [
   {
+    "id": "wd-1795418564088-0usl",
+    "doctor_id": "user_3M5Rxr9r4LZK6rIMnnZ8AelJ7EN",
+    "doctor_name": "Md. Siam kabir",
+    "amount": 800,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01712345678"
+    },
+    "notes": "Direct payout via BKASH for consultations",
+    "status": "paid",
+    "transaction_reference": "TRX_1795418563276",
+    "admin_notes": "Direct payout via BKASH for consultations",
+    "rejection_reason": null,
+    "requested_at": "2026-11-23T07:22:44.088Z",
+    "resolved_at": "2026-11-23T07:22:44.088Z",
+    "paid_at": "2026-11-23T07:22:44.088Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795418562268-dfnu",
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "amount": 2400,
+    "payment_method": "bkash",
+    "account_details": {
+      "phone_number": "01712345678"
+    },
+    "notes": "Direct payout via BKASH for consultations",
+    "status": "paid",
+    "transaction_reference": "TRX_1795418561220",
+    "admin_notes": "Direct payout via BKASH for consultations",
+    "rejection_reason": null,
+    "requested_at": "2026-11-23T07:22:42.268Z",
+    "resolved_at": "2026-11-23T07:22:42.268Z",
+    "paid_at": "2026-11-23T07:22:42.268Z",
+    "resolved_by": "Super Admin"
+  },
+  {
+    "id": "wd-1795418547430-u1ff",
+    "doctor_id": "user_3M5Rxr9r4LZK6rIMnnZ8AelJ7EN",
+    "doctor_name": "Md. Siam kabir",
+    "amount": 800,
+    "payment_method": "bkash",
+    "account_details": {
+      "account_number": "1234",
+      "payout_method": "bkash"
+    },
+    "notes": "",
+    "status": "paid",
+    "transaction_reference": "TRX_1795418568520",
+    "admin_notes": "Disbursed via BKASH",
+    "rejection_reason": null,
+    "requested_at": "2026-11-23T07:22:27.430Z",
+    "resolved_at": "2026-11-23T07:22:49.812Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-23T07:22:49.812Z"
+  },
+  {
     "id": "wd-1795320570749-nw49",
     "doctor_id": "doc_siam_kabir",
     "doctor_name": "Dr. Md. Siam Kabir",
@@ -142,12 +200,14 @@
       "account_number": "01711223344"
     },
     "notes": "Test withdrawal via portal",
-    "status": "pending",
-    "transaction_reference": null,
-    "admin_notes": null,
+    "status": "paid",
+    "transaction_reference": "TRX_1795418572109",
+    "admin_notes": "Disbursed via BKASH",
     "rejection_reason": null,
     "requested_at": "2026-11-19T06:36:34.225Z",
-    "resolved_at": null
+    "resolved_at": "2026-11-23T07:22:52.869Z",
+    "resolved_by": "Super Admin",
+    "paid_at": "2026-11-23T07:22:52.869Z"
   },
   {
     "id": "wd-1795045095084-hmtj",

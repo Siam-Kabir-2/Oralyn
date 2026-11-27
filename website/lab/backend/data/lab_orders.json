@@ -1,5 +1,128 @@
 [
   {
+    "id": "lab_1795418412243",
+    "screening_id": "scr_1795418373443_df2e84",
+    "case_assignment_id": "case_1795418387060",
+    "doctor_id": "user_3M5Rxr9r4LZK6rIMnnZ8AelJ7EN",
+    "doctor_name": "Md. Siam kabir",
+    "patient_id": "user_3MICQ0hgsgO6H5voYngC9KYpuT9",
+    "patient_name": "Md Shahidur Rahman",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "test_name": "Oral Exfoliative Cytology",
+        "standard_fee": 1200,
+        "turnaround_hours": 24,
+        "description": "Non-invasive scrape cytology for dysplastic cellular changes and nuclear atypia."
+      },
+      {
+        "test_code": "VITAL_STAIN",
+        "test_name": "Toluidine Blue Vital Tissue Staining",
+        "standard_fee": 800,
+        "turnaround_hours": 12,
+        "description": "Vital staining technique to demarcate malignant margins and high-risk erythroplakic areas."
+      },
+      {
+        "test_code": "BIOPSY_HISTO",
+        "test_name": "Incisional Punch Biopsy & Histopathology",
+        "standard_fee": 3000,
+        "turnaround_hours": 48,
+        "description": "Gold standard tissue biopsy with H&E staining, epithelial dysplasia grading, and carcinoma staging."
+      },
+      {
+        "test_code": "FLUOR_SPEC",
+        "test_name": "Direct Autofluorescence Spectroscopy",
+        "standard_fee": 1500,
+        "turnaround_hours": 12,
+        "description": "Optical fluorescence visualization (VELscope protocol) of loss of stromal collagen autofluorescence."
+      }
+    ],
+    "clinical_notes": "Patient presents with mucosal lesion. Advise assessment for cellular atypia and dysplastic epithelial features.",
+    "total_lab_fee": 6500,
+    "doctor_commission_waived": true,
+    "doctor_share": 0,
+    "platform_share": 6500,
+    "order_status": "completed",
+    "payment_status": "paid",
+    "created_at": "2026-11-23T07:20:12.243Z",
+    "report_findings": "ABCD",
+    "report_summary": "ABCD",
+    "paid_at": "2026-11-23T07:20:24.065Z",
+    "technician_name": "Dr. H. Rahman, M.D. (Oral Pathologist)",
+    "specimen_notes": "ABCD",
+    "completed_at": "2026-11-23T07:20:47.485Z"
+  },
+  {
+    "id": "lab_1795322332429",
+    "screening_id": "scr_1795322332111_06aa08",
+    "case_assignment_id": "case_1795322332297",
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+    "patient_name": "Masum Mollah",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "test_name": "Oral Exfoliative Cytology",
+        "standard_fee": 1200
+      },
+      {
+        "test_code": "VITAL_STAIN",
+        "test_name": "Toluidine Blue Vital Tissue Staining",
+        "standard_fee": 800
+      }
+    ],
+    "clinical_notes": "Evaluate tongue lesion for dysplastic cellular changes",
+    "total_lab_fee": 2000,
+    "doctor_commission_waived": false,
+    "doctor_share": 500,
+    "platform_share": 1500,
+    "order_status": "completed",
+    "payment_status": "paid",
+    "created_at": "2026-11-22T04:38:52.429Z",
+    "report_findings": "Mild hyperkeratosis with minimal epithelial dysplasia. No overt malignancy.",
+    "report_summary": "Benign Hyperkeratosis with Low Dysplasia Risk",
+    "paid_at": "2026-11-22T04:38:52.535Z",
+    "specimen_notes": "",
+    "technician_name": "Dr. Lab Pathologist, FCPS",
+    "completed_at": "2026-11-22T04:38:52.540Z"
+  },
+  {
+    "id": "lab_1795321607002",
+    "screening_id": "scr_1795321606741_1c9e43",
+    "case_assignment_id": "case_1795321606900",
+    "doctor_id": "user_doc1795043645855amlzxggh",
+    "doctor_name": "Dr. Rafiqul Islam, BDS",
+    "patient_id": "user_3MIYyaLfNSOS1zAXLmDDFkLOGgv",
+    "patient_name": "Masum Mollah",
+    "tests_requested": [
+      {
+        "test_code": "CYTO_EXFOL",
+        "test_name": "Oral Exfoliative Cytology",
+        "standard_fee": 1200
+      },
+      {
+        "test_code": "VITAL_STAIN",
+        "test_name": "Toluidine Blue Vital Tissue Staining",
+        "standard_fee": 800
+      }
+    ],
+    "clinical_notes": "Evaluate tongue lesion for dysplastic cellular changes",
+    "total_lab_fee": 2000,
+    "doctor_commission_waived": false,
+    "doctor_share": 500,
+    "platform_share": 1500,
+    "order_status": "completed",
+    "payment_status": "paid",
+    "created_at": "2026-11-22T04:26:47.002Z",
+    "report_findings": "Mild hyperkeratosis with minimal epithelial dysplasia. No overt malignancy.",
+    "report_summary": "Benign Hyperkeratosis with Low Dysplasia Risk",
+    "paid_at": "2026-11-22T04:26:47.095Z",
+    "specimen_notes": "",
+    "technician_name": "Dr. Lab Pathologist, FCPS",
+    "completed_at": "2026-11-22T04:26:47.099Z"
+  },
+  {
     "id": "lab_1795321051679",
     "screening_id": "scr_1795321051379_1e945f",
     "case_assignment_id": "case_1795321051545",

@@ -65,7 +65,7 @@ function LabOrderDetail({ api, order, onUpdated }) {
   );
 }
 
-export default function LabPortal({ api }) {
+function LabQueue({ api }) {
   const [status, setStatus] = useState('');
   const [offset, setOffset] = useState(0);
   const [selectedId, setSelectedId] = useState(null);
@@ -121,6 +121,50 @@ export default function LabPortal({ api }) {
         {selected && <LabOrderDetail key={`${selected.id}:${selected.status}`} api={api}
           order={selected} onUpdated={(text) => { setMessage(text); queue.reload(); }} />}
       </div>
+    </div>
+  );
+}
+
+const catalogMoney = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'BDT' });
+
+function LabCatalog({ api }) {
+  const catalog = useResource(api.labCatalog);
+  return (
+    <section className="card stack">
+      <div className="section-heading">
+        <h2>Diagnostic test catalog</h2>
+        <button className="secondary" type="button" onClick={catalog.reload}>Refresh catalog</button>
+      </div>
+      <ResourceStatus resource={catalog} loading="Loading the diagnostic test catalog…" />
+      {catalog.data && <>
+        <p className="muted">{catalog.data.facilities.map(({ name }) => name).join(' · ')}</p>
+        {catalog.data.tests.length === 0 && <p className="muted">There are no active tests in the catalog.</p>}
+        <ul className="record-list">
+          {catalog.data.tests.map((test) => (
+            <li className="record" key={test.code}>
+              <strong>{test.name}</strong>
+              <span>{test.code}</span>
+              {test.checkout_price_minor != null &&
+                <span>Sandbox price {catalogMoney.format(test.checkout_price_minor / 100)}</span>}
+            </li>
+          ))}
+        </ul>
+      </>}
+    </section>
+  );
+}
+
+export default function LabPortal({ api }) {
+  const [section, setSection] = useState('Orders');
+  return (
+    <div className="stack">
+      <nav className="actions" aria-label="Lab sections">
+        {['Orders', 'Catalog'].map((name) => (
+          <button className={section === name ? 'primary' : 'secondary'} aria-pressed={section === name}
+            key={name} type="button" onClick={() => setSection(name)}>{name}</button>
+        ))}
+      </nav>
+      {section === 'Orders' ? <LabQueue api={api} /> : <LabCatalog api={api} />}
     </div>
   );
 }

@@ -35,6 +35,8 @@ The report and prescription records retain their authors and content. FastAPI ge
 
 Run `supabase/tests/lab_and_prescriptions_checks.sql` on a disposable database to check facility isolation, current case access, retries, and report publication with rollback-only fixtures.
 
+Apply `202611280005_lab_portal_catalog.sql` after the sandbox migrations to give active Lab staff access to the **Catalog** tab. It shows the diagnostic tests from the same catalog doctors use for referrals, the staff member's active facilities, and any configured sandbox test prices. Verify access with `supabase/tests/lab_portal_catalog_checks.sql`.
+
 ## SSLCommerz sandbox checkout
 
 Apply `202611280003_sandbox_checkout.sql` and `202611280004_sandbox_withdrawals.sql` in order after the lab migration. Both checkout flags default to off and the existing free case flow stays available. Use a disposable staging database, synthetic accounts, SSLCommerz sandbox credentials, and publicly reachable HTTPS origins.
@@ -62,5 +64,6 @@ Use a synthetic patient, a verified test doctor, and a synthetic image in an aut
 2. Sign in to the Doctor workspace and open the assignment. Save a draft, reload the case, then submit the review.
 3. Refresh feedback on Flutter and on the Patient portal with the same patient account. Confirm both show the submitted review.
 4. Repeat with the screening created on the Patient portal. Verify the selected doctor can open it, and check that a different doctor cannot open the assignment or its images.
+5. Open **Private case messages** on a saved screening or an assigned case. Send a synthetic message on the web and reply in Flutter. Confirm both show the same thread. If the assignment is revoked, the patient can read the archive and the doctor loses access.
 
 Run `npm test` for the browser client's API contract tests and `npm run build` for the production bundle.

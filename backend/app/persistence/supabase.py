@@ -25,6 +25,11 @@ class PatientRestricted(Exception):
     pass
 
 
+class CareRequestError(Exception):
+    def __init__(self, status_code: int):
+        self.status_code = status_code
+
+
 def _check_patient_restriction(response: httpx.Response) -> None:
     if (response.status_code == 403
             and response.headers.get("content-type", "").startswith("application/json")
@@ -69,6 +74,46 @@ class SupabaseRepository:
     async def close(self) -> None:
         if self._owns_client:
             await self.client.aclose()
+
+    async def care_rpc(self, token: str, function: str, payload: dict) -> Any:
+        response = await self._request(
+            "POST", f"{self.url}/rest/v1/rpc/{function}",
+            headers=self._user_headers(token), json=payload,
+        )
+        if response.status_code in (403, 404, 409, 422):
+            raise CareRequestError(response.status_code)
+        if response.status_code not in (200, 204):
+            raise PersistenceUnavailable("Could not load or update care records")
+        return response.json() if response.content else None
+
+    async def read_care_pdf(self, object_path: str) -> bytes | None:
+        response = await self._request(
+            "GET", f"{self.url}/storage/v1/object/authenticated/care-documents/{quote(object_path)}",
+            headers=self._admin_headers(),
+        )
+        if response.status_code == 200:
+            return response.content
+        if response.status_code == 404 or (
+            response.status_code == 400
+            and response.headers.get("content-type", "").startswith("application/json")
+            and str(response.json().get("statusCode")) == "404"
+        ):
+            return None
+        raise PersistenceUnavailable("Could not read private care document")
+
+    async def cache_care_pdf(self, object_path: str, contents: bytes) -> None:
+        response = await self._request(
+            "POST", f"{self.url}/storage/v1/object/care-documents/{quote(object_path)}",
+            headers={**self._admin_headers(), "content-type": "application/pdf", "x-upsert": "false"},
+            content=contents,
+        )
+        if response.status_code in (200, 201, 409):
+            return
+        if (response.status_code == 400
+                and response.headers.get("content-type", "").startswith("application/json")
+                and str(response.json().get("statusCode")) == "409"):
+            return
+        raise PersistenceUnavailable("Could not cache private care document")
 
     def _user_headers(self, token: str) -> dict[str, str]:
         return {

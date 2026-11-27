@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.ai.gradcam import GradCamRenderer
 from app.ai.models import ModelInference
 from app.api.admin_routes import router as admin_router
+from app.api.care_routes import router as care_router
 from app.api.routes import router
 from app.api.history_routes import router as history_router
 from app.api.case_routes import router as case_router
@@ -84,6 +85,7 @@ def create_app(
     application.include_router(doctor_onboarding_router)
     application.include_router(message_router)
     application.include_router(admin_router)
+    application.include_router(care_router)
     return application
 
 

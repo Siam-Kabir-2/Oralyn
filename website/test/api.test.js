@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ApiError, createApi, parseApiOrigin } from '../src/api.js';
+
+const origin = 'https://api.example.test';
+const screeningId = '83bc26bf-8b07-4db3-846d-7273161a1e7a';
+const directoryId = 'f01d6903-6cda-4401-bd6c-a6c45a14f0db';
+const assignmentId = '2e99979f-48cf-4ec2-a137-1c7be4149a6c';
+
+test('patient uploads stick to the existing multipart contract and consent uses the directory ID', async () => {
+  let calls = 0;
+  const api = createApi(origin, async () => `patient-token-${calls + 1}`, async (url, options) => {
+    calls += 1;
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers.Authorization, `Bearer patient-token-${calls}`);
+    assert.equal(options.credentials, 'omit');
+    if (calls <= 2) {
+      assert.equal(url, `${origin}/screenings`);
+      assert.ok(options.body instanceof FormData);
+      assert.equal(options.body.get('image').name, 'synthetic.png');
+      assert.equal(options.body.get('idempotency_key'), 'same-key-for-this-upload');
+      assert.equal(options.headers['Content-Type'], undefined);
+      return Response.json({ id: screeningId });
+    }
+    assert.equal(url, `${origin}/screenings/${screeningId}/review-request`);
+    assert.deepEqual(JSON.parse(options.body), {
+      consent_to_share: true, preferred_doctor_directory_id: directoryId,
+    });
+    return Response.json({ assignment_id: assignmentId, status: 'assigned' });
+  });
+  const image = new File(['synthetic content'], 'synthetic.png', { type: 'image/png' });
+  assert.equal((await api.saveScreening(image, 'same-key-for-this-upload')).id, screeningId);
+  await api.saveScreening(image, 'same-key-for-this-upload');
+  assert.equal((await api.requestReview(screeningId, directoryId)).assignment_id, assignmentId);
+  assert.equal(calls, 3);
+});
+
+test('doctor review uses a versioned write and exposes conflicts to the form', async () => {
+  const review = {
+    expected_version: 1, submit: true, observations: 'Synthetic',
+    recommendations: 'Synthetic', follow_up: 'Synthetic',
+  };
+  const api = createApi(origin, async () => 'doctor-token', async (url, options) => {
+    assert.equal(url, `${origin}/doctor/cases/${assignmentId}/review`);
+    assert.equal(options.method, 'PUT');
+    assert.equal(options.headers.Authorization, 'Bearer doctor-token');
+    assert.deepEqual(JSON.parse(options.body), review);
+    return Response.json({}, { status: 409 });
+  });
+  await assert.rejects(api.saveReview(assignmentId, review), { name: 'Error', status: 409 });
+});
+
+test('clinical records require a Clerk session and private images use a same-API request', async () => {
+  const signedOut = createApi(origin, async () => null, () => assert.fail('Unexpected HTTP request'));
+  await assert.rejects(signedOut.assignedCases(), (error) => error instanceof ApiError && error.status === 401);
+
+  const api = createApi(origin, async () => 'doctor-token', async (url, options) => {
+    assert.equal(url, `${origin}/screenings/${screeningId}/assets/original`);
+    assert.equal(options.headers.Authorization, 'Bearer doctor-token');
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.cache, 'no-store');
+    return new Response('synthetic image', { headers: { 'Content-Type': 'image/png' } });
+  });
+  const image = await api.screeningAsset(screeningId, 'original');
+  assert.equal(image.type, 'image/png');
+});
+
+test('API configuration accepts HTTPS and local development origins', () => {
+  assert.equal(parseApiOrigin('https://api.example.test/'), origin);
+  assert.equal(parseApiOrigin('http://127.0.0.1:8000'), 'http://127.0.0.1:8000');
+  for (const url of ['http://api.example.test', 'https://api.example.test/portal', 'https://user@api.example.test']) {
+    assert.throws(() => parseApiOrigin(url));
+  }
+});

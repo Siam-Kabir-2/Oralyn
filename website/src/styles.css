@@ -1,0 +1,102 @@
+:root {
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #0f172a;
+  background: #f8fafc;
+  font-synthesis: none;
+  line-height: 1.5;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --blue: #075985;
+  --blue-light: #e0f2fe;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, p, ul, dl, dd, figure { margin: 0; }
+h1 { font-size: clamp(1.85rem, 4vw, 2.75rem); letter-spacing: -0.04em; line-height: 1.15; }
+h2 { font-size: 1.2rem; letter-spacing: -0.02em; }
+h3 { font-size: 1rem; }
+a { color: var(--blue); }
+button, input, textarea, select { font: inherit; }
+button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 3px solid #0369a1; outline-offset: 3px; }
+
+.frame { width: min(100% - 2rem, 71rem); margin-inline: auto; }
+.page { display: grid; gap: 1.75rem; padding-block: 2.25rem 4rem; }
+.site-header { background: white; border-bottom: 1px solid var(--border); }
+.header-inner { min-height: 4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.04em; text-decoration: none; }
+.home { max-width: 45rem; padding-block-start: clamp(3rem, 12vh, 8rem); }
+.portal-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.portal-links a { text-decoration: none; }
+.portal-links a:hover { border-color: var(--blue); background: #f0f9ff; }
+.portal-links strong { font-size: 1.15rem; }
+.portal-links span { color: var(--muted); }
+.sign-in { max-width: 32rem; }
+
+.workspace-grid { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.65fr); gap: 1.25rem; align-items: start; }
+.stack { display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
+.card { background: white; border: 1px solid var(--border); border-radius: 0.85rem; padding: clamp(0.85rem, 2.3vw, 1.5rem); }
+.section-heading, .actions { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
+.section-heading { justify-content: space-between; }
+.section-divider { border-top: 1px solid var(--border); padding-top: 1rem; }
+.muted { color: var(--muted); }
+.notice, .success { padding: 0.75rem; border-radius: 0.5rem; overflow-wrap: anywhere; }
+.notice { background: #fef2f2; color: #991b1b; }
+.notice button { margin-top: 0.55rem; }
+.success { background: #ecfdf5; color: #065f46; }
+
+.primary, .secondary {
+  width: fit-content;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--blue);
+  border-radius: 0.55rem;
+  font-weight: 650;
+}
+.primary { background: var(--blue); color: white; }
+.primary:hover:not(:disabled) { background: #0c4a6e; }
+.secondary { background: white; color: var(--blue); }
+.secondary:hover:not(:disabled) { background: var(--blue-light); }
+button:disabled { opacity: 0.6; }
+input[type="file"], textarea, select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  color: inherit;
+}
+.review-field { display: grid; gap: 0.35rem; font-weight: 600; }
+textarea { resize: vertical; font-weight: 400; }
+.checkbox-label { display: flex; gap: 0.55rem; align-items: start; }
+.checkbox-label input { margin-top: 0.35rem; }
+.record-list { display: grid; gap: 0.5rem; list-style: none; padding: 0; }
+.record-list:empty { display: none; }
+.record {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: white;
+  color: inherit;
+  padding: 0.7rem;
+}
+.record:hover, .record[aria-pressed="true"] { background: var(--blue-light); border-color: var(--blue); }
+.record span { font-size: 0.9rem; color: var(--muted); }
+.screening-facts, .screening-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.8rem; }
+dt { font-weight: 650; }
+dd { overflow-wrap: anywhere; }
+.review-notes { display: grid; gap: 0.75rem; }
+.review-notes dd { white-space: pre-wrap; }
+.screening-image { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.65rem; min-width: 0; }
+.screening-image figcaption { font-weight: 600; margin-bottom: 0.55rem; }
+.screening-image img { width: 100%; max-height: 20rem; object-fit: contain; display: block; }
+
+@media (max-width: 720px) {
+  .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .page { padding-block: 1.5rem 3rem; }
+}

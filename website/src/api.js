@@ -1,0 +1,89 @@
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const errors = {
+  400: 'Check the submitted information or choose a supported image.',
+  401: 'Your session has ended. Sign in again.',
+  403: 'Your account cannot access this resource.',
+  404: 'This record is no longer available to your account.',
+  409: 'This request conflicts with a newer update. Refresh and try again.',
+  413: 'Choose an image smaller than 10 MB.',
+  422: 'Check the required fields and try again.',
+};
+
+export function parseApiOrigin(value) {
+  const url = new URL(value);
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (
+    (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback))
+    || url.username || url.password || url.pathname !== '/' || url.search || url.hash
+  ) {
+    throw new Error('Set VITE_ORALYN_API_ORIGIN to an HTTPS origin or a local API origin.');
+  }
+  return url.origin;
+}
+
+export function createApi(origin, getToken, fetchRequest = fetch) {
+  async function request(path, { method = 'GET', body, signal, image = false } = {}) {
+    const token = await getToken();
+    if (!token) throw new ApiError(401, errors[401]);
+
+    const headers = { Authorization: `Bearer ${token}` };
+    if (body && !(body instanceof FormData)) {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(body);
+    }
+
+    let response;
+    try {
+      response = await fetchRequest(`${origin}${path}`, {
+        method, body, headers, signal, credentials: 'omit', cache: 'no-store',
+        redirect: 'error',
+      });
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new Error('Unable to reach the Oralyn service. Check your connection.');
+    }
+    if (!response.ok) {
+      throw new ApiError(response.status, errors[response.status] || 'The Oralyn service is temporarily unavailable.');
+    }
+    return image ? response.blob() : response.json();
+  }
+
+  const screeningPath = (id) => `/screenings/${encodeURIComponent(id)}`;
+  const doctorCasePath = (id) => `/doctor/cases/${encodeURIComponent(id)}`;
+  const list = async (path, signal) => (await request(path, { signal })).items;
+
+  return {
+    me: (signal) => request('/me', { signal }),
+    screenings: (signal) => list('/screenings', signal),
+    doctors: (signal) => list('/doctors', signal),
+    reviewRequests: (signal) => list('/review-requests', signal),
+    feedback: (signal) => list('/feedback', signal),
+    assignedCases: (signal) => list('/doctor/cases', signal),
+    assignedCase: (id, signal) => request(doctorCasePath(id), { signal }),
+    screeningAsset(id, kind, signal) {
+      if (kind !== 'original' && kind !== 'gradcam') throw new Error('Unknown image type.');
+      return request(`${screeningPath(id)}/assets/${kind}`, { signal, image: true });
+    },
+    saveScreening(file, idempotencyKey) {
+      const body = new FormData();
+      body.set('image', file);
+      body.set('idempotency_key', idempotencyKey);
+      return request('/screenings', { method: 'POST', body });
+    },
+    requestReview(id, directoryId) {
+      return request(`${screeningPath(id)}/review-request`, {
+        method: 'POST',
+        body: { consent_to_share: true, preferred_doctor_directory_id: directoryId },
+      });
+    },
+    saveReview(id, review) {
+      return request(`${doctorCasePath(id)}/review`, { method: 'PUT', body: review });
+    },
+  };
+}

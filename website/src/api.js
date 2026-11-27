@@ -58,6 +58,7 @@ export function createApi(origin, getToken, fetchRequest = fetch) {
 
   const screeningPath = (id) => `/screenings/${encodeURIComponent(id)}`;
   const doctorCasePath = (id) => `/doctor/cases/${encodeURIComponent(id)}`;
+  const messagesPath = (id) => `/cases/${encodeURIComponent(id)}/messages`;
   const list = async (path, signal) => (await request(path, { signal })).items;
   const adminPage = (section, params, signal) => request(
     `/admin/${section}?${new URLSearchParams(params)}`, { signal },
@@ -72,6 +73,16 @@ export function createApi(origin, getToken, fetchRequest = fetch) {
     doctors: (signal) => list('/doctors', signal),
     reviewRequests: (signal) => list('/review-requests', signal),
     feedback: (signal) => list('/feedback', signal),
+    conversations: (signal) => list('/conversations', signal),
+    caseMessages(id, { before, limit, signal }) {
+      const params = new URLSearchParams({ limit });
+      if (before) {
+        params.set('before_at', before.created_at);
+        params.set('before_id', before.id);
+      }
+      return list(`${messagesPath(id)}?${params}`, signal);
+    },
+    sendCaseMessage: (id, body, signal) => request(messagesPath(id), { method: 'POST', body, signal }),
     assignedCases: (signal) => list('/doctor/cases', signal),
     assignedCase: (id, signal) => request(doctorCasePath(id), { signal }),
     screeningAsset(id, kind, signal) {

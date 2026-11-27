@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from app.core.auth import AuthenticatedUser, authenticated_user
@@ -30,10 +30,11 @@ def _repository(request: Request):
 
 @router.get("/conversations")
 async def conversations(
-    request: Request, identity: AuthenticatedUser = Depends(authenticated_user),
+    request: Request, response: Response, identity: AuthenticatedUser = Depends(authenticated_user),
 ):
     repository = _repository(request)
     try:
+        response.headers["Cache-Control"] = "private, no-store"
         return {"items": await repository.list_conversations(request.state.session_token)}
     except PersistenceUnavailable:
         raise HTTPException(503, "Messaging is temporarily unavailable") from None
@@ -43,7 +44,7 @@ async def conversations(
 
 @router.get("/cases/{assignment_id}/messages")
 async def messages(
-    assignment_id: UUID, request: Request,
+    assignment_id: UUID, request: Request, response: Response,
     before_at: datetime | None = None, before_id: UUID | None = None,
     limit: int = Query(50, ge=1, le=100),
     identity: AuthenticatedUser = Depends(authenticated_user),
@@ -52,6 +53,7 @@ async def messages(
         raise HTTPException(422, "Both message cursor fields are required")
     repository = _repository(request)
     try:
+        response.headers["Cache-Control"] = "private, no-store"
         rows = await repository.list_case_messages(
             request.state.session_token, str(assignment_id),
             before_at.isoformat() if before_at else None,
@@ -68,7 +70,7 @@ async def messages(
 
 @router.post("/cases/{assignment_id}/messages")
 async def send_message(
-    assignment_id: UUID, payload: MessageInput, request: Request,
+    assignment_id: UUID, payload: MessageInput, request: Request, response: Response,
     identity: AuthenticatedUser = Depends(authenticated_user),
 ):
     body = payload.body.strip()
@@ -76,6 +78,7 @@ async def send_message(
         raise HTTPException(422, "Message must not be blank")
     repository = _repository(request)
     try:
+        response.headers["Cache-Control"] = "private, no-store"
         return await repository.send_case_message(
             request.state.session_token, str(assignment_id),
             str(payload.client_message_id), body,

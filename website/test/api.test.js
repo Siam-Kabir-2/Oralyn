@@ -105,3 +105,33 @@ test('sandbox checkout sends the quoted amount as a precondition and uses the Cl
   });
   assert.equal((await api.startCheckout(target)).state, 'open');
 });
+
+test('case messages preserve the opaque cursor and send retry ID through the authenticated API', async () => {
+  const message = { id: screeningId, created_at: '2026-11-28T08:32:00.123456+00:00', body: 'Synthetic note' };
+  const payload = { client_message_id: directoryId, body: message.body };
+  const signal = new AbortController().signal;
+  const calls = [];
+  const api = createApi(origin, async () => 'patient-token', async (url, options) => {
+    const target = new URL(url);
+    calls.push(target.pathname);
+    assert.equal(target.origin, origin);
+    assert.equal(options.headers.Authorization, 'Bearer patient-token');
+    assert.equal(options.cache, 'no-store');
+    assert.equal(options.signal, signal);
+    if (target.pathname === '/conversations') return Response.json({ items: [{ assignment_id: assignmentId }] });
+    if (options.method === 'GET') {
+      assert.deepEqual(Object.fromEntries(target.searchParams), {
+        limit: '50', before_at: message.created_at, before_id: message.id,
+      });
+      return Response.json({ items: [message] });
+    }
+    assert.equal(options.method, 'POST');
+    assert.deepEqual(JSON.parse(options.body), payload);
+    return Response.json(message);
+  });
+  assert.deepEqual(await api.conversations(signal), [{ assignment_id: assignmentId }]);
+  assert.deepEqual(await api.caseMessages(assignmentId, { before: message, limit: 50, signal }), [message]);
+  assert.deepEqual(await api.sendCaseMessage(assignmentId, payload, signal), message);
+  const threadPath = `/cases/${assignmentId}/messages`;
+  assert.deepEqual(calls, ['/conversations', threadPath, threadPath]);
+});

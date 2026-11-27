@@ -75,8 +75,9 @@ class MessageRouteTests(unittest.IsolatedAsyncioTestCase):
     async def test_conversations_require_authentication(self):
         self.assertEqual((await self.call("GET", "/conversations", None)).status_code,
                          401)
-        self.assertEqual(len((await self.call("GET", "/conversations"))
-                             .json()["items"]), 1)
+        response = await self.call("GET", "/conversations")
+        self.assertEqual(len(response.json()["items"]), 1)
+        self.assertEqual(response.headers["cache-control"], "private, no-store")
         self.assertEqual((await self.call("GET", "/conversations", "other"))
                          .json()["items"], [])
 
@@ -91,6 +92,7 @@ class MessageRouteTests(unittest.IsolatedAsyncioTestCase):
                          404)
         response = await self.call("GET", path, "doctor")
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["cache-control"], "private, no-store")
         self.assertFalse(response.json()["items"][0]["sender_is_self"])
         self.assertEqual(self.repo.calls[-1][-1], 50)
 
@@ -109,6 +111,7 @@ class MessageRouteTests(unittest.IsolatedAsyncioTestCase):
                          .status_code, 422)
         response = await self.call("POST", path, json=payload)
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["cache-control"], "private, no-store")
         self.assertEqual(response.json()["body"], "Synthetic question")
         self.assertEqual(self.repo.calls[-1][-1], "Synthetic question")
 

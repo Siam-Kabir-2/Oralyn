@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import CaseDocuments from './CaseDocuments';
+import { CaseMessages } from './CaseMessages';
 import ScreeningDetails from './ScreeningDetails';
 import { caseStatus, formatDate, ResourceStatus, reviewFields, useResource } from './resources';
 import { DoctorEarnings } from './SandboxFinance';
@@ -94,6 +95,8 @@ function CaseDetail({ api, assignmentId, onSaved, onUnavailable }) {
           <ReviewForm api={api} assignment={detail.data.assignment} review={detail.data.review}
             onSaved={onSaved} onUnavailable={onUnavailable} />
           <CaseDocuments api={api} screeningId={detail.data.screening.id} assignmentId={assignmentId} />
+          <CaseMessages api={api} assignmentId={assignmentId}
+            assignmentStatus={detail.data.assignment.review_requests.status} />
         </>
       )}
     </section>

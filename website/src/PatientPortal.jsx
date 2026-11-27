@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CaseDocuments from './CaseDocuments';
+import { CaseMessages } from './CaseMessages';
 import SandboxCheckout, { CheckoutReturn } from './SandboxCheckout';
 import ScreeningDetails from './ScreeningDetails';
 import { caseStatus, formatDate, ResourceStatus, reviewFields, useResource } from './resources';
@@ -174,6 +175,7 @@ export default function PatientPortal({ api }) {
                 onRequested={requests.reload} />
             )}
             <CaseDocuments api={api} screeningId={selected.id} />
+            <CaseMessages api={api} screeningId={selected.id} />
           </section>
         )}
         <section className="card stack">

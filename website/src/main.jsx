@@ -2,12 +2,18 @@ import { ClerkProvider, SignInButton, SignOutButton, useAuth } from '@clerk/reac
 import { useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createApi, parseApiOrigin } from './api';
+import AdminPortal from './AdminPortal';
 import DoctorPortal from './DoctorPortal';
 import PatientPortal from './PatientPortal';
 import { ResourceStatus, useResource } from './resources';
 import './styles.css';
 
-const portalTitles = { patient: 'Patient portal', doctor: 'Doctor workspace' };
+const portalTitles = { patient: 'Patient portal', doctor: 'Doctor workspace', admin: 'Admin portal' };
+const signInMessages = {
+  patient: 'Use your Oralyn app account to view or save screenings.',
+  doctor: 'Use your verified Oralyn doctor account to review assigned cases.',
+  admin: 'Sign in with an authorized Oralyn admin account.',
+};
 
 function Workspace({ role, api }) {
   const profile = useResource(api.me);
@@ -19,13 +25,13 @@ function Workspace({ role, api }) {
     return (
       <section className="card stack">
         <h2>Account access required</h2>
-        <p>{role === 'doctor' ? 'Sign in with a verified doctor account to open this workspace.'
-          : 'Sign in with a patient account to open this portal.'}</p>
+        <p>{signInMessages[role]}</p>
         <button className="secondary" type="button" onClick={profile.reload}>Refresh access</button>
       </section>
     );
   }
-  return role === 'patient' ? <PatientPortal api={api} /> : <DoctorPortal api={api} />;
+  const View = { patient: PatientPortal, doctor: DoctorPortal, admin: AdminPortal }[role];
+  return <View api={api} />;
 }
 
 function Portal({ role, apiOrigin }) {
@@ -48,8 +54,7 @@ function Portal({ role, apiOrigin }) {
         {!isLoaded && <p role="status" className="muted">Loading sign-in…</p>}
         {isLoaded && !isSignedIn && (
           <section className="card stack sign-in">
-            <p>{role === 'patient' ? 'Use your Oralyn app account to view or save screenings.'
-              : 'Use your verified Oralyn doctor account to review assigned cases.'}</p>
+            <p>{signInMessages[role]}</p>
             <SignInButton mode="modal">
               <button className="primary" type="button">Sign in</button>
             </SignInButton>
@@ -74,6 +79,10 @@ function Home() {
           <strong>Doctor workspace</strong>
           <span>Open assigned screenings, save drafts, and submit reviews.</span>
         </a>
+        <a className="card stack" href="/admin">
+          <strong>Admin portal</strong>
+          <span>Review doctor applications and manage patient restrictions and fees.</span>
+        </a>
       </nav>
     </main>
   );
@@ -81,7 +90,7 @@ function Home() {
 
 function App() {
   const role = window.location.pathname.split('/').filter(Boolean).join('/');
-  if (role !== 'patient' && role !== 'doctor') return <Home />;
+  if (!Object.hasOwn(portalTitles, role)) return <Home />;
 
   const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
   let apiOrigin;

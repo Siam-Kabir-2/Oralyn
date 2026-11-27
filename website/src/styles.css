@@ -59,7 +59,7 @@ button:not(:disabled), select:not(:disabled) { cursor: pointer; }
 .secondary { background: white; color: var(--blue); }
 .secondary:hover:not(:disabled) { background: var(--blue-light); }
 button:disabled { opacity: 0.6; }
-input[type="file"], textarea, select {
+input[type="file"], input[type="text"], textarea, select {
   width: 100%;
   min-width: 0;
   padding: 0.5rem;
@@ -86,7 +86,7 @@ textarea { resize: vertical; font-weight: 400; }
   padding: 0.7rem;
 }
 .record:hover, .record[aria-pressed="true"] { background: var(--blue-light); border-color: var(--blue); }
-.record span { font-size: 0.9rem; color: var(--muted); }
+.record span { font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
 .screening-facts, .screening-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.8rem; }
 dt { font-weight: 650; }
 dd { overflow-wrap: anywhere; }

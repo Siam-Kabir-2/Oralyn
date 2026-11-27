@@ -72,3 +72,15 @@ test('API configuration accepts HTTPS and local development origins', () => {
     assert.throws(() => parseApiOrigin(url));
   }
 });
+
+test('Admin fee changes send the current revision and handle an empty success response', async () => {
+  const body = { expected_updated_at: '2026-11-28T10:00:00Z', amount_minor: 52050 };
+  const api = createApi(origin, async () => 'admin-token', async (url, options) => {
+    assert.equal(url, `${origin}/admin/doctors/${directoryId}/fee`);
+    assert.equal(options.method, 'PUT');
+    assert.equal(options.headers.Authorization, 'Bearer admin-token');
+    assert.deepEqual(JSON.parse(options.body), body);
+    return new Response(null, { status: 204 });
+  });
+  assert.equal(await api.adminFee(directoryId, body), undefined);
+});

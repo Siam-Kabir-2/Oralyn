@@ -51,12 +51,19 @@ export function createApi(origin, getToken, fetchRequest = fetch) {
     if (!response.ok) {
       throw new ApiError(response.status, errors[response.status] || 'The Oralyn service is temporarily unavailable.');
     }
+    if (response.status === 204) return;
     return image ? response.blob() : response.json();
   }
 
   const screeningPath = (id) => `/screenings/${encodeURIComponent(id)}`;
   const doctorCasePath = (id) => `/doctor/cases/${encodeURIComponent(id)}`;
   const list = async (path, signal) => (await request(path, { signal })).items;
+  const adminPage = (section, params, signal) => request(
+    `/admin/${section}?${new URLSearchParams(params)}`, { signal },
+  );
+  const adminUpdate = (section, id, action, body) => request(
+    `/admin/${section}/${encodeURIComponent(id)}/${action}`, { method: 'PUT', body },
+  );
 
   return {
     me: (signal) => request('/me', { signal }),
@@ -85,5 +92,11 @@ export function createApi(origin, getToken, fetchRequest = fetch) {
     saveReview(id, review) {
       return request(`${doctorCasePath(id)}/review`, { method: 'PUT', body: review });
     },
+    adminDoctors: (params, signal) => adminPage('doctors', params, signal),
+    adminPatients: (params, signal) => adminPage('patients', params, signal),
+    adminActivity: (params, signal) => adminPage('activity', params, signal),
+    adminVerification: (id, body) => adminUpdate('doctors', id, 'verification', body),
+    adminFee: (id, body) => adminUpdate('doctors', id, 'fee', body),
+    adminRestriction: (id, body) => adminUpdate('patients', id, 'restriction', body),
   };
 }

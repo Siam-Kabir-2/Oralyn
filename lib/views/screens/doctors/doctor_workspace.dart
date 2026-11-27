@@ -942,7 +942,7 @@ class _AdminLandingScreen extends StatelessWidget {
             child: Padding(
                 padding: EdgeInsets.all(22),
                 child: Text(
-                    'Admin account recognized. The Admin workspace is under development; no patient or Doctor records are available here.'))),
+                    'Open the Oralyn web portal and sign in as Admin to manage accounts and consultation fees.'))),
       );
 }
 

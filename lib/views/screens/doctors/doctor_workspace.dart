@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../services/doctor_case_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/case_message_service.dart';
+import '../../widgets/case_documents_panel.dart';
 import '../home/main_shell.dart';
 import '../messages/case_chat_screen.dart';
 import 'doctor_account_screens.dart';
@@ -86,7 +87,18 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
           }
           final value = snapshot.data!;
           final role = value['application_role'];
-          if (role == 'admin') return const _AdminLandingScreen();
+          if (role == 'admin') {
+            return const _WebAccessScreen(
+              title: 'Admin access',
+              message: 'Open the Oralyn web portal and sign in as Admin to manage accounts and consultation fees.',
+            );
+          }
+          if (role == 'lab_staff') {
+            return const _WebAccessScreen(
+              title: 'Lab access',
+              message: 'Sign in to the Oralyn Lab workspace on the web to process orders and publish reports.',
+            );
+          }
           if (role == 'doctor') {
             final doctor = value['doctor_profiles'] as Map<String, dynamic>?;
             final state =
@@ -922,12 +934,15 @@ class _DoctorStatusScreen extends StatelessWidget {
               ]))));
 }
 
-class _AdminLandingScreen extends StatelessWidget {
-  const _AdminLandingScreen();
+class _WebAccessScreen extends StatelessWidget {
+  const _WebAccessScreen({required this.title, required this.message});
+
+  final String title;
+  final String message;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Admin access'), actions: [
+        appBar: AppBar(title: Text(title), actions: [
           IconButton(
               tooltip: 'Sign out',
               icon: const Icon(Icons.logout),
@@ -938,11 +953,10 @@ class _AdminLandingScreen extends StatelessWidget {
                       context, AppRoutes.authChoice, (_) => false);
               }),
         ]),
-        body: const Center(
+        body: Center(
             child: Padding(
-                padding: EdgeInsets.all(22),
-                child: Text(
-                    'Open the Oralyn web portal and sign in as Admin to manage accounts and consultation fees.'))),
+                padding: const EdgeInsets.all(22),
+                child: Text(message))),
       );
 }
 
@@ -1238,6 +1252,10 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
                     onPressed: _openMessages,
                     icon: const Icon(Icons.chat_bubble_outline),
                     label: const Text('Message Patient about this case'),
+                  ),
+                  CaseDocumentsPanel(
+                    screeningId: screening['id'] as String,
+                    assignmentId: widget.assignmentId,
                   ),
                   const SizedBox(height: 22),
                   Text('Professional review',

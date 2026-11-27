@@ -1,0 +1,423 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import '../../core/utils/request_id.dart';
+import '../../services/care_service.dart';
+
+class CaseDocumentsPanel extends StatefulWidget {
+  const CaseDocumentsPanel({
+    super.key,
+    required this.screeningId,
+    this.assignmentId,
+  });
+
+  final String screeningId;
+  final String? assignmentId;
+
+  @override
+  State<CaseDocumentsPanel> createState() => _CaseDocumentsPanelState();
+}
+
+class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
+  final service = CareService();
+  late Future<Map<String, dynamic>> documents =
+      service.documents(widget.screeningId);
+  String? downloading;
+  String? error;
+
+  void refresh() {
+    setState(() {
+      error = null;
+      documents = service.documents(widget.screeningId);
+    });
+  }
+
+  Future<void> openForm(bool prescription) async {
+    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => _CareFormScreen(
+        assignmentId: widget.assignmentId!,
+        prescription: prescription,
+      ),
+    ));
+    if (mounted && saved == true) refresh();
+  }
+
+  Future<void> download(CarePdfKind kind, String id) async {
+    if (downloading != null) return;
+    setState(() {
+      downloading = id;
+      error = null;
+    });
+    try {
+      final bytes = await service.download(kind, id);
+      if (!mounted) return;
+      final output = await FilePicker.saveFile(
+        fileName: 'oralyn-${kind.path}-$id.pdf',
+        mimeType: 'application/pdf',
+        bytes: bytes,
+      );
+      if (mounted && output != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('PDF saved.')));
+      }
+    } on CareException catch (failure) {
+      if (mounted) setState(() => error = failure.message);
+    } catch (_) {
+      if (mounted) setState(() => error = 'Unable to save the PDF. Try again.');
+    } finally {
+      if (mounted) setState(() => downloading = null);
+    }
+  }
+
+  Widget downloadButton(CarePdfKind kind, String id, String label) => Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton(
+          onPressed: downloading == null ? () => download(kind, id) : null,
+          child: Text(downloading == id ? 'Preparing PDF…' : label),
+        ),
+      );
+
+  Widget orderCard(Map<String, dynamic> order) {
+    final status = switch (order['status']) {
+      'ordered' => 'Ordered',
+      'in_progress' => 'In progress',
+      'reported' => 'Report ready',
+      _ => 'Status unavailable',
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(order['facility_name'] as String,
+              style: Theme.of(context).textTheme.titleMedium),
+          Text(status),
+          for (final test in order['tests'] as List)
+            Text(test['name'] as String),
+          if (order['status'] == 'reported') ...[
+            const SizedBox(height: 8),
+            Text('Findings\n${order['report_findings']}'),
+            Text('Summary\n${order['report_summary']}'),
+            downloadButton(CarePdfKind.labReport, order['id'] as String,
+                'Save report PDF'),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget prescriptionCard(Map<String, dynamic> item) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Prescription',
+                style: Theme.of(context).textTheme.titleMedium),
+            Text(item['doctor_name'] as String),
+            Text(item['diagnosis'] as String),
+            for (final medicine in item['medications'] as List)
+              Text('${medicine['name']}\n${medicine['directions']}'),
+            if (item['advice'] != null) Text('Care advice\n${item['advice']}'),
+            if (item['follow_up'] != null)
+              Text('Follow-up\n${item['follow_up']}'),
+            downloadButton(CarePdfKind.prescription, item['id'] as String,
+                'Save prescription PDF'),
+          ]),
+        ),
+      );
+
+  @override
+  void dispose() {
+    service.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Divider(),
+          Row(children: [
+            Expanded(
+                child: Text('Lab orders and prescriptions',
+                    style: Theme.of(context).textTheme.titleMedium)),
+            IconButton(
+                tooltip: 'Refresh care documents',
+                icon: const Icon(Icons.refresh),
+                onPressed: refresh),
+          ]),
+          if (error != null)
+            Text(error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          FutureBuilder<Map<String, dynamic>>(
+            future: documents,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const LinearProgressIndicator();
+              }
+              if (!snapshot.hasData) {
+                final failure = snapshot.error;
+                return Text(failure is CareException
+                    ? failure.message
+                    : 'Care documents are unavailable.');
+              }
+              final records = snapshot.data!;
+              final orders = records['orders'] as List;
+              final prescriptions = records['prescriptions'] as List;
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.assignmentId != null)
+                      Wrap(spacing: 8, children: [
+                        OutlinedButton(
+                            onPressed: () => openForm(false),
+                            child: const Text('Order lab tests')),
+                        OutlinedButton(
+                            onPressed: () => openForm(true),
+                            child: const Text('Write prescription')),
+                      ]),
+                    if (orders.isEmpty && prescriptions.isEmpty)
+                      const Text(
+                          'Lab orders and issued prescriptions will appear here.'),
+                    for (final item in orders)
+                      orderCard(item as Map<String, dynamic>),
+                    for (final item in prescriptions)
+                      prescriptionCard(item as Map<String, dynamic>),
+                  ]);
+            },
+          ),
+        ],
+      );
+}
+
+class _MedicationFields {
+  final name = TextEditingController();
+  final directions = TextEditingController();
+
+  void dispose() {
+    name.dispose();
+    directions.dispose();
+  }
+}
+
+class _CareFormScreen extends StatefulWidget {
+  const _CareFormScreen(
+      {required this.assignmentId, required this.prescription});
+  final String assignmentId;
+  final bool prescription;
+
+  @override
+  State<_CareFormScreen> createState() => _CareFormScreenState();
+}
+
+class _CareFormScreenState extends State<_CareFormScreen> {
+  final form = GlobalKey<FormState>();
+  final service = CareService();
+  final requestId = newClientRequestId();
+  final notes = TextEditingController();
+  final diagnosis = TextEditingController();
+  final advice = TextEditingController();
+  final followUp = TextEditingController();
+  final medications = <_MedicationFields>[];
+  final tests = <String>{};
+  late Future<Map<String, dynamic>> catalog;
+  String? facility;
+  String? error;
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.prescription) catalog = service.labCatalog();
+  }
+
+  Future<void> submit() async {
+    if (saving || !form.currentState!.validate()) return;
+    if (!widget.prescription && (facility == null || tests.isEmpty)) {
+      setState(() => error = 'Select a lab facility and at least one test.');
+      return;
+    }
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      if (widget.prescription) {
+        await service.issuePrescription(
+          widget.assignmentId,
+          requestId: requestId,
+          diagnosis: diagnosis.text.trim(),
+          medications: [
+            for (final item in medications)
+              {
+                'name': item.name.text.trim(),
+                'directions': item.directions.text.trim()
+              },
+          ],
+          advice: advice.text.trim(),
+          followUp: followUp.text.trim(),
+        );
+      } else {
+        await service.orderLab(
+          widget.assignmentId,
+          requestId: requestId,
+          facilityId: facility!,
+          testCodes: tests.toList(),
+          clinicalNotes: notes.text.trim(),
+        );
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    } on CareException catch (failure) {
+      if (mounted) setState(() => error = failure.message);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Widget field(TextEditingController controller, String label, int limit,
+          {bool requiredField = false}) =>
+      TextFormField(
+        controller: controller,
+        decoration: InputDecoration(labelText: label),
+        maxLength: limit,
+        maxLines: 2,
+        enabled: !saving,
+        validator: (value) =>
+            requiredField && (value == null || value.trim().isEmpty)
+                ? 'Required'
+                : null,
+      );
+
+  Widget labFields() => FutureBuilder<Map<String, dynamic>>(
+        future: catalog,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done)
+            return const LinearProgressIndicator();
+          if (!snapshot.hasData)
+            return Column(children: [
+              const Text('Lab catalog is unavailable.'),
+              TextButton(
+                  onPressed: () =>
+                      setState(() => catalog = service.labCatalog()),
+                  child: const Text('Retry')),
+            ]);
+          final data = snapshot.data!;
+          final facilities = data['facilities'] as List;
+          final availableTests = data['tests'] as List;
+          if (facilities.isEmpty || availableTests.isEmpty)
+            return const Text('No active labs or tests are available.');
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: facility,
+                  decoration: const InputDecoration(labelText: 'Lab facility'),
+                  isExpanded: true,
+                  items: [
+                    for (final item in facilities)
+                      DropdownMenuItem(
+                          value: item['id'] as String,
+                          child: Text(item['name'] as String)),
+                  ],
+                  onChanged: saving
+                      ? null
+                      : (value) => setState(() => facility = value),
+                ),
+                for (final test in availableTests)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(test['name'] as String),
+                    value: tests.contains(test['code']),
+                    onChanged: saving
+                        ? null
+                        : (checked) => setState(() {
+                              final code = test['code'] as String;
+                              if (checked == true) {
+                                tests.add(code);
+                              } else {
+                                tests.remove(code);
+                              }
+                            }),
+                  ),
+                field(notes, 'Notes for the lab', 2000),
+              ]);
+        },
+      );
+
+  @override
+  void dispose() {
+    for (final controller in [notes, diagnosis, advice, followUp]) {
+      controller.dispose();
+    }
+    for (final medication in medications) {
+      medication.dispose();
+    }
+    service.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+            title: Text(
+                widget.prescription ? 'New prescription' : 'New lab order')),
+        body: Form(
+          key: form,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (widget.prescription) ...[
+                field(diagnosis, 'Clinical diagnosis', 1000,
+                    requiredField: true),
+                for (final item in medications)
+                  Column(
+                      key: ObjectKey(item),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        field(item.name, 'Medication name and strength', 160,
+                            requiredField: true),
+                        field(item.directions,
+                            'Dose, route, frequency and duration', 500,
+                            requiredField: true),
+                        TextButton(
+                          onPressed: saving
+                              ? null
+                              : () {
+                                  setState(() => medications.remove(item));
+                                  WidgetsBinding.instance.addPostFrameCallback(
+                                      (_) => item.dispose());
+                                },
+                          child: const Text('Remove medication'),
+                        ),
+                      ]),
+                OutlinedButton(
+                  onPressed: saving || medications.length >= 20
+                      ? null
+                      : () =>
+                          setState(() => medications.add(_MedicationFields())),
+                  child: const Text('Add medication'),
+                ),
+                field(advice, 'Care advice', 2000),
+                field(followUp, 'Follow-up', 1000),
+              ] else
+                labFields(),
+              if (error != null)
+                Text(error!,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error)),
+              FilledButton(
+                onPressed: saving ||
+                        (!widget.prescription &&
+                            (facility == null || tests.isEmpty))
+                    ? null
+                    : submit,
+                child: Text(saving
+                    ? 'Saving…'
+                    : widget.prescription
+                        ? 'Issue prescription'
+                        : 'Send lab order'),
+              ),
+            ],
+          ),
+        ),
+      );
+}

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../core/utils/request_id.dart';
 import 'api_settings_service.dart';
 import 'clerk_session_provider.dart';
 
@@ -111,17 +111,7 @@ class CaseMessageService {
   final Future<String?> Function() _tokenProvider;
   final ApiSettingsService _settingsService;
 
-  static String newMessageId() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    final hex =
-        bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
-    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
-        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
-        '${hex.substring(20)}';
-  }
+  static String newMessageId() => newClientRequestId();
 
   Future<({Uri base, String token})> _context() async {
     final token = await _tokenProvider();

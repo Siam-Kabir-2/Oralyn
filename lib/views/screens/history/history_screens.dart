@@ -13,6 +13,7 @@ import '../../../services/review_request_service.dart';
 import '../../../services/case_message_service.dart';
 import '../doctors/verified_doctor_screens.dart';
 import '../messages/case_chat_screen.dart';
+import '../../widgets/case_documents_panel.dart';
 import '../../widgets/common/app_components.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -436,6 +437,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
                 label: 'Follow up',
                 value: doctorFeedback!['follow_up'] as String? ?? ''),
           ],
+          CaseDocumentsPanel(screeningId: widget.result.id),
           const SizedBox(height: 20),
           Card(
               child: Padding(

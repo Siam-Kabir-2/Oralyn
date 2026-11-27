@@ -78,6 +78,7 @@ async def care_context(
             await repository.close()
     except CareRequestError as error:
         messages = {
+            402: "Payment must be verified before processing this lab order.",
             403: "The requested care workspace is restricted.",
             404: "The requested care record is unavailable.",
             409: "The care record changed or the request was already submitted.",

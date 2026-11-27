@@ -29,6 +29,10 @@ class Settings:
     max_image_pixels: int = 4_000_000
     max_request_overhead: int = 64 * 1024
     web_origins: tuple[str, ...] = (DEFAULT_WEB_ORIGIN,)
+    sandbox_store_id: str = ""
+    sandbox_store_secret: str = ""
+    sandbox_callback_origin: str = ""
+    sandbox_patient_origin: str = ""
 
     def __post_init__(self) -> None:
         if "*" in self.web_origins:
@@ -67,6 +71,10 @@ class Settings:
                 for origin in web_origins.split(",")
                 if origin.strip()
             ),
+            sandbox_store_id=os.getenv("ORALYN_SSLCOMMERZ_SANDBOX_STORE_ID", ""),
+            sandbox_store_secret=os.getenv("ORALYN_SSLCOMMERZ_SANDBOX_STORE_PASSWORD", ""),
+            sandbox_callback_origin=os.getenv("ORALYN_PAYMENT_CALLBACK_ORIGIN", ""),
+            sandbox_patient_origin=os.getenv("ORALYN_PAYMENT_PATIENT_ORIGIN", ""),
         )
 
     @property

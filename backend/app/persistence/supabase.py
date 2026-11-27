@@ -80,10 +80,21 @@ class SupabaseRepository:
             "POST", f"{self.url}/rest/v1/rpc/{function}",
             headers=self._user_headers(token), json=payload,
         )
-        if response.status_code in (403, 404, 409, 422):
+        if response.status_code in (402, 403, 404, 409, 422):
             raise CareRequestError(response.status_code)
         if response.status_code not in (200, 204):
             raise PersistenceUnavailable("Could not load or update care records")
+        return response.json() if response.content else None
+
+    async def sandbox_payment_rpc(self, function: str, payload: dict) -> Any:
+        response = await self._request(
+            "POST", f"{self.url}/rest/v1/rpc/{function}",
+            headers=self._admin_headers(), json=payload,
+        )
+        if response.status_code in (402, 403, 404, 409, 422):
+            raise CareRequestError(response.status_code)
+        if response.status_code not in (200, 204):
+            raise PersistenceUnavailable("Could not load or update sandbox checkout")
         return response.json() if response.content else None
 
     async def read_care_pdf(self, object_path: str) -> bytes | None:
@@ -310,6 +321,8 @@ class SupabaseRepository:
             json=payload,
         )
         _check_patient_restriction(response)
+        if response.status_code == 402:
+            raise CareRequestError(402)
         if response.status_code == 403:
             raise PermissionError("Screening is not eligible")
         if response.status_code == 409:

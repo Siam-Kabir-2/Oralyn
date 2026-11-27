@@ -12,6 +12,7 @@ import '../../widgets/case_documents_panel.dart';
 import '../home/main_shell.dart';
 import '../messages/case_chat_screen.dart';
 import 'doctor_account_screens.dart';
+import 'sandbox_earnings_screen.dart';
 
 String _caseCode(Object? screeningId) {
   final value = screeningId is String ? screeningId : '';
@@ -438,6 +439,19 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                     ),
                   ),
                 ]),
+                if (verified)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.account_balance_wallet_outlined),
+                      label: const Text('Sandbox earnings'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SandboxEarningsScreen(),
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 22),
                 Row(children: [
                   Expanded(

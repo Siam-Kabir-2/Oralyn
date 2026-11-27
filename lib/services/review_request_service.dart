@@ -41,8 +41,9 @@ class ReviewRequestStatus {
 }
 
 class ReviewRequestException implements Exception {
-  const ReviewRequestException(this.message);
+  const ReviewRequestException(this.message, {this.statusCode});
   final String message;
+  final int? statusCode;
 }
 
 class ReviewRequestService {
@@ -166,12 +167,13 @@ class ReviewRequestService {
     if (response.statusCode >= 200 && response.statusCode < 300) return;
     final message = switch (response.statusCode) {
       401 || 403 => 'Your account is not authorized. Sign in again.',
+      402 => 'Payment is required to assign this review.',
       404 =>
         'This screening or selected Doctor is no longer eligible. Refresh and try again.',
       409 => 'A review request already exists for this screening.',
       _ => 'Review service is temporarily unavailable. Try again.',
     };
-    throw ReviewRequestException(message);
+    throw ReviewRequestException(message, statusCode: response.statusCode);
   }
 
   void close() {

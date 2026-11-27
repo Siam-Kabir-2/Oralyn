@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/utils/request_id.dart';
 import '../../services/care_service.dart';
+import 'sandbox_checkout.dart';
 
 class CaseDocumentsPanel extends StatefulWidget {
   const CaseDocumentsPanel({
@@ -24,6 +25,7 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
       service.documents(widget.screeningId);
   String? downloading;
   String? error;
+  bool checkingOut = false;
 
   void refresh() {
     setState(() {
@@ -77,7 +79,32 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
         ),
       );
 
+  Future<void> payForLabOrder(String id, int amountMinor) async {
+    if (checkingOut) return;
+    setState(() {
+      checkingOut = true;
+      error = null;
+    });
+    try {
+      final message = await openSandboxCheckout(context, service,
+          targetId: id, amountMinor: amountMinor);
+      if (mounted && message != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+        refresh();
+      }
+    } on CareException catch (failure) {
+      if (mounted) setState(() => error = failure.message);
+    } catch (_) {
+      if (mounted) setState(() => error = 'Unable to open sandbox checkout.');
+    } finally {
+      if (mounted) setState(() => checkingOut = false);
+    }
+  }
+
   Widget orderCard(Map<String, dynamic> order) {
+    final price = order['checkout_amount_minor'];
+    final paymentDue = price is int && order['paid_at'] == null;
     final status = switch (order['status']) {
       'ordered' => 'Ordered',
       'in_progress' => 'In progress',
@@ -90,9 +117,16 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(order['facility_name'] as String,
               style: Theme.of(context).textTheme.titleMedium),
-          Text(status),
+          Text(paymentDue ? 'Awaiting payment' : status),
           for (final test in order['tests'] as List)
             Text(test['name'] as String),
+          if (paymentDue && widget.assignmentId == null)
+            OutlinedButton(
+              onPressed: checkingOut
+                  ? null
+                  : () => payForLabOrder(order['id'] as String, price),
+              child: Text('Sandbox checkout · ${sandboxPrice(price)}'),
+            ),
           if (order['status'] == 'reported') ...[
             const SizedBox(height: 8),
             Text('Findings\n${order['report_findings']}'),

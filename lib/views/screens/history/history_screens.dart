@@ -7,6 +7,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/screening_result.dart';
+import '../../../services/care_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../../services/review_request_service.dart';
@@ -14,6 +15,7 @@ import '../../../services/case_message_service.dart';
 import '../doctors/verified_doctor_screens.dart';
 import '../messages/case_chat_screen.dart';
 import '../../widgets/case_documents_panel.dart';
+import '../../widgets/sandbox_checkout.dart';
 import '../../widgets/common/app_components.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -154,6 +156,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
   String? preferredDoctorName;
   CaseConversation? conversation;
   final reviewService = ReviewRequestService();
+  final careService = CareService();
   final messageService = CaseMessageService();
   late final ScreeningHistoryRepository repository =
       widget.repository ?? ScreeningHistoryApiRepository();
@@ -233,7 +236,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Assign this Doctor?'),
         content: Text(
-          '$doctorName will immediately receive access to this saved oral image, AI screening result, and visual explanation. You can message the Doctor about this case. Only choose this if you consent to share the case.',
+          'Once assigned, $doctorName can access this saved oral image, AI screening result and visual explanation. You can then message the Doctor about this case.',
         ),
         actions: [
           TextButton(
@@ -258,12 +261,34 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
         });
       await _loadReviewStatus();
     } on ReviewRequestException catch (error) {
-      if (mounted) setState(() => reviewError = error.message);
+      if (!mounted) return;
+      if (error.statusCode == 402) {
+        await _openConsultationCheckout(directoryId);
+      } else {
+        setState(() => reviewError = error.message);
+      }
     } catch (_) {
       if (mounted)
         setState(() => reviewError = 'Review request failed. Try again.');
     } finally {
       if (mounted) setState(() => requestingReview = false);
+    }
+  }
+
+  Future<void> _openConsultationCheckout(String directoryId) async {
+    try {
+      final amount = await careService.consultationQuote(widget.result.id, directoryId);
+      if (!mounted) return;
+      final message = await openSandboxCheckout(context, careService,
+          targetId: widget.result.id, doctorDirectoryId: directoryId, amountMinor: amount);
+      if (mounted && message != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        await _loadReviewStatus();
+      }
+    } on CareException catch (failure) {
+      if (mounted) setState(() => reviewError = failure.message);
+    } catch (_) {
+      if (mounted) setState(() => reviewError = 'Unable to open sandbox checkout.');
     }
   }
 
@@ -275,6 +300,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
   @override
   void dispose() {
     reviewService.close();
+    careService.close();
     messageService.close();
     if (widget.repository == null) repository.close();
     super.dispose();

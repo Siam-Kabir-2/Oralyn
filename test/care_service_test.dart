@@ -58,4 +58,42 @@ void main() {
         utf8.decode(await service.download(CarePdfKind.labReport, 'document')),
         '%PDF-synthetic');
   });
+
+  test('checkout reads the authenticated receipt and filters hosted links',
+      () async {
+    const paymentId = 'aaaaaaaa-0000-4000-8000-000000000001';
+    var responseLink = 'https://sandbox.sslcommerz.com/checkout';
+    var responseId = paymentId;
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url.path, '/payments/sandbox/checkout/$paymentId');
+      expect(request.headers['authorization'], 'Bearer test-session');
+      expect(request.followRedirects, isFalse);
+      return http.Response(
+          jsonEncode({
+            'id': responseId,
+            'amount_minor': 52751,
+            'currency': 'BDT',
+            'state': 'open',
+            'checkout_url': responseLink,
+          }),
+          200);
+    });
+    addTearDown(client.close);
+    final service = CareService(
+      client: client,
+      tokenProvider: () async => 'test-session',
+      predictionEndpoint: Uri.parse('https://api.example.test/predict'),
+    );
+    final open = await service.sandboxCheckoutStatus(paymentId);
+    expect(open.state, SandboxCheckoutState.open);
+    expect(open.checkoutUri, Uri.parse(responseLink));
+
+    responseLink = 'https://sandbox.sslcommerz.com.example.test/checkout';
+    expect(
+        (await service.sandboxCheckoutStatus(paymentId)).checkoutUri, isNull);
+    responseId = 'aaaaaaaa-0000-4000-8000-000000000002';
+    await expectLater(service.sandboxCheckoutStatus(paymentId),
+        throwsA(isA<CareException>()));
+  });
 }

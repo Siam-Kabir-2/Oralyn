@@ -54,6 +54,8 @@ FastAPI validates payment directly with SSLCommerz before settling. The database
 
 Verified doctors can open Sandbox earnings on web or Flutter and request a simulated withdrawal. Pending requests reserve test credits. The web Admin Finance section records an approval or a rejection with the operator and time. Rejection releases the reserve and requires a reason. All balances and decisions use sandbox credits.
 
+In Flutter, return to Oralyn after the hosted checkout. The payment screen checks the existing receipt as the app resumes, then refreshes the case when you go back. Test a delayed callback by returning before verification and waiting for the next status check.
+
 Run `supabase/tests/sandbox_checkout_checks.sql` in a disposable database for rollback-only tests. For the full browser check, complete one hosted sandbox checkout and compare the verified receipt, case access or lab queue, and ledger entry. Send the same IPN again and confirm there is still one ledger entry. For a consultation, submit a sandbox withdrawal and verify the reserve, Admin decision, and updated doctor balance. [SSLCommerz integration guide](https://developer.sslcommerz.com/doc/v4/)
 
 ## Verify a cross-client case

@@ -41,6 +41,8 @@ class Repository:
         if function == "sandbox_publish_checkout":
             self.checkout_url = payload["p_url"]
             return {**result, "checkout_url": self.checkout_url}
+        if function == "sandbox_checkout_status":
+            return {**result, "checkout_url": self.checkout_url, "transaction_id": self.transaction}
         if function == "sandbox_callback_status":
             return {**result, "state": "paid"} if self.settled else None
         if function == "sandbox_settle_checkout":
@@ -110,6 +112,25 @@ class PaymentRouteTests(unittest.IsolatedAsyncioTestCase):
         response = await self.client.post("/payments/sandbox/return", data={"status": "VALID"})
         self.assertEqual(response.status_code, 303)
         self.assertEqual(self.repo.calls, [])
+
+    async def test_owner_can_read_receipt_with_gateway_disabled(self):
+        self.repo.checkout_url = "https://sandbox.sslcommerz.com/checkout"
+        app = create_app(Settings(model_dir=Path("unused")), screening_service=object(),
+                         token_verifier=Verifier(), history_repository_factory=lambda: self.repo)
+        path = f"/payments/sandbox/checkout/{self.repo.id}"
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            self.assertEqual((await client.get(path)).status_code, 401)
+            result = await client.get(path, headers=self.auth)
+            self.assertEqual((await client.post("/payments/sandbox/checkout", headers=self.auth,
+                                               json=self.body)).status_code, 503)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.headers["cache-control"], "private, no-store")
+        self.assertEqual(result.json()["state"], "open")
+        self.assertIsNone(result.json()["checkout_url"])
+        self.assertNotIn("transaction_id", result.json())
+        self.assertEqual(self.repo.calls, [
+            ("sandbox_checkout_status", {"p_patient": "user_patient", "p_intent": self.repo.id}),
+        ])
 
     async def test_sandbox_finance_writes_use_the_session_actor(self):
         request_id = str(uuid4())

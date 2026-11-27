@@ -86,13 +86,9 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
       error = null;
     });
     try {
-      final message = await openSandboxCheckout(context, service,
+      final opened = await openSandboxCheckout(context, service,
           targetId: id, amountMinor: amountMinor);
-      if (mounted && message != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-        refresh();
-      }
+      if (mounted && opened) refresh();
     } on CareException catch (failure) {
       if (mounted) setState(() => error = failure.message);
     } catch (_) {

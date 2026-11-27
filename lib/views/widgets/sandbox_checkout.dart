@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -6,7 +8,7 @@ import '../../services/care_service.dart';
 String sandboxPrice(int minor) =>
     'BDT ${minor ~/ 100}.${(minor % 100).toString().padLeft(2, '0')}';
 
-Future<String?> openSandboxCheckout(
+Future<bool> openSandboxCheckout(
   BuildContext context,
   CareService service, {
   required String targetId,
@@ -30,34 +32,203 @@ Future<String?> openSandboxCheckout(
       ],
     ),
   );
-  if (confirmed != true || !context.mounted) return null;
-  final checkout = await service.startSandboxCheckout(
+  if (confirmed != true || !context.mounted) return false;
+  final receipt = await service.startSandboxCheckout(
     targetId: targetId,
     doctorDirectoryId: doctorDirectoryId,
     amountMinor: amountMinor,
   );
-  if (!context.mounted) return null;
-  if (checkout['state'] == 'open') {
-    final link = checkout['checkout_url'];
-    final uri = link is String ? Uri.tryParse(link) : null;
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        uri.userInfo.isNotEmpty ||
-        uri.port != 443 ||
-        uri.hasFragment ||
-        !{'sandbox.sslcommerz.com', 'sandbox-gw.sslcommerz.com'}
-            .contains(uri.host) ||
-        !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      throw const CareException('The sandbox checkout could not be opened.');
-    }
-    return 'Return to this case after paying and refresh its status.';
+  if (!context.mounted) return false;
+  await Navigator.of(context).push<void>(MaterialPageRoute(
+    builder: (_) => SandboxCheckoutScreen(
+      receipt: receipt,
+      readReceipt: service.sandboxCheckoutStatus,
+    ),
+  ));
+  return true;
+}
+
+Future<bool> _launchHostedCheckout(Uri uri) =>
+    launchUrl(uri, mode: LaunchMode.externalApplication);
+
+class SandboxCheckoutScreen extends StatefulWidget {
+  const SandboxCheckoutScreen({
+    super.key,
+    required this.receipt,
+    required this.readReceipt,
+    this.launchCheckout = _launchHostedCheckout,
+  });
+
+  final SandboxCheckoutReceipt receipt;
+  final Future<SandboxCheckoutReceipt> Function(String) readReceipt;
+  final Future<bool> Function(Uri) launchCheckout;
+
+  @override
+  State<SandboxCheckoutScreen> createState() => _SandboxCheckoutScreenState();
+}
+
+class _SandboxCheckoutScreenState extends State<SandboxCheckoutScreen>
+    with WidgetsBindingObserver {
+  static const _pollInterval = Duration(seconds: 3);
+  static const _scheduledChecks = 5;
+
+  late SandboxCheckoutReceipt _receipt = widget.receipt;
+  Timer? _timer;
+  int _checksLeft = 0;
+  bool _foreground = true;
+  bool _checking = false;
+  bool _opening = false;
+  bool _receiptUnavailable = false;
+  String? _statusError;
+  String? _launchError;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_foreground) return;
+      if (_receipt.checkoutUri != null) {
+        unawaited(_openGateway());
+      } else {
+        _startChecks();
+      }
+    });
   }
-  return switch (checkout['state']) {
-    'paid' => 'Sandbox payment verified. Refresh this case.',
-    'review_required' =>
-      'Payment received for manual review. The request is on hold.',
-    'creating' =>
-      'Checkout is awaiting a gateway session. Refresh the case before retrying.',
-    _ => 'Sandbox checkout is unavailable.',
-  };
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) {
+      _startChecks();
+    } else {
+      _timer?.cancel();
+    }
+  }
+
+  void _startChecks() {
+    if (!_receipt.awaitingVerification || _receiptUnavailable) return;
+    _checksLeft = _scheduledChecks;
+    unawaited(_checkStatus());
+  }
+
+  Future<void> _checkStatus() async {
+    if (_checking || !_foreground || _receiptUnavailable) return;
+    _timer?.cancel();
+    setState(() {
+      _checking = true;
+      _statusError = null;
+    });
+    try {
+      final receipt = await widget.readReceipt(_receipt.id);
+      if (!mounted) return;
+      if (receipt.amountMinor != _receipt.amountMinor) {
+        throw const CareException('The sandbox checkout amount changed.');
+      }
+      setState(() {
+        _receipt = receipt;
+        if (!_receipt.awaitingVerification) _launchError = null;
+      });
+    } on CareException catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _receiptUnavailable =
+            const [401, 403, 404].contains(failure.statusCode);
+        _statusError = failure.message;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _checking = false);
+        if (_foreground &&
+            !_receiptUnavailable &&
+            _receipt.awaitingVerification &&
+            _checksLeft > 0) {
+          _checksLeft--;
+          _timer = Timer(_pollInterval, _checkStatus);
+        }
+      }
+    }
+  }
+
+  Future<void> _openGateway() async {
+    final uri = _receipt.checkoutUri;
+    if (_opening || _receiptUnavailable || uri == null) return;
+    setState(() {
+      _opening = true;
+      _launchError = null;
+    });
+    try {
+      if (!await widget.launchCheckout(uri)) {
+        throw const CareException('The sandbox checkout could not be opened.');
+      }
+    } catch (_) {
+      if (mounted && _receipt.awaitingVerification) {
+        setState(
+            () => _launchError = 'The sandbox checkout could not be opened.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _opening = false);
+        if (_foreground) _startChecks();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = switch (_receipt.state) {
+      SandboxCheckoutState.creating => 'Waiting for the sandbox checkout link.',
+      SandboxCheckoutState.open => _receipt.checkoutUri == null
+          ? 'Waiting for verification. The hosted checkout link is unavailable.'
+          : 'Waiting for sandbox payment verification.',
+      SandboxCheckoutState.paid => 'Sandbox payment verified.',
+      SandboxCheckoutState.reviewRequired =>
+        'Payment received for manual review. The request is on hold.',
+    };
+    return Scaffold(
+      appBar: AppBar(title: const Text('Sandbox payment')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          if (!_receiptUnavailable) ...[
+            Text(sandboxPrice(_receipt.amountMinor),
+                style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            Semantics(liveRegion: true, child: Text(status)),
+            if (_receipt.state == SandboxCheckoutState.open &&
+                _receipt.checkoutUri != null) ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _opening ? null : _openGateway,
+                child:
+                    Text(_opening ? 'Opening SSLCommerz…' : 'Open SSLCommerz'),
+              ),
+              const Text('Return to Oralyn to see the verified status.'),
+            ],
+            if (_receipt.awaitingVerification ||
+                _receipt.state == SandboxCheckoutState.reviewRequired)
+              OutlinedButton(
+                onPressed: _checking ? null : _checkStatus,
+                child: Text(_checking ? 'Checking…' : 'Check payment status'),
+              ),
+          ],
+          if (_statusError != null ||
+              (!_receiptUnavailable && _launchError != null))
+            Semantics(
+                liveRegion: true, child: Text(_statusError ?? _launchError!)),
+          TextButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            child: const Text('Back to case'),
+          ),
+        ],
+      ),
+    );
+  }
 }

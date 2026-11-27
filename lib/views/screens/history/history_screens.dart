@@ -277,12 +277,17 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
 
   Future<void> _openConsultationCheckout(String directoryId) async {
     try {
-      final amount = await careService.consultationQuote(widget.result.id, directoryId);
+      final amount =
+          await careService.consultationQuote(widget.result.id, directoryId);
       if (!mounted) return;
-      final message = await openSandboxCheckout(context, careService,
-          targetId: widget.result.id, doctorDirectoryId: directoryId, amountMinor: amount);
-      if (mounted && message != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      final opened = await openSandboxCheckout(
+        context, careService,
+        targetId: widget.result.id,
+        doctorDirectoryId: directoryId,
+        amountMinor: amount,
+      );
+      if (mounted && opened) {
+        setState(() => reviewError = null);
         await _loadReviewStatus();
       }
     } on CareException catch (failure) {

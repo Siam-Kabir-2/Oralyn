@@ -138,13 +138,14 @@ async def start_checkout(target: CheckoutRequest, identity: Session, payments: C
 
 
 @router.get("/checkout/{payment_id}")
-async def checkout_status(payment_id: UUID, identity: Session, payments: ConfiguredPayments):
-    record = await payments.call("sandbox_checkout_status", {
+async def checkout_status(payment_id: UUID, identity: Session, repository: PaymentRepository, request: Request):
+    record = await repository.sandbox_payment_rpc("sandbox_checkout_status", {
         "p_patient": identity.user_id, "p_intent": str(payment_id),
     })
-    if record.get("checkout_url"):
-        checkout_url(record["checkout_url"])
-    return _receipt(record)
+    receipt = _receipt(record)
+    if receipt.get("checkout_url"):
+        receipt["checkout_url"] = checkout_url(receipt["checkout_url"]) if _gateway(request).configured else None
+    return receipt
 
 
 async def _verify(payments: Payments, transaction_id: str, validation_id: str):

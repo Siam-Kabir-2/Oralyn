@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import AuthenticatedUser, authenticated_user
 from app.persistence.supabase import CareRequestError, PersistenceUnavailable, SupabaseRepository
-from app.services.care_pdf import render_care_pdf
+from app.services.care_pdf import PRESCRIPTION_PDF_VERSION, render_care_pdf
 
 
 router = APIRouter(tags=["care-documents"])
@@ -150,7 +150,8 @@ async def issue_prescription(assignment_id: UUID, prescription: Prescription, ca
 @router.get("/documents/{kind}/{document_id}/pdf")
 async def download_care_pdf(kind: DocumentKind, document_id: UUID, care: Care):
     record = await care.call("care_document_source", {"p_kind": kind, "p_id": str(document_id)})
-    object_path = f"{kind}/{document_id}.pdf"
+    cache_prefix = f"prescription/{PRESCRIPTION_PDF_VERSION}" if kind == "prescription" else kind
+    object_path = f"{cache_prefix}/{document_id}.pdf"
     try:
         contents = await care.repository.read_care_pdf(object_path)
     except PersistenceUnavailable:

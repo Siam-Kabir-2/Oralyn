@@ -396,6 +396,11 @@ class _CareFormScreenState extends State<_CareFormScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               if (widget.prescription) ...[
+                const Text(
+                  'Write the diagnosis, medication directions, care advice, '
+                  'and follow-up in English.',
+                ),
+                const SizedBox(height: 12),
                 field(diagnosis, 'Clinical diagnosis', 1000,
                     requiredField: true),
                 for (final item in medications)

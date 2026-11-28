@@ -67,17 +67,20 @@ class CareRouteTests(unittest.IsolatedAsyncioTestCase):
     async def test_pdf_access_is_rechecked_before_serving_cached_bytes(self):
         document_id = str(uuid4())
         path = f"/documents/prescription/{document_id}/pdf"
+        self.repo.objects[f"prescription/{document_id}.pdf"] = b"%PDF-previous-template"
         self.assertEqual((await self.client.get(path)).status_code, 401)
         self.assertEqual(self.repo.cache_reads, 0)
         first = await self.client.get(path, headers=self.auth)
         self.assertEqual(first.status_code, 200)
         self.assertTrue(first.content.startswith(b"%PDF"))
+        self.assertNotEqual(first.content, b"%PDF-previous-template")
         self.assertEqual(first.headers["content-type"], "application/pdf")
         self.assertEqual(first.headers["cache-control"], "private, no-store")
         self.assertTrue(first.headers["content-disposition"].startswith("attachment"))
         second = await self.client.get(path, headers=self.auth)
         self.assertEqual(second.content, first.content)
-        self.assertEqual(len(self.repo.objects), 1)
+        self.assertEqual(self.repo.objects[f"prescription/v2/{document_id}.pdf"], first.content)
+        self.assertEqual(len(self.repo.objects), 2)
         self.repo.allow_pdf = False
         self.assertEqual((await self.client.get(path, headers=self.auth)).status_code, 404)
         self.assertEqual(self.repo.cache_reads, 2)

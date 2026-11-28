@@ -173,6 +173,7 @@ function PrescriptionForm({ api, assignmentId, onSaved }) {
   return (
     <form className="stack section-divider" onSubmit={submit}>
       <h3>New prescription</h3>
+      <p className="muted">Write the diagnosis, medication directions, care advice, and follow-up in English.</p>
       <label className="review-field">Clinical diagnosis
         <textarea rows={2} value={diagnosis} maxLength={1000} required disabled={saving}
           onChange={(event) => setDiagnosis(event.target.value)} />

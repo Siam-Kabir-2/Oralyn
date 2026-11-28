@@ -340,7 +340,7 @@ class _ResultIntroduction extends StatelessWidget {
               width: 58,
               height: 74,
               decoration: BoxDecoration(
-                color: AppColors.mint,
+                color: AppColors.accentTint,
                 borderRadius: BorderRadius.circular(22),
               ),
               child: const Column(
@@ -558,7 +558,7 @@ class _NextStepItem extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: const BoxDecoration(
-              color: AppColors.mint,
+              color: AppColors.accentTint,
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: AppColors.ink, size: 21),
@@ -868,7 +868,7 @@ class _TopPredictions extends StatelessWidget {
                       value: prediction.score,
                       minHeight: 7,
                       backgroundColor: AppColors.divider,
-                      color: AppColors.teal,
+                      color: AppColors.accent,
                     ),
                   ),
                 ],
@@ -952,7 +952,8 @@ class _Recommendations extends StatelessWidget {
                             color: const Color(0xFFE7F2F0),
                             borderRadius: BorderRadius.circular(11),
                           ),
-                          child: Icon(item.$3, color: AppColors.teal, size: 20),
+                          child:
+                              Icon(item.$3, color: AppColors.accent, size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -1251,7 +1252,7 @@ class _ExplanationRow extends StatelessWidget {
                 color: const Color(0xFFE8F2F1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: AppColors.teal, size: 21),
+              child: Icon(icon, color: AppColors.accent, size: 21),
             ),
             const SizedBox(width: 13),
             Expanded(

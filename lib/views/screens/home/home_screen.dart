@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 
 import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../models/screening_result.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../../services/review_request_service.dart';
 import '../../widgets/common/app_components.dart';
-import '../../widgets/common/artwork_card.dart';
+import '../../widgets/common/illustrated_panel.dart';
 import '../../widgets/common/paper_surface.dart';
 import '../messages/case_chat_screen.dart';
 
@@ -84,8 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Navigator.pushNamed(context, AppRoutes.preparation),
                   ),
                   const SizedBox(height: 22),
-                  Text('Explore care',
-                      style: Theme.of(context).textTheme.titleLarge),
+                  const SectionHeader(title: 'Explore care'),
                   const SizedBox(height: 10),
                   const _CareShortcuts(),
                   const SizedBox(height: 22),
@@ -156,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Card(
                           child: ListTile(
                             leading: const Icon(Icons.rate_review_outlined,
-                                color: AppColors.teal),
+                                color: AppColors.accent),
                             title: const Text('Doctor reviews'),
                             subtitle:
                                 Text('$pending pending · $completed completed'),
@@ -219,56 +220,39 @@ class _HomeHeader extends StatelessWidget {
     final name = context.findAncestorWidgetOfExactType<ClerkAuth>() == null
         ? null
         : ClerkAuth.userOf(context)?.name.trim();
-    final displayName = name == null || name.isEmpty ? 'Oralyn member' : name;
-    final parts = displayName.split(RegExp(r'\s+'));
-    final initials = parts.take(2).map((part) => part[0]).join().toUpperCase();
-    return Row(
+    final greeting = name == null || name.isEmpty
+        ? 'Welcome to Oralyn'
+        : 'Welcome, ${name.split(RegExp(r'\s+')).first}';
+    final type = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: AppColors.mint,
-            border: Border.all(color: AppColors.divider),
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Text(initials,
-                style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700)),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Welcome to Oralyn',
-                style: Theme.of(context).textTheme.bodySmall,
+        Row(
+          children: [
+            const OralynLogo(size: 38),
+            const SizedBox(width: 9),
+            Expanded(child: Text('Oralyn', style: type.titleLarge)),
+            IconButton(
+              tooltip: 'Case messages',
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.surfaceMuted,
+                foregroundColor: AppColors.ink,
+                minimumSize: const Size(48, 48),
               ),
-              const SizedBox(height: 2),
-              Text(
-                displayName,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ],
-          ),
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const CaseConversationsScreen(isDoctor: false),
+              )),
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 21),
+            ),
+          ],
         ),
-        IconButton.filledTonal(
-          tooltip: 'Case messages',
-          style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.ink,
-            side: const BorderSide(color: AppColors.divider),
-          ),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const CaseConversationsScreen(isDoctor: false),
-          )),
-          icon: const Icon(Icons.chat_bubble_outline_rounded, size: 21),
+        const SizedBox(height: 19),
+        Text(greeting, style: type.bodySmall),
+        const SizedBox(height: 4),
+        Semantics(
+          header: true,
+          child: Text('How can we help today?', style: type.displaySmall),
         ),
       ],
     );
@@ -281,153 +265,142 @@ class _ScreeningHero extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
-          final fullWidth = largeText || constraints.maxWidth < 310;
-          final textTheme = Theme.of(context).textTheme;
-          return ArtworkCard(
-            asset: 'assets/images/home_screening_hero.webp',
-            imageAlignment: Alignment.centerRight,
-            minimumHeight: fullWidth ? 210 : 238,
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-            scrim: fullWidth
-                ? const LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [Color(0xBA102D26), Color(0xFF102D26)],
-                  )
-                : const LinearGradient(
-                    colors: [
-                      Color(0xFF102D26),
-                      Color(0xF0102D26),
-                      Color(0x00102D26),
-                    ],
-                    stops: [0, .46, .91],
-                  ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: fullWidth
-                    ? constraints.maxWidth
-                    : ((constraints.maxWidth - 40) * .62)
-                        .clamp(185.0, 295.0)
-                        .toDouble(),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Oral screening',
-                    style: textTheme.headlineMedium?.copyWith(
-                      color: Colors.white,
-                      fontSize: 31,
-                      letterSpacing: -.75,
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  Text(
-                    'Take a photo of the area you’re concerned about for guidance on next steps.',
-                    style: textTheme.bodyMedium
-                        ?.copyWith(color: AppColors.onArtworkMuted),
-                  ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: onTap,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.mint,
-                      foregroundColor: AppColors.ink,
-                      minimumSize: const Size(0, 49),
-                      padding: const EdgeInsets.symmetric(horizontal: 15),
-                    ),
-                    icon: const Icon(Icons.camera_alt_outlined, size: 19),
-                    label: const Text('Start screening'),
-                  ),
-                ],
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return IllustratedPanel(
+      asset: AppArtwork.screening,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Oral screening', style: type.headlineSmall),
+          const SizedBox(height: 6),
+          Text(
+            'Take a photo to get guidance on next steps.',
+            style: type.bodyMedium?.copyWith(color: AppColors.secondaryText),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onTap,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              textStyle: type.labelLarge?.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          );
-        },
-      );
+            icon: const Icon(Icons.camera_alt_outlined, size: 16),
+            label: const Text('Start screening'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _CareShortcuts extends StatelessWidget {
   const _CareShortcuts();
 
+  static const _shortcuts = [
+    ('Oral health', 'Care guides', AppArtwork.habits, AppRoutes.education),
+    ('Find care', 'Verified doctors', AppArtwork.care, AppRoutes.doctorSearch),
+  ];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final twoColumns = constraints.maxWidth >= 300 &&
+              MediaQuery.textScalerOf(context).scale(16) <= 20;
+          final tileWidth = twoColumns
+              ? (constraints.maxWidth - 12) / 2
+              : constraints.maxWidth;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final (title, caption, asset, route) in _shortcuts)
+                SizedBox(
+                  width: tileWidth,
+                  child: _CareCard(
+                    title: title,
+                    caption: caption,
+                    asset: asset,
+                    onTap: () => Navigator.pushNamed(context, route),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+}
+
+class _CareCard extends StatelessWidget {
+  const _CareCard({
+    required this.title,
+    required this.caption,
+    required this.asset,
+    required this.onTap,
+  });
+
+  final String title;
+  final String caption;
+  final String asset;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    final titleStyle =
-        Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white);
-    final captionStyle = Theme.of(context)
-        .textTheme
-        .bodySmall
-        ?.copyWith(color: AppColors.onArtworkMuted);
-    final shortcuts = [
-      (
-        'Oral health',
-        'Care guides',
-        'assets/images/oral_health_card.webp',
-        AppRoutes.education
-      ),
-      (
-        'Find care',
-        'Verified doctors',
-        'assets/images/find_care_card.webp',
-        AppRoutes.doctorSearch
-      ),
-    ];
-
-    return LayoutBuilder(builder: (context, constraints) {
-      final useColumns = constraints.maxWidth >= 300 &&
-          MediaQuery.textScalerOf(context).scale(16) <= 21;
-      final tileWidth =
-          useColumns ? (constraints.maxWidth - 12) / 2 : constraints.maxWidth;
-      return Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          for (final (title, caption, asset, route) in shortcuts)
-            SizedBox(
-              width: tileWidth,
-              child: ArtworkCard(
-                asset: asset,
-                padding: const EdgeInsets.fromLTRB(13, 16, 13, 13),
-                onTap: () => Navigator.pushNamed(context, route),
+    final type = Theme.of(context).textTheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        splashFactory:
+            AppMotion.enabledOf(context) ? null : NoSplash.splashFactory,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Ink(
+                height: 102,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceMuted,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Image.asset(asset,
+                      fit: BoxFit.contain, excludeFromSemantics: true),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 1, 4),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(title, style: titleStyle),
+                          Text(title, style: type.titleMedium),
                           const SizedBox(height: 2),
-                          Text(caption, style: captionStyle),
+                          Text(caption, style: type.bodySmall),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    ExcludeSemantics(
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: const Color(0x26FFFFFF),
-                          border: Border.all(color: const Color(0x45FFFFFF)),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.arrow_outward_rounded,
-                            color: Colors.white, size: 17),
-                      ),
+                    const ExcludeSemantics(
+                      child: Icon(Icons.arrow_forward_rounded,
+                          size: 17, color: AppColors.accent),
                     ),
                   ],
                 ),
               ),
-            ),
-        ],
-      );
-    });
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

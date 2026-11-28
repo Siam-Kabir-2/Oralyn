@@ -65,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen>
               Text(
                 AppConstants.subtitle,
                 style: TextStyle(
-                  color: Color(0xFFC7D4DF),
+                  color: AppColors.accentOnDark,
                   fontSize: 14,
                   letterSpacing: .2,
                 ),
@@ -210,7 +210,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     height: 7,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     decoration: BoxDecoration(
-                      color: page == index ? AppColors.teal : AppColors.divider,
+                      color:
+                          page == index ? AppColors.accent : AppColors.divider,
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
@@ -252,7 +253,7 @@ class _OnboardingVisual extends StatelessWidget {
             height: compact ? 160 : 196,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFE0F4EE), Color(0xFFCBE9E2)],
+                colors: [AppColors.paperTint, AppColors.accentTint],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -266,7 +267,7 @@ class _OnboardingVisual extends StatelessWidget {
               width: compact ? 45 : 58,
               height: compact ? 45 : 58,
               decoration: BoxDecoration(
-                color: const Color(0xFFFFE7D5),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(19),
               ),
             ),

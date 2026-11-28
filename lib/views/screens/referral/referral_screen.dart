@@ -61,7 +61,7 @@ class ReferralScreen extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.medical_services_outlined,
-                  color: AppColors.teal,
+                  color: AppColors.accent,
                   size: 27,
                 ),
                 const SizedBox(width: 14),

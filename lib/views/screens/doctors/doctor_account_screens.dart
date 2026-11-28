@@ -52,7 +52,7 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
               children: [
                 Text('PROFESSIONAL ONBOARDING',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.teal,
+                        color: AppColors.accent,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.5)),
                 const SizedBox(height: 8),
@@ -158,7 +158,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       radius: 26,
                       backgroundColor: AppColors.successSoft,
                       child: Icon(Icons.medical_services_outlined,
-                          color: AppColors.teal),
+                          color: AppColors.accent),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -230,7 +230,7 @@ class _DoctorNotice extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: AppColors.teal, size: 22),
+          Icon(icon, color: AppColors.accent, size: 22),
           const SizedBox(width: 12),
           Expanded(
               child: Text(text,

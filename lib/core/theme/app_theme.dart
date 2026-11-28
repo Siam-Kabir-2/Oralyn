@@ -6,15 +6,15 @@ import 'app_colors.dart';
 abstract final class AppTheme {
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.teal,
+      seedColor: AppColors.accent,
       brightness: Brightness.light,
-      primary: AppColors.ink,
+      primary: AppColors.accent,
       onPrimary: Colors.white,
-      primaryContainer: AppColors.mint,
+      primaryContainer: AppColors.accentTint,
       onPrimaryContainer: AppColors.ink,
-      secondary: AppColors.teal,
+      secondary: AppColors.inkLight,
       onSecondary: Colors.white,
-      secondaryContainer: AppColors.mint,
+      secondaryContainer: AppColors.accentTint,
       onSecondaryContainer: AppColors.ink,
       surface: AppColors.surface,
       onSurface: AppColors.text,
@@ -42,7 +42,7 @@ abstract final class AppTheme {
             icon: AppColors.ink,
             lightweightText: AppColors.secondaryText,
             error: AppColors.danger,
-            accent: AppColors.teal,
+            accent: AppColors.accent,
           ),
         ),
       ],
@@ -126,7 +126,7 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 54),
-          backgroundColor: AppColors.ink,
+          backgroundColor: AppColors.accent,
           foregroundColor: Colors.white,
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
@@ -145,11 +145,11 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.mint,
+        indicatorColor: AppColors.accentTint,
         elevation: 0,
         iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
               color: states.contains(WidgetState.selected)
-                  ? AppColors.ink
+                  ? AppColors.accent
                   : AppColors.secondaryText,
               size: 23,
             )),
@@ -158,7 +158,7 @@ abstract final class AppTheme {
           return TextStyle(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.ink : AppColors.secondaryText,
+            color: selected ? AppColors.accent : AppColors.secondaryText,
           );
         }),
       ),
@@ -180,7 +180,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.teal, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

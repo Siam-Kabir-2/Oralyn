@@ -4,13 +4,14 @@ import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../services/doctor_case_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/case_message_service.dart';
 import '../../widgets/case_documents_panel.dart';
-import '../../widgets/common/artwork_card.dart';
+import '../../widgets/common/illustrated_panel.dart';
 import '../../widgets/common/paper_surface.dart';
 import '../../widgets/common/tab_transition.dart';
 import '../home/main_shell.dart';
@@ -219,7 +220,7 @@ class _RoleConnectionScreen extends StatelessWidget {
                     preferredRole == 'doctor'
                         ? Icons.medical_services_outlined
                         : Icons.shield_outlined,
-                    color: AppColors.teal,
+                    color: AppColors.accent,
                     size: 32,
                   ),
                 ),
@@ -371,29 +372,26 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                   Text('Your workspace',
                       style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 14),
-                  ArtworkCard(
-                    asset: 'assets/images/doctor_workspace_card.webp',
-                    minimumHeight: 164,
-                    padding: const EdgeInsets.all(19),
+                  IllustratedPanel(
+                    asset: AppArtwork.workspace,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(doctor?['display_name'] as String? ?? 'Doctor',
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineSmall
-                                ?.copyWith(color: Colors.white)),
+                            style: Theme.of(context).textTheme.headlineSmall),
                         Text(
                             doctor?['specialization'] as String? ??
                                 'Care professional',
                             style: const TextStyle(
-                                color: AppColors.onArtworkMuted)),
+                                color: AppColors.secondaryText)),
                         const SizedBox(height: 8),
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: const Color(0x22FFFFFF),
-                            border: Border.all(color: const Color(0x33FFFFFF)),
+                            color: verified
+                                ? AppColors.successSoft
+                                : AppColors.warningSoft,
+                            border: Border.all(color: AppColors.divider),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Padding(
@@ -405,8 +403,8 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                                   : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
                               style: TextStyle(
                                   color: verified
-                                      ? AppColors.tealBright
-                                      : AppColors.warningSoft,
+                                      ? AppColors.success
+                                      : AppColors.warning,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700),
                             ),
@@ -421,7 +419,7 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                       child: _WorkspaceAction(
                         icon: Icons.folder_open_outlined,
                         label: 'Cases',
-                        color: AppColors.mint,
+                        color: AppColors.accentTint,
                         onTap: () => setState(() {
                           cases = service.cases();
                           tab = 1;
@@ -500,7 +498,7 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                                       leading: const CircleAvatar(
                                         backgroundColor: AppColors.successSoft,
                                         child: Icon(Icons.assignment_outlined,
-                                            color: AppColors.teal),
+                                            color: AppColors.accent),
                                       ),
                                       title: Text(
                                           'Case ${_caseCode(request['screening_id'])}',
@@ -662,7 +660,7 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
                 borderRadius: BorderRadius.circular(13),
               ),
               child: const Icon(Icons.folder_shared_outlined,
-                  color: AppColors.teal),
+                  color: AppColors.accent),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -870,7 +868,7 @@ class _WorkspaceEmpty extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
           child: Column(children: [
-            const Icon(Icons.inbox_outlined, size: 38, color: AppColors.teal),
+            const Icon(Icons.inbox_outlined, size: 38, color: AppColors.accent),
             const SizedBox(height: 12),
             Text('No assigned cases yet.',
                 style: Theme.of(context).textTheme.titleMedium),
@@ -912,7 +910,7 @@ class _DoctorStatusScreen extends StatelessWidget {
                         ? Icons.hourglass_top_rounded
                         : Icons.lock_outline,
                     size: 46,
-                    color: AppColors.teal),
+                    color: AppColors.accent),
                 const SizedBox(height: 18),
                 Text(
                     switch (state) {
@@ -1152,7 +1150,7 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
                 children: [
                   Text('ASSIGNED CASE',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.teal,
+                          color: AppColors.accent,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.4)),
                   const SizedBox(height: 5),
@@ -1172,7 +1170,7 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
                       children: [
                         Row(children: [
                           const Icon(Icons.auto_awesome_rounded,
-                              color: AppColors.teal, size: 20),
+                              color: AppColors.accent, size: 20),
                           const SizedBox(width: 9),
                           Expanded(
                               child: Text('AI screening summary',
@@ -1333,7 +1331,7 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
                       ] else
                         const Row(children: [
                           Icon(Icons.check_circle_outline,
-                              color: AppColors.teal),
+                              color: AppColors.accent),
                           SizedBox(width: 9),
                           Expanded(child: Text('Review submitted · Read only')),
                         ]),

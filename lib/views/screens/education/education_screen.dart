@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/common/app_components.dart';
-import '../../widgets/common/artwork_card.dart';
+import '../../widgets/common/illustrated_panel.dart';
 import '../../widgets/common/paper_surface.dart';
 
 class EducationScreen extends StatelessWidget {
@@ -38,28 +39,12 @@ class EducationScreen extends StatelessWidget {
           child: ListView(
         padding: const EdgeInsets.fromLTRB(22, 8, 22, 34),
         children: [
-          ArtworkCard(
-            asset: 'assets/images/oral_health_card.webp',
-            minimumHeight: 204,
-            imageAlignment: Alignment.topCenter,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Understanding oral lesions',
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'A short guide to common changes and when professional assessment matters.',
-                  style:
-                      TextStyle(color: AppColors.onArtworkMuted, height: 1.4),
-                ),
-              ],
+          const IllustratedPanel(
+            asset: AppArtwork.habits,
+            child: AppHeader(
+              title: 'Understanding oral lesions',
+              subtitle:
+                  'Common changes and when professional assessment matters.',
             ),
           ),
           const SizedBox(height: 24),
@@ -137,7 +122,7 @@ class _SelfCheckGuide extends StatelessWidget {
                     height: 28,
                     alignment: Alignment.center,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF2E6F68),
+                      color: AppColors.inkLight,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
@@ -165,7 +150,7 @@ class _SelfCheckGuide extends StatelessWidget {
                         Text(
                           step.$2,
                           style: const TextStyle(
-                            color: Color(0xFFC8D4DE),
+                            color: AppColors.accentOnDark,
                             height: 1.4,
                             fontSize: 13,
                           ),
@@ -212,7 +197,7 @@ class _PreventionChecklist extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(entry.value.$1,
-                                color: AppColors.teal, size: 21),
+                                color: AppColors.accent, size: 21),
                             const SizedBox(width: 12),
                             Expanded(child: Text(entry.value.$2)),
                             const Icon(Icons.check_circle_outline_rounded,
@@ -276,10 +261,10 @@ class _Topic extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: const Color(0xFFE7F2F0),
+                color: AppColors.surfaceMuted,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: AppColors.teal, size: 21),
+              child: Icon(icon, color: AppColors.accent, size: 21),
             ),
             const SizedBox(height: 14),
             Text(title, style: Theme.of(context).textTheme.titleLarge),

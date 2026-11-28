@@ -8,14 +8,15 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../controllers/screening_controller.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../models/screening_result.dart';
 import '../../../models/screening_session.dart';
 import '../../../services/screening_api_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../widgets/common/app_components.dart';
-import '../../widgets/common/artwork_card.dart';
 import '../../widgets/common/paper_surface.dart';
 
 class ScreeningPreparationScreen extends StatefulWidget {
@@ -55,7 +56,8 @@ class _ScreeningPreparationScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Screening preparation')),
+        appBar: AppBar(
+            centerTitle: true, title: const Text('Screening preparation')),
         body: PaperSurface(
           child: SafeArea(
             child: Column(children: [
@@ -63,47 +65,28 @@ class _ScreeningPreparationScreenState
                   child: ListView(
                 padding: const EdgeInsets.fromLTRB(22, 2, 22, 22),
                 children: [
-                  const AppHeader(
-                    title: 'Take a useful oral photo',
-                    subtitle:
-                        'Good image quality helps the screening model review visible details.',
-                  ),
-                  const SizedBox(height: 22),
-                  const ArtworkCard(
-                    asset: 'assets/images/screening_photo_card.webp',
-                    minimumHeight: 160,
-                    scrim: LinearGradient(
-                      colors: [
-                        Color(0xF009211C),
-                        Color(0x7009211C),
-                        Color(0x0009211C)
-                      ],
-                      stops: [0, .54, .88],
-                    ),
-                    child: FractionallySizedBox(
-                      widthFactor: .64,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Clear, close, well lit',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
+                  const _PreparationHero(),
+                  const SizedBox(height: 24),
                   const SectionHeader(title: 'Photo checklist'),
                   const SizedBox(height: 10),
-                  for (final (index, instruction) in _instructions.indexed)
-                    _Instruction(
-                      index: index + 1,
-                      icon: instruction.$1,
-                      title: instruction.$2,
-                      subtitle: instruction.$3,
+                  Card(
+                    child: Column(
+                      children: [
+                        for (final (index, instruction)
+                            in _instructions.indexed) ...[
+                          if (index > 0)
+                            const Divider(height: 1, indent: 14, endIndent: 14),
+                          _Instruction(
+                            index: index + 1,
+                            icon: instruction.$1,
+                            title: instruction.$2,
+                            subtitle: instruction.$3,
+                          ),
+                        ],
+                      ],
                     ),
+                  ),
+                  const SizedBox(height: 12),
                   const _PrivacyNote(),
                   const SizedBox(height: 12),
                   Card(
@@ -141,6 +124,49 @@ class _ScreeningPreparationScreenState
       );
 }
 
+class _PreparationHero extends StatelessWidget {
+  const _PreparationHero();
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: AppMotion.enabledOf(context) ? .94 : 1, end: 1),
+          duration:
+              AppMotion.durationOf(context, const Duration(milliseconds: 360)),
+          curve: AppMotion.curve,
+          builder: (_, scale, image) =>
+              Transform.scale(scale: scale, child: image),
+          child: Image.asset(
+            AppArtwork.camera,
+            width: 214,
+            height: 198,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Semantics(
+          header: true,
+          child: Text('Take a clear oral photo',
+              textAlign: TextAlign.center, style: type.headlineMedium),
+        ),
+        const SizedBox(height: 7),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 285),
+          child: Text(
+            'Good image quality helps the screening model review visible details.',
+            textAlign: TextAlign.center,
+            style: type.bodyMedium?.copyWith(color: AppColors.secondaryText),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _Instruction extends StatelessWidget {
   const _Instruction(
       {required this.index,
@@ -153,21 +179,16 @@ class _Instruction extends StatelessWidget {
   final String subtitle;
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.divider)),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
-              width: 44,
-              height: 44,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                   color: AppColors.surfaceMuted,
-                  borderRadius: BorderRadius.circular(13)),
-              child: Icon(icon, color: AppColors.teal, size: 21)),
+                  borderRadius: BorderRadius.circular(11)),
+              child: Icon(icon, color: AppColors.accent, size: 19)),
           const SizedBox(width: 13),
           Expanded(
               child: Column(
@@ -190,13 +211,13 @@ class _PrivacyNote extends StatelessWidget {
   const _PrivacyNote();
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-            color: AppColors.cyanSoft, borderRadius: BorderRadius.circular(14)),
+            color: AppColors.surfaceMuted,
+            borderRadius: BorderRadius.circular(14)),
         child:
             const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.lock_outline_rounded, color: AppColors.blue, size: 20),
+          Icon(Icons.lock_outline_rounded, color: AppColors.accent, size: 20),
           SizedBox(width: 10),
           Expanded(
               child: Text(
@@ -515,11 +536,11 @@ class ImagePreviewScreen extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 decoration: BoxDecoration(
-                    color: const Color(0xFFE7F2F0),
+                    color: AppColors.surfaceMuted,
                     borderRadius: BorderRadius.circular(13)),
                 child: const Row(children: [
                   Icon(Icons.visibility_outlined,
-                      color: AppColors.teal, size: 19),
+                      color: AppColors.accent, size: 19),
                   SizedBox(width: 9),
                   Expanded(
                       child: Text(
@@ -659,7 +680,7 @@ class _QualityCheckScreenState extends State<QualityCheckScreen> {
                     : const LinearProgressIndicator(
                         key: ValueKey('checking'),
                         minHeight: 5,
-                        color: AppColors.teal,
+                        color: AppColors.accent,
                         backgroundColor: AppColors.divider)),
           ])),
           if (ready && warning) ...[
@@ -896,7 +917,7 @@ class _AnalysisScreenState extends State<AnalysisScreen>
                             decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                    color: AppColors.teal.withValues(
+                                    color: AppColors.accent.withValues(
                                         alpha: .24 + pulse.value * .26),
                                     width: 2)),
                             child: child,
@@ -1030,17 +1051,18 @@ class _AnalysisStage extends StatelessWidget {
                   height: 22,
                   decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: state == 2 ? AppColors.teal : Colors.transparent,
+                      color: state == 2 ? AppColors.accent : Colors.transparent,
                       border: Border.all(
-                          color:
-                              state == 0 ? AppColors.divider : AppColors.teal)),
+                          color: state == 0
+                              ? AppColors.divider
+                              : AppColors.accent)),
                   child: state == 2
                       ? const Icon(Icons.check, color: Colors.white, size: 14)
                       : (state == 1
                           ? const Padding(
                               padding: EdgeInsets.all(5),
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: AppColors.teal))
+                                  strokeWidth: 2, color: AppColors.accent))
                           : null)),
               const SizedBox(width: 11),
               Text(label,

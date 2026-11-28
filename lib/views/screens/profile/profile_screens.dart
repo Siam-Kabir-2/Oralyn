@@ -271,7 +271,7 @@ class _Policy extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Icon(Icons.check_circle_outline,
-                color: AppColors.teal, size: 21),
+                color: AppColors.accent, size: 21),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

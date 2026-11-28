@@ -43,7 +43,7 @@ class OralynLogo extends StatelessWidget {
             height: size * .38,
             decoration: BoxDecoration(
               border: Border.all(
-                color: onDark ? AppColors.ink : AppColors.tealBright,
+                color: onDark ? AppColors.ink : AppColors.accentOnDark,
                 width: 2,
               ),
               borderRadius: BorderRadius.circular(size),
@@ -53,7 +53,7 @@ class OralynLogo extends StatelessWidget {
             width: size * .13,
             height: size * .13,
             decoration: BoxDecoration(
-              color: onDark ? AppColors.teal : Colors.white,
+              color: onDark ? AppColors.accent : Colors.white,
               shape: BoxShape.circle,
             ),
           ),
@@ -83,9 +83,9 @@ class PrimaryButton extends StatelessWidget {
       child: FilledButton.icon(
         onPressed: loading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.ink,
+          backgroundColor: AppColors.accent,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.ink.withValues(alpha: .55),
+          disabledBackgroundColor: AppColors.accent.withValues(alpha: .55),
           elevation: 0,
           minimumSize: const Size(0, 56),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -202,7 +202,8 @@ class SectionHeader extends StatelessWidget {
         if (action != null)
           TextButton(
             onPressed: onTap,
-            child: Text(action!, style: const TextStyle(color: AppColors.teal)),
+            child:
+                Text(action!, style: const TextStyle(color: AppColors.accent)),
           ),
       ],
     );
@@ -442,7 +443,7 @@ class ConfidenceBar extends StatelessWidget {
             builder: (_, progress, __) => LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              color: AppColors.teal,
+              color: AppColors.accent,
               backgroundColor: AppColors.divider,
             ),
           ),
@@ -500,7 +501,7 @@ class DoctorCard extends StatelessWidget {
                         if (doctor.verified)
                           const Icon(
                             Icons.verified_rounded,
-                            color: AppColors.teal,
+                            color: AppColors.accent,
                             size: 18,
                           ),
                       ],
@@ -665,10 +666,10 @@ class EmptyState extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: const BoxDecoration(
-              color: Color(0xFFEAF2F1),
+              color: AppColors.surfaceMuted,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.teal, size: 30),
+            child: Icon(icon, color: AppColors.accent, size: 30),
           ),
           const SizedBox(height: 18),
           Text(
@@ -778,7 +779,7 @@ class _HeatmapPainter extends CustomPainter {
       colors: [
         AppColors.danger.withValues(alpha: .58),
         AppColors.warning.withValues(alpha: .34),
-        AppColors.teal.withValues(alpha: 0),
+        AppColors.accent.withValues(alpha: 0),
       ],
     );
     canvas.drawCircle(

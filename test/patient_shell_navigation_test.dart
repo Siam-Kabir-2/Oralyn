@@ -44,11 +44,15 @@ void main() {
 
     expect(find.byTooltip('Case messages'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    expect(
-        find.widgetWithText(FilledButton, 'Start screening'), findsOneWidget);
-    await tester.tap(find.byTooltip('Start a screening'));
+    final featureAction = find.widgetWithText(FilledButton, 'Start screening');
+    await tester.scrollUntilVisible(featureAction, 100);
+    await Scrollable.ensureVisible(tester.element(featureAction),
+        alignment: .5);
+    await tester.pumpAndSettle();
+    await tester.tap(featureAction);
     await tester.pumpAndSettle();
     expect(find.text('Screening detail'), findsOneWidget);
+    expect(find.byTooltip('Start a screening'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

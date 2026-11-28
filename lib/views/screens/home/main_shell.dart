@@ -149,89 +149,71 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
         ]),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: SizedBox(
-            height: 68,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: AppColors.divider),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.ink.withValues(alpha: .07),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            _NavItem(
-                              icon: Icons.home_outlined,
-                              selectedIcon: Icons.home_rounded,
-                              label: 'Home',
-                              selected: index == 0,
-                              onTap: () => select(0),
-                            ),
-                            _NavItem(
-                              icon: Icons.history_outlined,
-                              selectedIcon: Icons.history_rounded,
-                              label: 'History',
-                              selected: index == 1,
-                              onTap: () => select(1),
-                            ),
-                            _NavItem(
-                              icon: Icons.medical_services_outlined,
-                              selectedIcon: Icons.medical_services_rounded,
-                              label: 'Care',
-                              selected: index == 2,
-                              onTap: () => select(2),
-                            ),
-                            _NavItem(
-                              icon: Icons.person_outline_rounded,
-                              selectedIcon: Icons.person_rounded,
-                              label: 'Profile',
-                              selected: index == 3,
-                              onTap: () => select(3),
-                            ),
-                          ],
-                        ),
+        bottomNavigationBar: Material(
+          color: AppColors.surface,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.divider)),
+            ),
+            child: SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(12, 5, 12, 8),
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 540),
+                  child: Row(
+                    children: [
+                      _NavItem(
+                        icon: Icons.home_outlined,
+                        selectedIcon: Icons.home_rounded,
+                        label: 'Home',
+                        selected: index == 0,
+                        onTap: () => select(0),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Material(
-                      color: AppColors.ink,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20)),
-                      clipBehavior: Clip.antiAlias,
-                      child: Tooltip(
-                        message: 'Start a screening',
-                        child: InkWell(
-                          splashFactory: AppMotion.enabledOf(context)
-                              ? null
-                              : NoSplash.splashFactory,
-                          onTap: () => _navigatorKeys[index]
-                              .currentState
-                              ?.pushNamed(AppRoutes.preparation),
-                          child: const SizedBox(
-                            width: 58,
-                            height: 58,
-                            child: Icon(Icons.add_a_photo_outlined,
-                                color: Colors.white, size: 25),
+                      _NavItem(
+                        icon: Icons.history_outlined,
+                        selectedIcon: Icons.history_rounded,
+                        label: 'History',
+                        selected: index == 1,
+                        onTap: () => select(1),
+                      ),
+                      if (!hasDetail)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: IconButton.filled(
+                            tooltip: 'Start a screening',
+                            style: IconButton.styleFrom(
+                              backgroundColor: index == 0
+                                  ? AppColors.accentTint
+                                  : AppColors.accent,
+                              foregroundColor:
+                                  index == 0 ? AppColors.accent : Colors.white,
+                              minimumSize: const Size(52, 52),
+                            ),
+                            onPressed: () => _navigatorKeys[index]
+                                .currentState
+                                ?.pushNamed(AppRoutes.preparation),
+                            icon:
+                                const Icon(Icons.camera_alt_outlined, size: 23),
                           ),
                         ),
+                      _NavItem(
+                        icon: Icons.medical_services_outlined,
+                        selectedIcon: Icons.medical_services_rounded,
+                        label: 'Care',
+                        selected: index == 2,
+                        onTap: () => select(2),
                       ),
-                    ),
-                  ],
+                      _NavItem(
+                        icon: Icons.person_outline_rounded,
+                        selectedIcon: Icons.person_rounded,
+                        label: 'Profile',
+                        selected: index == 3,
+                        onTap: () => select(3),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -280,25 +262,26 @@ class _NavItem extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             splashFactory:
                 AppMotion.enabledOf(context) ? null : NoSplash.splashFactory,
-            child: AnimatedContainer(
-              duration: AppMotion.durationOf(context, AppMotion.feedback),
-              curve: AppMotion.curve,
+            child: SizedBox(
               height: 54,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.mint : Colors.transparent,
-                borderRadius: BorderRadius.circular(18),
-              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  AnimatedSlide(
-                    offset: selected ? const Offset(0, -.07) : Offset.zero,
+                  AnimatedContainer(
                     duration: AppMotion.durationOf(context, AppMotion.feedback),
                     curve: AppMotion.curve,
+                    width: 40,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color:
+                          selected ? AppColors.accentTint : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     child: Icon(selected ? selectedIcon : icon,
-                        size: 21,
-                        color:
-                            selected ? AppColors.ink : AppColors.secondaryText),
+                        size: 20,
+                        color: selected
+                            ? AppColors.accent
+                            : AppColors.secondaryText),
                   ),
                   const SizedBox(height: 3),
                   Flexible(
@@ -312,7 +295,7 @@ class _NavItem extends StatelessWidget {
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,
                           color: selected
-                              ? AppColors.ink
+                              ? AppColors.accent
                               : AppColors.secondaryText,
                         ),
                       ),

@@ -47,7 +47,7 @@ class LoginScreen extends StatelessWidget {
                     role == 'doctor'
                         ? 'New Doctor? Apply for verification'
                         : 'New to Oralyn? Create account',
-                    style: const TextStyle(color: AppColors.teal)),
+                    style: const TextStyle(color: AppColors.accent)),
               ),
       );
 }
@@ -71,7 +71,7 @@ class RegisterScreen extends StatelessWidget {
           onPressed: () => Navigator.pushReplacementNamed(context,
               role == 'doctor' ? AppRoutes.doctorLogin : AppRoutes.login),
           child: const Text('Already have an account? Sign in',
-              style: TextStyle(color: AppColors.teal)),
+              style: TextStyle(color: AppColors.accent)),
         ),
       );
 }
@@ -101,7 +101,7 @@ class AuthChoiceScreen extends StatelessWidget {
               const SizedBox(height: 30),
               Text('CHOOSE YOUR SPACE',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.teal,
+                      color: AppColors.accent,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.5)),
               const SizedBox(height: 12),
@@ -178,7 +178,7 @@ class _RoleEntry extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: AppColors.successSoft,
                     borderRadius: BorderRadius.circular(15)),
-                child: Icon(icon, color: AppColors.teal, size: 26),
+                child: Icon(icon, color: AppColors.accent, size: 26),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -215,7 +215,7 @@ class ForgotPasswordScreen extends StatelessWidget {
           onPressed: () =>
               Navigator.pushReplacementNamed(context, AppRoutes.login),
           child: const Text('Back to sign in',
-              style: TextStyle(color: AppColors.teal)),
+              style: TextStyle(color: AppColors.accent)),
         ),
       );
 }
@@ -285,7 +285,7 @@ class _AuthScaffold extends StatelessWidget {
                               .textTheme
                               .labelSmall
                               ?.copyWith(
-                                  color: AppColors.teal,
+                                  color: AppColors.accent,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 1.5)),
                       const SizedBox(height: 8),

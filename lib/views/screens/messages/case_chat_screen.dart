@@ -14,7 +14,7 @@ void _showConversationInfo(BuildContext context, {String? caseCode}) {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
-            const Icon(Icons.lock_outline_rounded, color: AppColors.teal),
+            const Icon(Icons.lock_outline_rounded, color: AppColors.accent),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -30,14 +30,15 @@ void _showConversationInfo(BuildContext context, {String? caseCode}) {
           const SizedBox(height: 12),
           const ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.verified_user_outlined, color: AppColors.teal),
+            leading:
+                Icon(Icons.verified_user_outlined, color: AppColors.accent),
             title: Text('Assigned case only'),
             subtitle: Text(
                 'Only the Patient and assigned verified Doctor can read these messages.'),
           ),
           const ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.schedule_outlined, color: AppColors.teal),
+            leading: Icon(Icons.schedule_outlined, color: AppColors.accent),
             title: Text('Not continuously monitored'),
             subtitle: Text('For urgent symptoms, seek in-person care.'),
           ),
@@ -91,7 +92,7 @@ class _CaseConversationsScreenState extends State<CaseConversationsScreen> {
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         const Icon(Icons.wifi_off_rounded,
-                            color: AppColors.teal, size: 38),
+                            color: AppColors.accent, size: 38),
                         const SizedBox(height: 14),
                         const Text('Conversations are unavailable.'),
                         const SizedBox(height: 10),
@@ -139,7 +140,7 @@ class _CaseConversationsScreenState extends State<CaseConversationsScreen> {
                       padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
                       child: Column(children: [
                         const Icon(Icons.forum_outlined,
-                            color: AppColors.teal, size: 40),
+                            color: AppColors.accent, size: 40),
                         const SizedBox(height: 14),
                         Text('No conversations yet',
                             style: Theme.of(context).textTheme.titleLarge),
@@ -227,7 +228,7 @@ class _ConversationCard extends StatelessWidget {
                   isDoctor
                       ? Icons.folder_shared_outlined
                       : Icons.medical_services_outlined,
-                  color: AppColors.teal),
+                  color: AppColors.accent),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -249,7 +250,7 @@ class _ConversationCard extends StatelessWidget {
                   Text(conversation.isActive ? 'Active' : 'Closed',
                       style: TextStyle(
                           color: conversation.isActive
-                              ? AppColors.teal
+                              ? AppColors.accent
                               : AppColors.secondaryText,
                           fontWeight: FontWeight.w700,
                           fontSize: 12)),
@@ -437,7 +438,7 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
           child: Row(children: [
             const CircleAvatar(
               backgroundColor: AppColors.successSoft,
-              child: Icon(Icons.shield_outlined, color: AppColors.teal),
+              child: Icon(Icons.shield_outlined, color: AppColors.accent),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -489,7 +490,7 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 60),
                           child: Column(children: [
                             const Icon(Icons.mark_chat_unread_outlined,
-                                size: 38, color: AppColors.teal),
+                                size: 38, color: AppColors.accent),
                             const SizedBox(height: 14),
                             Text('Start the conversation',
                                 style: Theme.of(context).textTheme.titleLarge),

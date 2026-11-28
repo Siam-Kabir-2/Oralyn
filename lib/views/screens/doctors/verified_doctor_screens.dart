@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/doctor_case_service.dart';
-import '../../widgets/common/artwork_card.dart';
+import '../../widgets/common/app_components.dart';
+import '../../widgets/common/illustrated_panel.dart';
 import '../../widgets/common/paper_surface.dart';
 
 /// Public professional details come from verified Doctor records only.
@@ -46,26 +48,12 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
             const Text(
                 'Choose a verified Doctor to receive this case after you confirm sharing.'),
           ] else
-            ArtworkCard(
-              asset: 'assets/images/find_care_card.webp',
-              minimumHeight: 190,
-              imageAlignment: Alignment.topCenter,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Find Care',
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineSmall
-                          ?.copyWith(color: Colors.white)),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Browse verified doctors. To share a case, open a screening result or History.',
-                    style:
-                        TextStyle(color: AppColors.onArtworkMuted, height: 1.4),
-                  ),
-                ],
+            const IllustratedPanel(
+              asset: AppArtwork.care,
+              child: AppHeader(
+                title: 'Find Care',
+                subtitle:
+                    'Browse verified doctors. Share a case from your screening result or History.',
               ),
             ),
           const SizedBox(height: 18),
@@ -121,8 +109,8 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         leading: const CircleAvatar(
-                          backgroundColor: AppColors.mint,
-                          foregroundColor: AppColors.teal,
+                          backgroundColor: AppColors.accentTint,
+                          foregroundColor: AppColors.accent,
                           child: Icon(Icons.verified_rounded),
                         ),
                         title:
@@ -169,7 +157,7 @@ class VerifiedDoctorDetail extends StatelessWidget {
         body: ListView(padding: const EdgeInsets.all(22), children: [
           const Center(
               child: Icon(Icons.verified_rounded,
-                  size: 52, color: AppColors.teal)),
+                  size: 52, color: AppColors.accent)),
           const SizedBox(height: 14),
           Text(doctor['display_name'] as String? ?? 'Doctor',
               textAlign: TextAlign.center,

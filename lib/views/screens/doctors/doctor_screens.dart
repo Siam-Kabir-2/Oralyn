@@ -76,7 +76,7 @@ class DoctorDetailScreen extends StatelessWidget {
                   padding: EdgeInsets.only(left: 7),
                   child: Icon(
                     Icons.verified_rounded,
-                    color: AppColors.teal,
+                    color: AppColors.accent,
                     size: 21,
                   ),
                 ),
@@ -191,10 +191,10 @@ class _DetailLine extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFE8F2F1),
+                color: AppColors.surfaceMuted,
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(icon, color: AppColors.teal, size: 20),
+              child: Icon(icon, color: AppColors.accent, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -310,12 +310,12 @@ class MapScreen extends StatelessWidget {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE7F2F0),
+                              color: AppColors.surfaceMuted,
                               borderRadius: BorderRadius.circular(11),
                             ),
                             child: const Icon(
                               Icons.location_on_outlined,
-                              color: AppColors.teal,
+                              color: AppColors.accent,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -348,7 +348,7 @@ class MapScreen extends StatelessWidget {
                             ),
                             child: const Text(
                               'Directions',
-                              style: TextStyle(color: AppColors.teal),
+                              style: TextStyle(color: AppColors.accent),
                             ),
                           ),
                         ],

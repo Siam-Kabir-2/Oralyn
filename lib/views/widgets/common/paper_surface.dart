@@ -39,7 +39,7 @@ class _PaperGrain extends CustomPainter {
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [AppColors.paperTint, AppColors.background],
-          stops: [0, .7],
+          stops: [0, .42],
         ).createShader(bounds),
     );
 
@@ -55,20 +55,11 @@ class _PaperGrain extends CustomPainter {
       PointMode.points,
       grain,
       Paint()
-        ..color = const Color(0x15315042)
+        ..color = const Color(0x0B624238)
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 1,
     );
 
-    final line = Paint()
-      ..color = const Color(0x12315042)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final center = Offset(size.width * .86, -28);
-    for (final radius in [84.0, 100.0, 116.0, 132.0]) {
-      canvas.drawArc(Rect.fromCircle(center: center, radius: radius), .17, 2.6,
-          false, line);
-    }
     canvas.restore();
   }
 

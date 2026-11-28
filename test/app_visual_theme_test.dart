@@ -14,9 +14,11 @@ void main() {
     const textPairs = [
       (AppColors.text, AppColors.background),
       (AppColors.secondaryText, AppColors.paperTint),
-      (AppColors.teal, AppColors.background),
+      (AppColors.accent, AppColors.background),
+      (Colors.white, AppColors.accent),
+      (AppColors.accent, AppColors.accentTint),
       (Colors.white, AppColors.ink),
-      (AppColors.ink, AppColors.mint),
+      (AppColors.ink, AppColors.accentTint),
       (AppColors.warning, AppColors.warningSoft),
       (AppColors.danger, AppColors.dangerSoft),
       (AppColors.success, AppColors.successSoft),

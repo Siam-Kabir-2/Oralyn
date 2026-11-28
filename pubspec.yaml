@@ -1,7 +1,7 @@
 name: oralyn
 description: AI-assisted oral screening UI prototype.
 publish_to: "none"
-version: 1.6.7+16
+version: 1.6.8+17
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -25,13 +25,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    - family: Fraunces
+    - family: Manrope
       fonts:
-        - asset: assets/fonts/Fraunces-Variable.ttf
+        - asset: assets/fonts/Manrope-Variable.ttf
   assets:
-    - assets/fonts/Fraunces-OFL.txt
-    - assets/images/editorial_screening.webp
-    - assets/images/illustrated_oral_health.webp
-    - assets/images/illustrated_find_care.webp
-    - assets/images/editorial_lens.webp
-    - assets/images/illustrated_workspace.webp
+    - assets/fonts/Manrope-OFL.txt
+    - assets/images/intraoral_overview.webp
+    - assets/images/intraoral_camera.webp
+    - assets/images/intraoral_guide.webp
+    - assets/images/intraoral_review.webp

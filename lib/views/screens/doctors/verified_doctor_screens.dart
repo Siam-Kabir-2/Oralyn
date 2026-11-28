@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/doctor_case_service.dart';
+import '../../widgets/common/app_components.dart';
 import '../../widgets/common/illustrated_intro.dart';
 import '../../widgets/common/paper_surface.dart';
 
@@ -51,7 +52,7 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
               asset: AppArtwork.care,
               title: 'Find a verified doctor',
               description:
-                  'Browse profiles, then share a case from your screening result or History.',
+                  'Find a professional to review changes inside your mouth. Share your screening when you’re ready.',
             ),
           const SizedBox(height: 18),
           TextField(
@@ -86,7 +87,7 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
                 ]);
               }
               if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
+                return const ListSkeleton(label: 'Loading doctor profiles');
               }
               final query = search.text.trim().toLowerCase();
               final visible = snapshot.data!

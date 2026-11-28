@@ -30,7 +30,7 @@ class ArtworkStage extends StatelessWidget {
           if (reveal && AppMotion.enabledOf(context))
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 540),
+              duration: const Duration(milliseconds: 250),
               curve: AppMotion.curve,
               builder: (_, progress, child) => Transform.translate(
                 offset: Offset(0, 8 * (1 - progress)),
@@ -59,14 +59,14 @@ class _ArtworkBackdrop extends CustomPainter {
         halo,
         Paint()
           ..shader = const RadialGradient(
-            colors: [AppColors.illustrationHalo, Color(0x00ECD5DB)],
-            stops: [.29, 1],
+            colors: [AppColors.illustrationHalo, Color(0x00ADE8F4)],
+            stops: [0, 1],
           ).createShader(halo));
 
     final trace = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = AppColors.illustrationLine;
+      ..color = AppColors.illustrationLine.withValues(alpha: .55);
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(-math.pi / 6);
@@ -77,10 +77,6 @@ class _ArtworkBackdrop extends CustomPainter {
     canvas.drawArc(orbit, .12, 1.45, false, trace);
     canvas.drawArc(orbit, math.pi + .25, 1.23, false, trace);
     canvas.restore();
-
-    final point = Paint()..color = AppColors.accent.withValues(alpha: .62);
-    canvas.drawCircle(Offset(size.width * .82, size.height * .21), 2.5, point);
-    canvas.drawCircle(Offset(size.width * .16, size.height * .75), 1.7, point);
   }
 
   @override

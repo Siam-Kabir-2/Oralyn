@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 
 import 'app_colors.dart';
+import 'app_tokens.dart';
 
 abstract final class AppTheme {
   static ThemeData get light {
@@ -11,11 +12,11 @@ abstract final class AppTheme {
       primary: AppColors.accent,
       onPrimary: Colors.white,
       primaryContainer: AppColors.accentTint,
-      onPrimaryContainer: AppColors.ink,
-      secondary: AppColors.inkLight,
+      onPrimaryContainer: AppColors.primaryDark,
+      secondary: AppColors.primaryDark,
       onSecondary: Colors.white,
       secondaryContainer: AppColors.accentTint,
-      onSecondaryContainer: AppColors.ink,
+      onSecondaryContainer: AppColors.primaryDark,
       surface: AppColors.surface,
       onSurface: AppColors.text,
       onSurfaceVariant: AppColors.secondaryText,
@@ -30,6 +31,9 @@ abstract final class AppTheme {
     );
     return ThemeData(
       useMaterial3: true,
+      fontFamily: AppTypography.family,
+      fontFamilyFallback: const ['Inter', 'Roboto'],
+      visualDensity: VisualDensity.standard,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       extensions: [
@@ -46,72 +50,14 @@ abstract final class AppTheme {
           ),
         ),
       ],
-      textTheme: const TextTheme(
-        displaySmall: TextStyle(
-          fontFamily: 'Fraunces',
-          fontVariations: [
-            FontVariation('opsz', 40),
-            FontVariation('wght', 580)
-          ],
-          fontSize: 37,
-          height: 1.05,
-          letterSpacing: -.65,
-          color: AppColors.text,
-        ),
-        headlineMedium: TextStyle(
-          fontSize: 25,
-          height: 1.2,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -.45,
-          color: AppColors.text,
-        ),
-        headlineSmall: TextStyle(
-          fontSize: 23,
-          height: 1.18,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -.35,
-          color: AppColors.text,
-        ),
-        titleLarge: TextStyle(
-          fontSize: 19,
-          height: 1.3,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -.2,
-          color: AppColors.text,
-        ),
-        titleMedium: TextStyle(
-          fontSize: 16,
-          height: 1.35,
-          fontWeight: FontWeight.w600,
-          color: AppColors.text,
-        ),
-        bodyLarge: TextStyle(
-          fontSize: 16,
-          height: 1.5,
-          fontWeight: FontWeight.w400,
-          color: AppColors.text,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: 14,
-          height: 1.45,
-          fontWeight: FontWeight.w400,
-          color: AppColors.text,
-        ),
-        bodySmall: TextStyle(
-          fontSize: 12.5,
-          height: 1.4,
-          fontWeight: FontWeight.w400,
-          color: AppColors.secondaryText,
-        ),
-        labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      ),
+      textTheme: AppTypography.text,
       dividerColor: AppColors.divider,
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           side: const BorderSide(color: AppColors.divider),
         ),
       ),
@@ -122,7 +68,8 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          fontSize: 20,
+          fontFamily: AppTypography.family,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
           color: AppColors.text,
         ),
@@ -132,19 +79,23 @@ abstract final class AppTheme {
           minimumSize: const Size(0, 54),
           backgroundColor: AppColors.accent,
           foregroundColor: Colors.white,
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: AppTypography.family,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(17),
+            borderRadius: BorderRadius.circular(AppRadius.control),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: AppColors.ink,
+          foregroundColor: AppColors.accent,
           side: const BorderSide(color: AppColors.controlOutline),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.control)),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -175,21 +126,31 @@ abstract final class AppTheme {
           vertical: 15,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           borderSide: const BorderSide(color: AppColors.controlOutline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           borderSide: const BorderSide(color: AppColors.controlOutline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.danger),
         ),
+      ),
+      dividerTheme: const DividerThemeData(color: AppColors.divider),
+      chipTheme: const ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.illustrationWash,
+        side: BorderSide(color: AppColors.divider),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.accent,
+        linearTrackColor: AppColors.surfaceMuted,
       ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

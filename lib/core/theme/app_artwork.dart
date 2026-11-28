@@ -1,7 +1,7 @@
 abstract final class AppArtwork {
-  static const screening = 'assets/images/editorial_screening.webp';
-  static const habits = 'assets/images/illustrated_oral_health.webp';
-  static const care = 'assets/images/illustrated_find_care.webp';
-  static const camera = 'assets/images/editorial_lens.webp';
-  static const workspace = 'assets/images/illustrated_workspace.webp';
+  static const screening = 'assets/images/intraoral_overview.webp';
+  static const habits = 'assets/images/intraoral_guide.webp';
+  static const care = 'assets/images/intraoral_review.webp';
+  static const camera = 'assets/images/intraoral_camera.webp';
+  static const workspace = care;
 }

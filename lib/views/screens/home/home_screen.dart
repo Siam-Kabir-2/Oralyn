@@ -5,6 +5,7 @@ import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../models/screening_result.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
@@ -15,8 +16,9 @@ import '../../widgets/common/paper_surface.dart';
 import '../messages/case_chat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.historyRepository});
+  const HomeScreen({super.key, this.historyRepository, this.onProfileTap});
   final ScreeningHistoryRepository? historyRepository;
+  final VoidCallback? onProfileTap;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -77,9 +79,10 @@ class _HomeScreenState extends State<HomeScreen> {
               onRefresh: _refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpace.page, AppSpace.gap, AppSpace.page, AppSpace.large),
                 children: [
-                  const _HomeHeader(),
+                  _HomeHeader(onProfileTap: widget.onProfileTap),
                   const SizedBox(height: 23),
                   _ScreeningHero(
                     onTap: () =>
@@ -229,7 +232,8 @@ class _ActivityMessage extends StatelessWidget {
 }
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader();
+  const _HomeHeader({this.onProfileTap});
+  final VoidCallback? onProfileTap;
 
   @override
   Widget build(BuildContext context) {
@@ -261,6 +265,12 @@ class _HomeHeader extends StatelessWidget {
               )),
               icon: const Icon(Icons.chat_bubble_outline_rounded, size: 21),
             ),
+            if (onProfileTap != null)
+              IconButton(
+                  tooltip: 'Open profile',
+                  onPressed: onProfileTap,
+                  icon: const Icon(Icons.account_circle_outlined),
+                  color: AppColors.primaryDark),
           ],
         ),
         const SizedBox(height: 16),
@@ -268,7 +278,8 @@ class _HomeHeader extends StatelessWidget {
         const SizedBox(height: 6),
         Semantics(
           header: true,
-          child: Text('Your oral health', style: type.displaySmall),
+          child: Text('Better oral health\nstarts here.',
+              style: type.displaySmall),
         ),
       ],
     );
@@ -277,79 +288,72 @@ class _HomeHeader extends StatelessWidget {
 
 class _ScreeningHero extends StatelessWidget {
   const _ScreeningHero({required this.onTap});
-
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
+    final art = const ArtworkStage(
+        asset: AppArtwork.screening, size: 144, reveal: true);
     final copy = Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Oral screening',
-            style: type.labelLarge
-                ?.copyWith(color: AppColors.accent, fontSize: 12)),
-        const SizedBox(height: 8),
-        Text('Check a change in your mouth',
-            style: type.displaySmall?.copyWith(fontSize: 24, height: 1.12)),
-        const SizedBox(height: 7),
-        Text(
-          'Take a photo for guidance on next steps.',
-          style: type.bodyMedium?.copyWith(color: AppColors.secondaryText),
-        ),
-        const SizedBox(height: 13),
-        FilledButton.icon(
-          onPressed: onTap,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            textStyle: type.labelLarge?.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          icon: const Icon(Icons.camera_alt_outlined, size: 16),
-          label: const Text('Start screening'),
-        ),
+        Text('AI-assisted screening',
+            style: type.bodySmall
+                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+        const SizedBox(height: AppSpace.small),
+        Text('Look inside\nyour mouth',
+            style: type.headlineMedium
+                ?.copyWith(color: Colors.white, fontSize: 25, height: 1.13)),
+        const SizedBox(height: AppSpace.small),
+        Text('Take a photo of a change you’ve noticed.',
+            style: type.bodyMedium?.copyWith(color: Colors.white)),
       ],
     );
+
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.illustrationWash, AppColors.accentTint]),
-        border: Border.all(color: AppColors.divider),
-        borderRadius: BorderRadius.circular(26),
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: [AppColors.primaryDark, AppColors.accent],
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.feature),
+        boxShadow: AppShadows.card,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpace.page),
         child: LayoutBuilder(builder: (context, constraints) {
-          final stacked = constraints.maxWidth < 274 ||
-              MediaQuery.textScalerOf(context).scale(16) > 20;
-          if (stacked) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                copy,
-                const Align(
-                    alignment: Alignment.centerRight,
-                    child: ArtworkStage(asset: AppArtwork.screening, size: 128))
-              ],
-            );
-          }
-          return Row(
+          final sideBySide = constraints.maxWidth >= 276 &&
+              MediaQuery.textScalerOf(context).scale(16) <= 21;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 10, child: copy),
-              Expanded(
-                  flex: 9,
-                  child: ArtworkStage(
-                      asset: AppArtwork.screening,
-                      size: (constraints.maxWidth * .46)
-                          .clamp(130.0, 214.0)
-                          .toDouble(),
-                      reveal: true)),
+              if (sideBySide)
+                Row(children: [
+                  Expanded(flex: 6, child: copy),
+                  Expanded(flex: 5, child: art)
+                ])
+              else ...[
+                Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: SizedBox.square(dimension: 94, child: art)),
+                copy,
+              ],
+              const SizedBox(height: AppSpace.medium),
+              FilledButton.icon(
+                onPressed: onTap,
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppColors.primaryDark,
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.medium, vertical: AppSpace.small),
+                ),
+                icon: const Icon(Icons.center_focus_strong_rounded, size: 19),
+                label: const Text('Start screening'),
+              ),
             ],
           );
         }),
@@ -410,40 +414,34 @@ class _CareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    return Material(
-      type: MaterialType.transparency,
+    return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(19),
         onTap: onTap,
         splashFactory:
             AppMotion.enabledOf(context) ? null : NoSplash.splashFactory,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(5, 2, 5, 9),
+          padding: const EdgeInsets.all(AppSpace.gap),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(child: ArtworkStage(asset: asset, size: 110)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(3, 4, 3, 2),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title, style: type.titleMedium),
-                          const SizedBox(height: 2),
-                          Text(caption, style: type.bodySmall),
-                        ],
-                      ),
-                    ),
-                    const ExcludeSemantics(
-                      child: Icon(Icons.arrow_forward_rounded,
-                          size: 17, color: AppColors.accent),
-                    ),
-                  ],
-                ),
+              Row(
+                children: [
+                  const Spacer(),
+                  Image.asset(asset,
+                      width: 60,
+                      height: 60,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true),
+                  const Spacer(),
+                  const Icon(Icons.arrow_outward_rounded,
+                      size: 17, color: AppColors.accent),
+                ],
               ),
+              const SizedBox(height: AppSpace.small),
+              Text(title, style: type.titleMedium),
+              const SizedBox(height: AppSpace.micro),
+              Text(caption, style: type.bodySmall),
             ],
           ),
         ),
@@ -460,7 +458,7 @@ class _HealthNote extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: AppColors.warningSoft,
-          border: Border.all(color: const Color(0xFFE5D6C2)),
+          border: Border.all(color: AppColors.divider),
           borderRadius: BorderRadius.circular(19),
         ),
         child: Row(

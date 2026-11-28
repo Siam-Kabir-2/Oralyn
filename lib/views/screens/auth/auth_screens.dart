@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/paper_surface.dart';
 
@@ -279,16 +280,21 @@ class _AuthScaffold extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const OralynLogo(size: 48),
-                      const SizedBox(height: 28),
+                      Row(children: [
+                        const OralynLogo(size: 40),
+                        const SizedBox(width: AppSpace.gap),
+                        Text('Oralyn',
+                            style: Theme.of(context).textTheme.titleLarge),
+                      ]),
+                      const SizedBox(height: AppSpace.section),
                       Text(eyebrow,
                           style: Theme.of(context)
                               .textTheme
                               .labelSmall
                               ?.copyWith(
                                   color: AppColors.accent,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.5)),
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: .6)),
                       const SizedBox(height: 8),
                       Text(title,
                           style: Theme.of(context).textTheme.displaySmall),
@@ -301,10 +307,10 @@ class _AuthScaffold extends StatelessWidget {
                       const SizedBox(height: 26),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+                        padding: const EdgeInsets.all(AppSpace.medium),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(AppRadius.card),
                           border: Border.all(color: AppColors.divider),
                         ),
                         child: child,

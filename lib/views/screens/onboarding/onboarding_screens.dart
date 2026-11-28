@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,69 +16,25 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 700),
-  )..forward();
-
+class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(milliseconds: 1500), () {
-      if (mounted)
-        Navigator.pushReplacementNamed(
-          context,
-          ClerkAuth.of(context, listen: false).isSignedIn
-              ? AppRoutes.home
-              : AppRoutes.onboarding,
-        );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(
+        context,
+        ClerkAuth.of(context, listen: false).isSignedIn
+            ? AppRoutes.home
+            : AppRoutes.onboarding,
+      );
     });
   }
 
   @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.ink,
-      body: Center(
-        child: FadeTransition(
-          opacity: CurvedAnimation(parent: controller, curve: Curves.easeOut),
-          child: const Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              OralynLogo(size: 70, onDark: true),
-              SizedBox(height: 22),
-              Text(
-                AppConstants.appName,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 31,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -.5,
-                ),
-              ),
-              SizedBox(height: 7),
-              Text(
-                AppConstants.subtitle,
-                style: TextStyle(
-                  color: AppColors.accentOnDark,
-                  fontSize: 14,
-                  letterSpacing: .2,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const Scaffold(
+        body: BrandLaunch(),
+      );
 }
 
 class OnboardingScreen extends StatefulWidget {
@@ -102,7 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     (
       title: 'AI-assisted visual screening',
       body:
-          'Oralyn reviews visible image patterns and explains what influenced the screening.',
+          'Oralyn reviews visible patterns and provides preliminary guidance. It does not diagnose conditions.',
       asset: AppArtwork.camera,
     ),
     (

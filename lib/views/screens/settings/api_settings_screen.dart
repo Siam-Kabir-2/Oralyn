@@ -114,7 +114,7 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEAF2F6),
+                          color: AppColors.illustrationWash,
                           borderRadius: BorderRadius.circular(13),
                         ),
                         child: const Row(

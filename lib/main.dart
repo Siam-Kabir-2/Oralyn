@@ -6,6 +6,7 @@ import 'core/routes/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'services/clerk_secure_persistor.dart';
 import 'services/clerk_session_provider.dart';
+import 'views/widgets/common/app_components.dart';
 
 void main() {
   runApp(const OralynApp());
@@ -50,6 +51,7 @@ class _OralynAppState extends State<OralynApp> {
           return ClerkAuth(authState: snapshot.data!, child: _materialApp());
         }
         return MaterialApp(
+          debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
           home: Scaffold(
             body: Center(
@@ -66,7 +68,7 @@ class _OralynAppState extends State<OralynApp> {
                         ),
                       ],
                     )
-                  : const CircularProgressIndicator(),
+                  : const BrandLaunch(loading: true),
             ),
           ),
         );

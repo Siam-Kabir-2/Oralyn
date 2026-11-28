@@ -16,7 +16,7 @@ void main() {
       (AppColors.secondaryText, AppColors.paperTint),
       (AppColors.accent, AppColors.background),
       (Colors.white, AppColors.accent),
-      (AppColors.accent, AppColors.accentTint),
+      (AppColors.primaryDark, AppColors.accentTint),
       (Colors.white, AppColors.ink),
       (AppColors.ink, AppColors.accentTint),
       (AppColors.warning, AppColors.warningSoft),

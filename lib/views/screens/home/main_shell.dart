@@ -39,11 +39,11 @@ class _MainShellState extends State<MainShell> {
               if (mounted) setState(() {});
             });
           }));
-  static const pages = [
-    HomeScreen(),
-    HistoryScreen(),
-    DoctorsScreen(),
-    ProfileScreen(),
+  late final pages = [
+    HomeScreen(onProfileTap: () => select(3)),
+    const HistoryScreen(),
+    const DoctorsScreen(),
+    const ProfileScreen(),
   ];
 
   @override
@@ -263,7 +263,7 @@ class _NavItem extends StatelessWidget {
             splashFactory:
                 AppMotion.enabledOf(context) ? null : NoSplash.splashFactory,
             child: SizedBox(
-              height: 54,
+              height: 56,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

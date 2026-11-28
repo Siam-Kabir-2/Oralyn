@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../../../controllers/screening_controller.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../models/screening_result.dart';
 import '../../../models/screening_session.dart';
 import '../../../services/screening_api_service.dart';
@@ -272,13 +274,17 @@ class _CaptureScreenState extends State<CaptureScreen> {
         return;
       }
       await _handleFile(file, fromCamera: source == ImageSource.camera);
+    } on PredictionException catch (error) {
+      if (mounted) setState(() => _message = error.userMessage);
     } on PlatformException catch (error) {
       if (!mounted) return;
       final code = error.code.toLowerCase();
       final denied = code.contains('denied') || code.contains('access');
+      final sourceName =
+          source == ImageSource.camera ? 'camera' : 'photo library';
       setState(() => _message = denied
-          ? 'Camera access is unavailable. Allow camera access in your phone settings, or choose a photo.'
-          : 'The camera could not open. Please try again or choose a photo.');
+          ? 'Allow access to your $sourceName in your phone settings, or use the other photo option.'
+          : 'The $sourceName could not open. Try again or use the other photo option.');
     } catch (_) {
       if (mounted)
         setState(() => _message =
@@ -311,184 +317,121 @@ class _CaptureScreenState extends State<CaptureScreen> {
       qualityWarning: bytes.lengthInBytes < 45000,
       saveToHistory: widget.saveToHistory,
     );
+    ScreeningApiService.checkUploadFormat(photo);
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 48);
+    try {
+      final preview = await codec.getNextFrame();
+      preview.image.dispose();
+    } finally {
+      codec.dispose();
+    }
+    if (!mounted) return;
     await Navigator.pushNamed(context, AppRoutes.preview, arguments: photo);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF0D1C29),
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          foregroundColor: Colors.white,
-          title: const Text('Add an oral photo',
-              style: TextStyle(color: Colors.white)),
-        ),
-        body: SafeArea(
-            child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(children: [
-            Expanded(
-                child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                      colors: [Color(0xFF183B4B), Color(0xFF102A43)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white12)),
-              child: Stack(children: [
-                const Center(
-                    child: SizedBox(
-                        width: 260,
-                        height: 170,
-                        child: CustomPaint(painter: _CameraGuidePainter()))),
-                Center(
-                    child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  child: _opening
-                      ? const Column(
-                          key: ValueKey('opening'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                              CircularProgressIndicator(
-                                  color: Color(0xFF71D6C5), strokeWidth: 2.5),
-                              SizedBox(height: 18),
-                              Text('Opening camera…',
-                                  style: TextStyle(color: Colors.white)),
-                            ])
-                      : const Column(
-                          key: ValueKey('ready'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                              Icon(Icons.camera_alt_outlined,
-                                  color: Colors.white, size: 38),
-                              SizedBox(height: 14),
-                              Text('Your phone camera opens securely',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600)),
-                              SizedBox(height: 6),
-                              Text('Use the rear camera for a sharper photo',
-                                  style: TextStyle(
-                                      color: Color(0xFFB9C8D4), fontSize: 13)),
-                            ]),
-                )),
-                const Positioned(
-                    left: 14,
-                    right: 14,
-                    bottom: 14,
-                    child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          _GuideChip(
-                              icon: Icons.wb_sunny_outlined, text: 'Bright'),
-                          _GuideChip(
-                              icon: Icons.pan_tool_alt_outlined,
-                              text: 'Steady'),
-                          _GuideChip(
-                              icon: Icons.zoom_in_map_outlined, text: 'Close'),
-                        ])),
-              ]),
-            )),
-            AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                child: _message == null
-                    ? const SizedBox(height: 20)
-                    : Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(top: 14),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                            color: const Color(0xFF273B48),
-                            borderRadius: BorderRadius.circular(12)),
-                        child: Text(_message!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                color: Color(0xFFDCE5E9), fontSize: 13)))),
-            const SizedBox(height: 16),
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Add an oral photo')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+              AppSpace.page, AppSpace.small, AppSpace.page, AppSpace.section),
+          children: [
+            const AppHeader(
+              title: 'Add a photo of the area',
+              subtitle:
+                  'Use your camera or choose a clear photo from your gallery.',
+            ),
+            const SizedBox(height: AppSpace.section),
+            CustomPaint(
+              foregroundPainter: const _UploadOutline(),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.illustrationWash,
+                  borderRadius: BorderRadius.circular(AppRadius.feature),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.medium),
+                  child: Column(
+                    children: [
+                      const ArtworkStage(asset: AppArtwork.camera, size: 156),
+                      const SizedBox(height: AppSpace.small),
+                      Text(
+                          _opening
+                              ? 'Opening your photo source…'
+                              : 'Keep the area in focus',
+                          textAlign: TextAlign.center,
+                          style: type.titleMedium),
+                      const SizedBox(height: AppSpace.micro),
+                      Text('Use bright, even light and hold the phone steady.',
+                          textAlign: TextAlign.center, style: type.bodySmall),
+                      if (_opening) ...[
+                        const SizedBox(height: AppSpace.gap),
+                        const LinearProgressIndicator(),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (_message case final String message) ...[
+              const SizedBox(height: AppSpace.medium),
+              Semantics(
+                liveRegion: true,
+                child: Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.info_outline_rounded,
+                        color: AppColors.primaryDark),
+                    title: Text(message, style: type.bodyMedium),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpace.section),
+            PrimaryButton(
+                label: 'Take photo',
+                icon: Icons.camera_alt_outlined,
+                onPressed: _opening ? null : () => _pick(ImageSource.camera)),
+            const SizedBox(height: AppSpace.small),
             SizedBox(
                 width: double.infinity,
-                height: 54,
-                child: FilledButton.icon(
-                    onPressed:
-                        _opening ? null : () => _pick(ImageSource.camera),
-                    style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.ink,
-                        disabledBackgroundColor: Colors.white54,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15))),
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    label: const Text('Take Photo'))),
-            const SizedBox(height: 10),
-            TextButton.icon(
-                onPressed: _opening ? null : () => _pick(ImageSource.gallery),
-                style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFDCE5E9)),
-                icon: const Icon(Icons.photo_library_outlined, size: 20),
-                label: const Text('Choose from gallery')),
-          ]),
-        )),
-      );
+                child: SecondaryButton(
+                  label: 'Choose from gallery',
+                  icon: Icons.photo_library_outlined,
+                  onPressed: _opening ? null : () => _pick(ImageSource.gallery),
+                )),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _GuideChip extends StatelessWidget {
-  const _GuideChip({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: .22),
-            borderRadius: BorderRadius.circular(20)),
-        child: Row(children: [
-          Icon(icon, color: const Color(0xFF71D6C5), size: 15),
-          const SizedBox(width: 5),
-          Text(text,
-              style: const TextStyle(color: Colors.white, fontSize: 11.5)),
-        ]),
-      );
-}
+class _UploadOutline extends CustomPainter {
+  const _UploadOutline();
 
-class _CameraGuidePainter extends CustomPainter {
-  const _CameraGuidePainter();
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromCenter(
-        center: Offset(size.width / 2, size.height / 2),
-        width: size.width * .78,
-        height: size.height * .55);
-    final outline = Paint()
-      ..color = Colors.white.withValues(alpha: .32)
+    final bounds = (Offset.zero & size).deflate(.75);
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+          bounds, const Radius.circular(AppRadius.feature)));
+    final paint = Paint()
+      ..color = AppColors.controlOutline
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(48)), outline);
-    final accent = Paint()
-      ..color = const Color(0xFF71D6C5)
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    const length = 24.0;
-    canvas
-      ..drawLine(rect.topLeft, rect.topLeft + const Offset(length, 0), accent)
-      ..drawLine(rect.topLeft, rect.topLeft + const Offset(0, length), accent)
-      ..drawLine(
-          rect.topRight, rect.topRight + const Offset(-length, 0), accent)
-      ..drawLine(rect.topRight, rect.topRight + const Offset(0, length), accent)
-      ..drawLine(
-          rect.bottomLeft, rect.bottomLeft + const Offset(length, 0), accent)
-      ..drawLine(
-          rect.bottomLeft, rect.bottomLeft + const Offset(0, -length), accent)
-      ..drawLine(
-          rect.bottomRight, rect.bottomRight + const Offset(-length, 0), accent)
-      ..drawLine(rect.bottomRight, rect.bottomRight + const Offset(0, -length),
-          accent);
+      ..strokeWidth = 1;
+    for (final metric in path.computeMetrics()) {
+      for (var start = 0.0; start < metric.length; start += 10) {
+        canvas.drawPath(
+            metric.extractPath(start, min(start + 5, metric.length)), paint);
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_UploadOutline oldDelegate) => false;
 }
 
 class ImagePreviewScreen extends StatelessWidget {
@@ -499,244 +442,134 @@ class ImagePreviewScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Review photo')),
         body: SafeArea(
-            child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
-          child: Column(children: [
-            Expanded(
-                child: Center(
-                    child: Hero(
-              tag: 'screening-photo-${photo?.name ?? 'placeholder'}',
-              child: ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: photo == null
-                      ? const AppImagePlaceholder(
-                          height: 420,
-                          label: 'No photo selected',
-                          icon: Icons.photo_outlined)
-                      : Image.memory(photo!.bytes,
-                          width: double.infinity,
-                          height: MediaQuery.sizeOf(context).height * .52,
-                          fit: BoxFit.cover,
-                          gaplessPlayback: true,
-                          semanticLabel: 'Selected oral screening photo')),
-            ))),
-            const SizedBox(height: 16),
-            Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
-                    color: AppColors.surfaceMuted,
-                    borderRadius: BorderRadius.circular(13)),
-                child: const Row(children: [
-                  Icon(Icons.visibility_outlined,
-                      color: AppColors.accent, size: 19),
-                  SizedBox(width: 9),
-                  Expanded(
-                      child: Text(
-                          'Check that the concern is sharp, centered, and fully visible.',
-                          style: TextStyle(fontSize: 13.5))),
-                ])),
-            const SizedBox(height: 18),
-            Row(children: [
-              Expanded(
-                  child: SecondaryButton(
-                      label: 'Retake',
-                      onPressed: () => Navigator.pop(context),
-                      icon: Icons.replay_rounded)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: SizedBox(
-                      height: 48,
-                      child: FilledButton.icon(
-                          onPressed: photo == null
-                              ? null
-                              : () => Navigator.pushNamed(
-                                  context, AppRoutes.quality, arguments: photo),
-                          style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.ink,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(13))),
-                          icon: const Icon(Icons.check_rounded, size: 19),
-                          label: const Text('Use Photo')))),
-            ]),
-          ]),
-        )),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+                AppSpace.page, AppSpace.small, AppSpace.page, AppSpace.section),
+            children: [
+              const AppHeader(
+                  title: 'Review your oral photo',
+                  subtitle:
+                      'Check that the area is sharp, centered, and fully visible.'),
+              const SizedBox(height: AppSpace.section),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.feature),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: ColoredBox(
+                    color: AppColors.illustrationWash,
+                    child: photo == null
+                        ? const AppImagePlaceholder(
+                            height: 260,
+                            label: 'No photo selected',
+                            icon: Icons.photo_outlined)
+                        : Image.memory(photo!.bytes,
+                            fit: BoxFit.contain,
+                            gaplessPlayback: true,
+                            semanticLabel: 'Selected oral screening photo'),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpace.section),
+              PrimaryButton(
+                  label: 'Use photo',
+                  icon: Icons.check_rounded,
+                  onPressed: photo == null
+                      ? null
+                      : () => Navigator.pushNamed(context, AppRoutes.quality,
+                          arguments: photo)),
+              const SizedBox(height: AppSpace.small),
+              SecondaryButton(
+                  label: 'Choose another photo',
+                  icon: Icons.refresh_rounded,
+                  onPressed: () => Navigator.pop(context)),
+              if (photo != null)
+                TextButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    label: const Text('Remove photo')),
+            ],
+          ),
+        ),
       );
 }
 
-class QualityCheckScreen extends StatefulWidget {
+class QualityCheckScreen extends StatelessWidget {
   const QualityCheckScreen({super.key, this.photo});
   final ScreeningPhoto? photo;
-  @override
-  State<QualityCheckScreen> createState() => _QualityCheckScreenState();
-}
-
-class _QualityCheckScreenState extends State<QualityCheckScreen> {
-  int completed = 0;
-  @override
-  void initState() {
-    super.initState();
-    _run();
-  }
-
-  Future<void> _run() async {
-    for (var i = 1; i <= 3; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 380));
-      if (mounted) setState(() => completed = i);
-    }
-  }
-
-  void _continue() =>
-      Navigator.pushNamed(context, AppRoutes.analysis, arguments: widget.photo);
 
   @override
   Widget build(BuildContext context) {
-    final ready = completed == 3;
-    final warning = widget.photo?.qualityWarning ?? false;
+    final selected = photo;
+    final warning = selected?.qualityWarning ?? false;
     return Scaffold(
       appBar: AppBar(title: const Text('Photo quality')),
       body: SafeArea(
-          child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
-        child: Column(children: [
-          Expanded(
-              child: ListView(children: [
-            AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: Column(
-                  key: ValueKey(ready),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                        ready
-                            ? (warning
-                                ? 'A clearer photo may help'
-                                : 'Photo is ready')
-                            : 'Checking your photo',
-                        style: Theme.of(context).textTheme.headlineMedium),
-                    const SizedBox(height: 8),
-                    Text(
-                        ready
-                            ? (warning
-                                ? 'The file is small, which can reduce visible detail. You can retake it or continue with screening.'
-                                : 'The photo passed basic file checks. The screening model will review visible details after upload.')
-                            : 'Reviewing visible detail before analysis.',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyLarge
-                            ?.copyWith(color: AppColors.secondaryText)),
-                  ],
-                )),
-            const SizedBox(height: 26),
-            if (widget.photo != null)
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+              AppSpace.page, AppSpace.small, AppSpace.page, AppSpace.section),
+          children: [
+            AppHeader(
+              title: selected == null
+                  ? 'No photo selected'
+                  : warning
+                      ? 'A clearer photo may help'
+                      : 'Ready to screen',
+              subtitle: selected == null
+                  ? 'Go back and choose an oral photo to continue.'
+                  : warning
+                      ? 'This file is small, so it may show less detail. You can choose another photo or continue.'
+                      : 'Check the photo below before sending it for AI-assisted screening.',
+            ),
+            if (selected != null) ...[
+              const SizedBox(height: AppSpace.section),
               ClipRRect(
-                  borderRadius: BorderRadius.circular(17),
-                  child: Image.memory(widget.photo!.bytes,
-                      height: 180, width: double.infinity, fit: BoxFit.cover)),
-            const SizedBox(height: 18),
-            _QualityItem(
-                label: 'Visible detail',
-                done: completed >= 1,
-                warning: ready && warning),
-            _QualityItem(label: 'Lighting balance', done: completed >= 2),
-            _QualityItem(label: 'Area framing', done: completed >= 3),
-            const SizedBox(height: 12),
-            AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: ready
-                    ? Container(
-                        key: const ValueKey('ready'),
-                        padding: const EdgeInsets.all(15),
-                        decoration: BoxDecoration(
-                            color: warning
-                                ? AppColors.warningSoft
-                                : AppColors.successSoft,
-                            borderRadius: BorderRadius.circular(14)),
-                        child: Row(children: [
-                          Icon(
-                              warning
-                                  ? Icons.info_outline_rounded
-                                  : Icons.check_circle_outline_rounded,
-                              color: warning
-                                  ? AppColors.warning
-                                  : AppColors.success),
-                          const SizedBox(width: 11),
-                          Expanded(
-                              child: Text(warning
-                                  ? 'Quality guidance is simulated and does not validate medical usefulness.'
-                                  : 'Ready for AI-assisted screening.')),
-                        ]))
-                    : const LinearProgressIndicator(
-                        key: ValueKey('checking'),
-                        minHeight: 5,
-                        color: AppColors.accent,
-                        backgroundColor: AppColors.divider)),
-          ])),
-          if (ready && warning) ...[
-            PrimaryButton(
-                label: 'Retake Photo',
-                onPressed: () => Navigator.popUntil(
-                    context, ModalRoute.withName(AppRoutes.capture)),
-                icon: Icons.camera_alt_outlined),
-            const SizedBox(height: 10),
+                borderRadius: BorderRadius.circular(AppRadius.feature),
+                child: AspectRatio(
+                  aspectRatio: 1.35,
+                  child: ColoredBox(
+                    color: AppColors.illustrationWash,
+                    child: Image.memory(selected.bytes,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Oral photo ready for screening'),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpace.medium),
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                      warning
+                          ? Icons.info_outline_rounded
+                          : Icons.check_circle_outline_rounded,
+                      color: warning ? AppColors.warning : AppColors.success),
+                  title:
+                      Text(warning ? 'Low file detail' : 'Photo file accepted'),
+                  subtitle: const Text(
+                      'Check that the area is clear, well lit, and fully visible.'),
+                ),
+              ),
+              const SizedBox(height: AppSpace.section),
+              PrimaryButton(
+                  label: 'Start Screening',
+                  icon: Icons.center_focus_strong_rounded,
+                  onPressed: () => Navigator.pushNamed(
+                      context, AppRoutes.analysis,
+                      arguments: selected)),
+            ],
+            const SizedBox(height: AppSpace.small),
             SecondaryButton(
-                label: 'Continue Screening',
-                onPressed: _continue,
-                icon: Icons.arrow_forward_rounded),
-          ] else if (ready)
-            PrimaryButton(
-                label: 'Start Screening',
-                onPressed: _continue,
-                icon: Icons.auto_awesome_outlined),
-        ]),
-      )),
+                label: 'Choose another photo',
+                icon: Icons.photo_library_outlined,
+                onPressed: () => Navigator.popUntil(
+                    context,
+                    (route) =>
+                        route.isFirst ||
+                        route.settings.name == AppRoutes.capture)),
+          ],
+        ),
+      ),
     );
   }
-}
-
-class _QualityItem extends StatelessWidget {
-  const _QualityItem(
-      {required this.label, required this.done, this.warning = false});
-  final String label;
-  final bool done;
-  final bool warning;
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                  color: done ? AppColors.divider : Colors.transparent)),
-          child: Row(children: [
-            AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                child: Icon(
-                    !done
-                        ? Icons.more_horiz_rounded
-                        : (warning
-                            ? Icons.info_outline_rounded
-                            : Icons.check_circle_rounded),
-                    key: ValueKey('$label-$done-$warning'),
-                    color: !done
-                        ? AppColors.secondaryText
-                        : (warning ? AppColors.warning : AppColors.success))),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Text(label,
-                    style: const TextStyle(fontWeight: FontWeight.w500))),
-            Text(!done ? 'Checking' : (warning ? 'Could improve' : 'Good'),
-                style: TextStyle(
-                    fontSize: 13,
-                    color: !done
-                        ? AppColors.secondaryText
-                        : (warning ? AppColors.warning : AppColors.success))),
-          ]),
-        ),
-      );
 }
 
 class AnalysisScreen extends StatefulWidget {
@@ -754,17 +587,13 @@ class AnalysisScreen extends StatefulWidget {
   State<AnalysisScreen> createState() => _AnalysisScreenState();
 }
 
-class _AnalysisScreenState extends State<AnalysisScreen>
-    with SingleTickerProviderStateMixin {
+class _AnalysisScreenState extends State<AnalysisScreen> {
   late final controller = widget.screeningController ?? ScreeningController();
   late final historyRepository =
       widget.historyRepository ?? ScreeningHistoryApiRepository();
   late final String idempotencyKey =
       'mobile_${base64UrlEncode(List<int>.generate(18, (_) => Random.secure().nextInt(256))).replaceAll('=', '')}';
-  late final AnimationController pulse = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1200))
-    ..repeat(reverse: true);
-  int stage = 0;
+  bool _saving = false;
   int _attempt = 0;
   bool _submitting = false;
   String? _errorMessage;
@@ -790,17 +619,7 @@ class _AnalysisScreenState extends State<AnalysisScreen>
     setState(() {
       _submitting = true;
       _errorMessage = null;
-      stage = 0;
-    });
-    Future<void>.delayed(const Duration(milliseconds: 650), () {
-      if (mounted && attempt == _attempt && _errorMessage == null) {
-        setState(() => stage = 1);
-      }
-    });
-    Future<void>.delayed(const Duration(milliseconds: 1350), () {
-      if (mounted && attempt == _attempt && _errorMessage == null) {
-        setState(() => stage = 2);
-      }
+      _saving = false;
     });
     try {
       final result = await controller.analyze(photo);
@@ -809,7 +628,7 @@ class _AnalysisScreenState extends State<AnalysisScreen>
       ScreeningResult? savedRecord;
       String? saveError;
       if (photo.saveToHistory) {
-        setState(() => stage = 3);
+        setState(() => _saving = true);
         final currentOwner = widget.ownerIdProvider?.call(context) ??
             ClerkAuth.userOf(context)?.id;
         if (ownerId == null || currentOwner != ownerId) {
@@ -868,7 +687,6 @@ class _AnalysisScreenState extends State<AnalysisScreen>
 
   @override
   void dispose() {
-    pulse.dispose();
     if (widget.screeningController == null) controller.dispose();
     if (widget.historyRepository == null) historyRepository.close();
     super.dispose();
@@ -876,83 +694,70 @@ class _AnalysisScreenState extends State<AnalysisScreen>
 
   @override
   Widget build(BuildContext context) {
-    final labels = [
-      'Sending your photo securely',
-      'Running the two-stage review',
-      'Preparing careful guidance',
-      if (widget.photo?.saveToHistory == true) 'Saving privately to History',
-    ];
+    final type = Theme.of(context).textTheme;
+    final error = _errorMessage;
     return PopScope(
-        canPop: _errorMessage != null,
-        child: Scaffold(
-            body: SafeArea(
-                child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: _errorMessage != null
-              ? _AnalysisErrorView(
-                  message: _errorMessage!,
+      canPop: error != null,
+      child: Scaffold(
+        appBar: AppBar(
+            title: const Text('AI screening'),
+            automaticallyImplyLeading: error != null),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpace.section),
+            children: [
+              if (error != null)
+                _AnalysisErrorView(
+                  message: error,
                   onRetry: _analyze,
                   onUpdateServer: _updateServerUrl,
                   onChooseAnother: () => Navigator.pop(context),
                 )
-              : Column(children: [
-                  const Spacer(),
-                  AnimatedBuilder(
-                      animation: pulse,
-                      builder: (_, child) => Container(
-                            width: 224,
-                            height: 224,
-                            padding: EdgeInsets.all(8 + pulse.value * 7),
-                            decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                    color: AppColors.accent.withValues(
-                                        alpha: .24 + pulse.value * .26),
-                                    width: 2)),
-                            child: child,
-                          ),
-                      child: ClipOval(
-                          child: widget.photo == null
-                              ? const AppImagePlaceholder(
-                                  height: 200,
-                                  icon: Icons.center_focus_strong_outlined,
-                                  label: 'No image selected')
-                              : Image.memory(widget.photo!.bytes,
-                                  width: 200,
-                                  height: 200,
-                                  fit: BoxFit.cover,
-                                  gaplessPlayback: true))),
-                  const SizedBox(height: 32),
-                  Text('Reviewing your photo',
-                      style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 8),
-                  Text(
-                      'Sending the image to the AI-assisted screening service.',
+              else ...[
+                const SizedBox(height: AppSpace.gap),
+                const Center(
+                    child: ArtworkStage(
+                        asset: AppArtwork.screening, size: 158, reveal: true)),
+                const SizedBox(height: AppSpace.section),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                      _saving
+                          ? 'Saving to your private History'
+                          : 'Reviewing your oral photo',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: AppColors.secondaryText)),
-                  const SizedBox(height: 28),
-                  ...labels.asMap().entries.map((entry) => _AnalysisStage(
-                      label: entry.value,
-                      state: entry.key < stage
-                          ? 2
-                          : (entry.key == stage ? 1 : 0))),
-                  const Spacer(),
-                  const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.science_outlined,
-                            size: 16, color: AppColors.secondaryText),
-                        SizedBox(width: 6),
-                        Text('AI-assisted screening — not a medical diagnosis',
-                            style: TextStyle(
-                                fontSize: 12.5,
-                                color: AppColors.secondaryText)),
-                      ]),
-                ]),
-        ))));
+                      style: type.headlineMedium),
+                ),
+                const SizedBox(height: AppSpace.small),
+                Text(
+                    _saving
+                        ? 'Your review is complete. We’re saving the photo and result to your account.'
+                        : 'The screening service is analyzing your photo. This usually takes a moment.',
+                    textAlign: TextAlign.center,
+                    style: type.bodyMedium
+                        ?.copyWith(color: AppColors.secondaryText)),
+                const SizedBox(height: AppSpace.section),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.control),
+                  child: const LinearProgressIndicator(
+                      minHeight: 6, semanticsLabel: 'Screening in progress'),
+                ),
+                const SizedBox(height: AppSpace.section),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.info_outline_rounded,
+                        color: AppColors.primaryDark),
+                    title: Text(
+                        'AI-assisted screening is not a medical diagnosis.',
+                        style: type.bodyMedium),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -972,7 +777,7 @@ class _AnalysisErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
         children: [
-          const Spacer(),
+          const SizedBox(height: AppSpace.section),
           Container(
             width: 92,
             height: 92,
@@ -1001,7 +806,7 @@ class _AnalysisErrorView extends StatelessWidget {
                 .bodyLarge
                 ?.copyWith(color: AppColors.secondaryText),
           ),
-          const Spacer(),
+          const SizedBox(height: AppSpace.large),
           PrimaryButton(
             label: 'Try Again',
             onPressed: onRetry,
@@ -1020,46 +825,5 @@ class _AnalysisErrorView extends StatelessWidget {
             icon: Icons.photo_library_outlined,
           ),
         ],
-      );
-}
-
-class _AnalysisStage extends StatelessWidget {
-  const _AnalysisStage({required this.label, required this.state});
-  final String label;
-  final int state;
-  @override
-  Widget build(BuildContext context) => AnimatedOpacity(
-        opacity: state == 0 ? .55 : 1,
-        duration: const Duration(milliseconds: 220),
-        child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: state == 2 ? AppColors.accent : Colors.transparent,
-                      border: Border.all(
-                          color: state == 0
-                              ? AppColors.divider
-                              : AppColors.accent)),
-                  child: state == 2
-                      ? const Icon(Icons.check, color: Colors.white, size: 14)
-                      : (state == 1
-                          ? const Padding(
-                              padding: EdgeInsets.all(5),
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: AppColors.accent))
-                          : null)),
-              const SizedBox(width: 11),
-              Text(label,
-                  style: TextStyle(
-                      color:
-                          state == 0 ? AppColors.secondaryText : AppColors.text,
-                      fontWeight:
-                          state == 1 ? FontWeight.w600 : FontWeight.w400)),
-            ])),
       );
 }

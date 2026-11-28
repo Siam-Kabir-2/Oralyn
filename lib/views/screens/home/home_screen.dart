@@ -8,6 +8,7 @@ import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../../services/review_request_service.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/artwork_card.dart';
 import '../messages/case_chat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -76,6 +77,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _ScreeningHero(
               onTap: () => Navigator.pushNamed(context, AppRoutes.preparation),
             ),
+            const SizedBox(height: 20),
+            Text('Explore care', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 10),
+            const _CareShortcuts(),
             const SizedBox(height: 22),
             SectionHeader(
               title: 'Recent screening',
@@ -150,32 +155,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
               },
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionTile(
-                    icon: Icons.menu_book_outlined,
-                    title: 'Oral health',
-                    subtitle: 'Care guides',
-                    color: AppColors.mint,
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.education),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _ActionTile(
-                    icon: Icons.medical_services_outlined,
-                    title: 'Find care',
-                    subtitle: 'Verified doctors',
-                    color: AppColors.cyanSoft,
-                    onTap: () =>
-                        Navigator.pushNamed(context, AppRoutes.doctorSearch),
-                  ),
-                ),
-              ],
             ),
             const SizedBox(height: 14),
             const _HealthNote(),
@@ -372,56 +351,73 @@ class _ScreeningHero extends StatelessWidget {
       );
 }
 
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
+class _CareShortcuts extends StatelessWidget {
+  const _CareShortcuts();
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: color,
-        borderRadius: BorderRadius.circular(19),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(19),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 15, 10, 13),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, color: AppColors.ink, size: 24),
-                const SizedBox(height: 12),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
+  Widget build(BuildContext context) {
+    final titleStyle =
+        Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white);
+    final captionStyle = Theme.of(context)
+        .textTheme
+        .bodySmall
+        ?.copyWith(color: const Color(0xFFE5EFE8));
+    final shortcuts = [
+      (
+        'Oral health',
+        'Care guides',
+        'assets/images/oral_health_card.webp',
+        AppRoutes.education
+      ),
+      (
+        'Find care',
+        'Verified doctors',
+        'assets/images/find_care_card.webp',
+        AppRoutes.doctorSearch
+      ),
+    ];
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final useColumns = constraints.maxWidth >= 300 &&
+          MediaQuery.textScalerOf(context).scale(16) <= 21;
+      final tileWidth =
+          useColumns ? (constraints.maxWidth - 12) / 2 : constraints.maxWidth;
+      return Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          for (final (title, caption, asset, route) in shortcuts)
+            SizedBox(
+              width: tileWidth,
+              child: ArtworkCard(
+                asset: asset,
+                onTap: () => Navigator.pushNamed(context, route),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: titleStyle),
+                          const SizedBox(height: 2),
+                          Text(caption, style: captionStyle),
+                        ],
+                      ),
+                    ),
+                    const ExcludeSemantics(
+                      child: Icon(Icons.arrow_forward_rounded,
+                          color: Colors.white, size: 18),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: AppColors.secondaryText,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
+        ],
       );
+    });
+  }
 }
 
 class _HealthNote extends StatelessWidget {

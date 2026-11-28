@@ -23,11 +23,19 @@ void main() {
         child: child!,
       ),
       home: MainShell(
-        detailRouteFactory: (settings) => settings.name == AppRoutes.preparation
-            ? MaterialPageRoute<void>(
-                builder: (_) => const Scaffold(body: Text('Screening detail')),
-              )
-            : null,
+        detailRouteFactory: (settings) {
+          final label = switch (settings.name) {
+            AppRoutes.preparation => 'Screening detail',
+            AppRoutes.education => 'Oral Health Guide',
+            AppRoutes.doctorSearch => 'Doctor Search',
+            _ => null,
+          };
+          return label == null
+              ? null
+              : MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(body: Text(label)),
+                );
+        },
       ),
     ));
     await tester.pumpAndSettle();
@@ -40,6 +48,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Screening detail'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    for (final (shortcut, destination) in [
+      ('Oral health', 'Oral Health Guide'),
+      ('Find care', 'Doctor Search'),
+    ]) {
+      final cardTitle = find.text(shortcut);
+      await tester.scrollUntilVisible(cardTitle, 120);
+      await tester.ensureVisible(cardTitle);
+      await tester.tap(cardTitle);
+      await tester.pumpAndSettle();
+      expect(find.text(destination), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('Patient bottom navigation stays visible on detail routes',

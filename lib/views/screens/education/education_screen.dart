@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/artwork_card.dart';
 
 class EducationScreen extends StatelessWidget {
   const EducationScreen({super.key});
@@ -35,10 +36,28 @@ class EducationScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(22, 8, 22, 34),
         children: [
-          const AppHeader(
-            title: 'Understanding Oral Lesions',
-            subtitle:
-                'A short guide to common changes and when professional assessment matters.',
+          ArtworkCard(
+            asset: 'assets/images/oral_health_card.webp',
+            minimumHeight: 204,
+            imageAlignment: Alignment.topCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Understanding oral lesions',
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'A short guide to common changes and when professional assessment matters.',
+                  style: TextStyle(color: Color(0xFFE5EFE8), height: 1.4),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
           ...topics.map(

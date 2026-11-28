@@ -15,6 +15,7 @@ import '../../../services/screening_api_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/artwork_card.dart';
 
 class ScreeningPreparationScreen extends StatefulWidget {
   const ScreeningPreparationScreen({super.key});
@@ -66,7 +67,31 @@ class _ScreeningPreparationScreenState
                       'Good image quality helps the screening model review visible details.',
                 ),
                 const SizedBox(height: 22),
-                const _PreparationVisual(),
+                const ArtworkCard(
+                  asset: 'assets/images/screening_photo_card.webp',
+                  minimumHeight: 160,
+                  scrim: LinearGradient(
+                    colors: [
+                      Color(0xF009211C),
+                      Color(0x7009211C),
+                      Color(0x0009211C)
+                    ],
+                    stops: [0, .54, .88],
+                  ),
+                  child: FractionallySizedBox(
+                    widthFactor: .64,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Clear, close, well lit',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 24),
                 for (final (index, instruction) in _instructions.indexed)
                   _Instruction(
@@ -101,47 +126,6 @@ class _ScreeningPreparationScreenState
             ),
           ]),
         ),
-      );
-}
-
-class _PreparationVisual extends StatelessWidget {
-  const _PreparationVisual();
-  @override
-  Widget build(BuildContext context) => Container(
-        height: 150,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              colors: [AppColors.ink, Color(0xFF167064)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight),
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Stack(children: [
-          Positioned(
-              right: -30,
-              top: -40,
-              child: Container(
-                width: 150,
-                height: 150,
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.tealBright.withValues(alpha: .1)),
-              )),
-          const Center(
-              child: SizedBox(
-                  width: 190,
-                  height: 82,
-                  child: CustomPaint(painter: _CameraGuidePainter()))),
-          const Positioned(
-              left: 18,
-              bottom: 14,
-              child: Row(children: [
-                Icon(Icons.auto_awesome, color: AppColors.tealBright, size: 17),
-                SizedBox(width: 7),
-                Text('Clear • close • well lit',
-                    style: TextStyle(color: Colors.white, fontSize: 12.5)),
-              ])),
-        ]),
       );
 }
 

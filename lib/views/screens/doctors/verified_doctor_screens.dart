@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../services/doctor_case_service.dart';
+import '../../widgets/common/artwork_card.dart';
 
 /// Public professional details come from verified Doctor records only.
 class VerifiedDoctorDirectory extends StatefulWidget {
@@ -36,12 +37,34 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 30),
         children: [
-          Text(widget.selecting ? 'Choose a Doctor' : 'Find Care',
-              style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 8),
-          Text(widget.selecting
-              ? 'Choose a verified Doctor to receive this case after you confirm sharing.'
-              : 'Verified Oralyn Doctor profiles. Choose a Doctor from your screening result or History to share a case.'),
+          if (widget.selecting) ...[
+            Text('Choose a Doctor',
+                style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 8),
+            const Text(
+                'Choose a verified Doctor to receive this case after you confirm sharing.'),
+          ] else
+            ArtworkCard(
+              asset: 'assets/images/find_care_card.webp',
+              minimumHeight: 190,
+              imageAlignment: Alignment.topCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Find Care',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(color: Colors.white)),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Browse verified doctors. To share a case, open a screening result or History.',
+                    style: TextStyle(color: Color(0xFFE5EFE8), height: 1.4),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 18),
           TextField(
             controller: search,
@@ -83,37 +106,40 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
               return Column(children: [
                 for (final doctor in visible)
                   Card(
+                      margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
-                    leading: const Icon(Icons.verified_rounded,
-                        color: AppColors.teal),
-                    title: Text(doctor['display_name'] as String? ?? 'Doctor'),
-                    subtitle: Text(
-                        '${doctor['specialization'] ?? ''}\n${doctor['workplace'] ?? ''}'),
-                    isThreeLine: true,
-                    trailing: widget.selecting
-                        ? const Icon(Icons.chevron_right_rounded)
-                        : null,
-                    onTap: () {
-                      if (widget.selecting) {
-                        if (doctor['directory_id'] is String) {
-                          Navigator.pop(context, doctor);
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text(
-                                    'Doctor selection is unavailable until the server is updated.')),
-                          );
-                        }
-                      } else {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  VerifiedDoctorDetail(doctor: doctor),
-                            ));
-                      }
-                    },
-                  )),
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFFE5F4EF),
+                          foregroundColor: AppColors.teal,
+                          child: Icon(Icons.verified_rounded),
+                        ),
+                        title:
+                            Text(doctor['display_name'] as String? ?? 'Doctor'),
+                        subtitle: Text(
+                            '${doctor['specialization'] ?? ''}\n${doctor['workplace'] ?? ''}'),
+                        isThreeLine: true,
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          if (widget.selecting) {
+                            if (doctor['directory_id'] is String) {
+                              Navigator.pop(context, doctor);
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text(
+                                        'Doctor selection is unavailable until the server is updated.')),
+                              );
+                            }
+                          } else {
+                            Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      VerifiedDoctorDetail(doctor: doctor),
+                                ));
+                          }
+                        },
+                      )),
               ]);
             },
           ),

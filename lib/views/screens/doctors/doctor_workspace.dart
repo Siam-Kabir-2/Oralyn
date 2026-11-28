@@ -9,6 +9,7 @@ import '../../../services/doctor_case_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/case_message_service.dart';
 import '../../widgets/case_documents_panel.dart';
+import '../../widgets/common/artwork_card.dart';
 import '../home/main_shell.dart';
 import '../messages/case_chat_screen.dart';
 import 'doctor_account_screens.dart';
@@ -364,59 +365,34 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                 Text('Your workspace',
                     style: Theme.of(context).textTheme.headlineMedium),
                 const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    gradient: const LinearGradient(
-                      colors: [AppColors.ink, AppColors.inkLight],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                ArtworkCard(
+                  asset: 'assets/images/doctor_workspace_card.webp',
+                  minimumHeight: 164,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(doctor?['display_name'] as String? ?? 'Doctor',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(color: Colors.white)),
+                      Text(
+                          doctor?['specialization'] as String? ??
+                              'Care professional',
+                          style: const TextStyle(color: Color(0xFFE5EFE8))),
+                      const SizedBox(height: 8),
+                      Text(
+                        verified
+                            ? 'Verification active'
+                            : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
+                        style: const TextStyle(
+                            color: AppColors.tealBright,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700),
+                      ),
+                    ],
                   ),
-                  child: Row(children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.medical_services_outlined,
-                          color: Colors.white, size: 24),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(doctor?['display_name'] as String? ?? 'Doctor',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(color: Colors.white)),
-                          Text(
-                              doctor?['specialization'] as String? ??
-                                  'Care professional',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Color(0xFFD4E7E3))),
-                          const SizedBox(height: 8),
-                          Text(
-                            verified
-                                ? 'Verification active'
-                                : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
-                            style: const TextStyle(
-                                color: AppColors.tealBright,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ]),
                 ),
                 const SizedBox(height: 16),
                 Row(children: [

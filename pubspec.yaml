@@ -1,7 +1,7 @@
 name: oralyn
 description: AI-assisted oral screening UI prototype.
 publish_to: "none"
-version: 1.6.2+11
+version: 1.6.3+12
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -24,3 +24,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/home_screening_hero.webp

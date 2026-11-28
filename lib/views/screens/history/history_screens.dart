@@ -59,70 +59,81 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final content = SafeArea(
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(22, widget.standalone ? 6 : 22, 22, 30),
-        children: [
-          if (!widget.standalone)
-            const AppHeader(
-              title: 'Screening History',
-              subtitle: 'Review saved screening guidance and next steps.',
+      child: RefreshIndicator(
+        onRefresh: controller.load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(22, widget.standalone ? 6 : 22, 22, 30),
+          children: [
+            if (!widget.standalone)
+              const AppHeader(
+                title: 'Screening History',
+                subtitle: 'Review saved screening guidance and next steps.',
+              ),
+            if (!widget.standalone) const SizedBox(height: 20),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: ['All', 'Low concern', 'Review recommended']
+                  .map(
+                    (value) => ChoiceChip(
+                      label: Text(value),
+                      selected: filter == value,
+                      onSelected: (_) => setState(() => filter = value),
+                      showCheckmark: false,
+                      selectedColor: const Color(0xFFDCEFEB),
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: AppColors.divider),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  )
+                  .toList(),
             ),
-          if (!widget.standalone) const SizedBox(height: 20),
-          Wrap(
-            spacing: 8,
-            children: ['All', 'Low concern', 'Review recommended']
-                .map(
-                  (value) => ChoiceChip(
-                    label: Text(value),
-                    selected: filter == value,
-                    onSelected: (_) => setState(() => filter = value),
-                    showCheckmark: false,
-                    selectedColor: const Color(0xFFDCEFEB),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: AppColors.divider),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+            const SizedBox(height: 18),
+            if (controller.loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (controller.error != null)
+              _HistoryMessage(
+                icon: Icons.cloud_off_outlined,
+                message: controller.error!,
+                actionLabel: 'Try again',
+                onAction: controller.load,
+              )
+            else if (controller.filtered(filter).isEmpty)
+              _HistoryMessage(
+                icon: Icons.history_rounded,
+                message: filter == 'All'
+                    ? 'No saved screenings yet.'
+                    : 'No screenings match this filter.',
+                actionLabel: filter == 'All' ? 'Start screening' : 'Show all',
+                onAction: filter == 'All'
+                    ? () => Navigator.pushNamed(context, AppRoutes.preparation)
+                    : () => setState(() => filter = 'All'),
+              )
+            else
+              ...controller.filtered(filter).map(
+                    (result) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ScreeningCard(
+                        result: result,
+                        onTap: () async {
+                          final deleted = await Navigator.pushNamed(
+                            context,
+                            AppRoutes.historyDetail,
+                            arguments: result,
+                          );
+                          if (deleted == true) controller.load();
+                        },
+                      ),
                     ),
                   ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 18),
-          if (controller.loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (controller.error != null)
-            _HistoryMessage(
-              icon: Icons.cloud_off_outlined,
-              message: controller.error!,
-              actionLabel: 'Try again',
-              onAction: controller.load,
-            )
-          else if (controller.filtered(filter).isEmpty)
-            const _HistoryMessage(
-              icon: Icons.history_rounded,
-              message: 'No saved screenings yet.',
-            )
-          else
-            ...controller.filtered(filter).map(
-                  (result) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ScreeningCard(
-                      result: result,
-                      onTap: () async {
-                        final deleted = await Navigator.pushNamed(
-                          context,
-                          AppRoutes.historyDetail,
-                          arguments: result,
-                        );
-                        if (deleted == true) controller.load();
-                      },
-                    ),
-                  ),
-                ),
-        ],
+          ],
+        ),
       ),
     );
     if (!widget.standalone) return content;
@@ -281,7 +292,8 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
           await careService.consultationQuote(widget.result.id, directoryId);
       if (!mounted) return;
       final opened = await openSandboxCheckout(
-        context, careService,
+        context,
+        careService,
         targetId: widget.result.id,
         doctorDirectoryId: directoryId,
         amountMinor: amount,
@@ -293,7 +305,8 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
     } on CareException catch (failure) {
       if (mounted) setState(() => reviewError = failure.message);
     } catch (_) {
-      if (mounted) setState(() => reviewError = 'Unable to open sandbox checkout.');
+      if (mounted)
+        setState(() => reviewError = 'Unable to open sandbox checkout.');
     }
   }
 

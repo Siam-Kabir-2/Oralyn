@@ -91,13 +91,15 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
           if (role == 'admin') {
             return const _WebAccessScreen(
               title: 'Admin access',
-              message: 'Open the Oralyn web portal and sign in as Admin to manage accounts and consultation fees.',
+              message:
+                  'Open the Oralyn web portal and sign in as Admin to manage accounts and consultation fees.',
             );
           }
           if (role == 'lab_staff') {
             return const _WebAccessScreen(
               title: 'Lab access',
-              message: 'Sign in to the Oralyn Lab workspace on the web to process orders and publish reports.',
+              message:
+                  'Sign in to the Oralyn Lab workspace on the web to process orders and publish reports.',
             );
           }
           if (role == 'doctor') {
@@ -357,13 +359,13 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
         body: IndexedStack(index: tab, children: [
           SafeArea(
               child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 100),
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
                   children: [
                 Text('Your workspace',
                     style: Theme.of(context).textTheme.headlineMedium),
                 const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
                     gradient: const LinearGradient(
@@ -434,7 +436,7 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                     child: _WorkspaceAction(
                       icon: Icons.chat_bubble_outline,
                       label: 'Messages',
-                      color: AppColors.peachSoft,
+                      color: AppColors.cyanSoft,
                       onTap: () => setState(() => tab = 3),
                     ),
                   ),
@@ -833,8 +835,8 @@ class _WorkspaceAction extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(18),
-          child: SizedBox(
-            height: 82,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 72),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(
@@ -843,8 +845,6 @@ class _WorkspaceAction extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             color: AppColors.ink,
                             fontSize: 14,
@@ -969,8 +969,7 @@ class _WebAccessScreen extends StatelessWidget {
         ]),
         body: Center(
             child: Padding(
-                padding: const EdgeInsets.all(22),
-                child: Text(message))),
+                padding: const EdgeInsets.all(22), child: Text(message))),
       );
 }
 

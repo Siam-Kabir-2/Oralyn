@@ -201,20 +201,21 @@ class _MainShellState extends State<MainShell> {
                 ),
                 const SizedBox(width: 10),
                 Material(
-                  color: AppColors.coral,
+                  color: AppColors.ink,
                   shape: const CircleBorder(),
-                  elevation: 5,
-                  shadowColor: AppColors.coral,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => _navigatorKeys[index]
-                        .currentState
-                        ?.pushNamed(AppRoutes.preparation),
-                    child: const SizedBox(
-                      width: 62,
-                      height: 62,
-                      child: Icon(Icons.add_rounded,
-                          color: Colors.white, size: 29),
+                  child: Tooltip(
+                    message: 'Start a screening',
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => _navigatorKeys[index]
+                          .currentState
+                          ?.pushNamed(AppRoutes.preparation),
+                      child: const SizedBox(
+                        width: 62,
+                        height: 62,
+                        child: Icon(Icons.add_rounded,
+                            color: Colors.white, size: 29),
+                      ),
                     ),
                   ),
                 ),
@@ -257,32 +258,46 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            height: 52,
-            decoration: BoxDecoration(
-              color: selected ? const Color(0xFFF6F6F3) : Colors.transparent,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(selected ? selectedIcon : icon,
-                    size: 20,
-                    color: selected ? AppColors.ink : AppColors.secondaryText),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 8.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? AppColors.ink : AppColors.secondaryText,
+        child: Semantics(
+          selected: selected,
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(22),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              height: 52,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.mint : Colors.transparent,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(selected ? selectedIcon : icon,
+                      size: 20,
+                      color:
+                          selected ? AppColors.ink : AppColors.secondaryText),
+                  const SizedBox(height: 2),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected
+                              ? AppColors.ink
+                              : AppColors.secondaryText,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

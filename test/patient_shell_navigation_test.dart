@@ -1,12 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oralyn/core/routes/app_routes.dart';
+import 'package:oralyn/core/theme/app_theme.dart';
 import 'package:oralyn/data/mock/mock_data.dart';
 import 'package:oralyn/models/screening_session.dart';
 import 'package:oralyn/views/screens/home/main_shell.dart';
 import 'package:oralyn/views/screens/result/result_screens.dart';
 
 void main() {
+  testWidgets(
+      'home keeps screening reachable on compact screens with large text',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: const TextScaler.linear(1.6)),
+        child: child!,
+      ),
+      home: MainShell(
+        detailRouteFactory: (settings) => settings.name == AppRoutes.preparation
+            ? MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: Text('Screening detail')),
+              )
+            : null,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Case messages'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(
+        find.widgetWithText(FilledButton, 'Start screening'), findsOneWidget);
+    await tester.tap(find.byTooltip('Start a screening'));
+    await tester.pumpAndSettle();
+    expect(find.text('Screening detail'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Patient bottom navigation stays visible on detail routes',
       (tester) async {
     await tester.pumpWidget(MaterialApp(

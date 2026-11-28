@@ -53,7 +53,7 @@ class _ScreeningPreparationScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(title: const Text('Screening preparation')),
         body: SafeArea(
           child: Column(children: [
             Expanded(
@@ -68,33 +68,25 @@ class _ScreeningPreparationScreenState
                 const SizedBox(height: 22),
                 const _PreparationVisual(),
                 const SizedBox(height: 24),
-                ..._instructions.asMap().entries.map(
-                      (entry) => TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: 1),
-                        duration: Duration(milliseconds: 280 + entry.key * 80),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, value, child) => Opacity(
-                          opacity: value,
-                          child: Transform.translate(
-                              offset: Offset(0, 12 * (1 - value)),
-                              child: child),
-                        ),
-                        child: _Instruction(
-                          index: entry.key + 1,
-                          icon: entry.value.$1,
-                          title: entry.value.$2,
-                          subtitle: entry.value.$3,
-                        ),
-                      ),
-                    ),
+                for (final (index, instruction) in _instructions.indexed)
+                  _Instruction(
+                    index: index + 1,
+                    icon: instruction.$1,
+                    title: instruction.$2,
+                    subtitle: instruction.$3,
+                  ),
                 const _PrivacyNote(),
                 const SizedBox(height: 12),
-                SwitchListTile.adaptive(
-                  value: saveToHistory,
-                  onChanged: (value) => setState(() => saveToHistory = value),
-                  title: const Text('Save screening automatically'),
-                  subtitle: const Text(
-                      'On by default. Your image and AI result appear in private History after analysis. Turn off to keep this screening unsaved.'),
+                Card(
+                  child: SwitchListTile.adaptive(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    value: saveToHistory,
+                    onChanged: (value) => setState(() => saveToHistory = value),
+                    title: const Text('Save screening automatically'),
+                    subtitle: const Text(
+                        'Save the image and result to your private History after analysis.'),
+                  ),
                 ),
               ],
             )),

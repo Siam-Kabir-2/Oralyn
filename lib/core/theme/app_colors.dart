@@ -6,6 +6,9 @@ abstract final class AppColors {
   static const accent = Color(0xFF781F2B);
   static const accentOnDark = Color(0xFFF3D1C6);
   static const accentTint = Color(0xFFF0E3DE);
+  static const illustrationWash = Color(0xFFEFE4E9);
+  static const illustrationHalo = Color(0xFFECD5DB);
+  static const illustrationLine = Color(0xFFC8A6AC);
   static const blue = Color(0xFF376672);
   static const warm = Color(0xFFF1A58C);
   static const coral = Color(0xFFF36F69);

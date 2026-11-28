@@ -10,13 +10,13 @@ import '../../../controllers/screening_controller.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_motion.dart';
 import '../../../models/screening_result.dart';
 import '../../../models/screening_session.dart';
 import '../../../services/screening_api_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/artwork_stage.dart';
 import '../../widgets/common/paper_surface.dart';
 
 class ScreeningPreparationScreen extends StatefulWidget {
@@ -66,39 +66,38 @@ class _ScreeningPreparationScreenState
                 padding: const EdgeInsets.fromLTRB(22, 2, 22, 22),
                 children: [
                   const _PreparationHero(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 21),
                   const SectionHeader(title: 'Photo checklist'),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
+                  for (final (index, instruction) in _instructions.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: _Instruction(
+                        index: index + 1,
+                        icon: instruction.$1,
+                        title: instruction.$2,
+                        subtitle: instruction.$3,
+                      ),
+                    ),
+                  const SizedBox(height: 11),
+                  const SectionHeader(title: 'Photo privacy'),
+                  const SizedBox(height: 8),
                   Card(
                     child: Column(
                       children: [
-                        for (final (index, instruction)
-                            in _instructions.indexed) ...[
-                          if (index > 0)
-                            const Divider(height: 1, indent: 14, endIndent: 14),
-                          _Instruction(
-                            index: index + 1,
-                            icon: instruction.$1,
-                            title: instruction.$2,
-                            subtitle: instruction.$3,
-                          ),
-                        ],
+                        SwitchListTile.adaptive(
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 6),
+                          value: saveToHistory,
+                          onChanged: (value) =>
+                              setState(() => saveToHistory = value),
+                          title: const Text('Save screening automatically'),
+                          subtitle: const Text(
+                              'Save the image and result to your private History after analysis.'),
+                        ),
+                        const Divider(height: 1, indent: 15, endIndent: 15),
+                        const _PrivacyNote(),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const _PrivacyNote(),
-                  const SizedBox(height: 12),
-                  Card(
-                    child: SwitchListTile.adaptive(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 6),
-                      value: saveToHistory,
-                      onChanged: (value) =>
-                          setState(() => saveToHistory = value),
-                      title: const Text('Save screening automatically'),
-                      subtitle: const Text(
-                          'Save the image and result to your private History after analysis.'),
                     ),
                   ),
                 ],
@@ -132,26 +131,13 @@ class _PreparationHero extends StatelessWidget {
     final type = Theme.of(context).textTheme;
     return Column(
       children: [
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: AppMotion.enabledOf(context) ? .94 : 1, end: 1),
-          duration:
-              AppMotion.durationOf(context, const Duration(milliseconds: 360)),
-          curve: AppMotion.curve,
-          builder: (_, scale, image) =>
-              Transform.scale(scale: scale, child: image),
-          child: Image.asset(
-            AppArtwork.camera,
-            width: 214,
-            height: 198,
-            fit: BoxFit.contain,
-            excludeFromSemantics: true,
-          ),
-        ),
-        const SizedBox(height: 6),
+        const ArtworkStage(asset: AppArtwork.camera, size: 182, reveal: true),
+        const SizedBox(height: 8),
         Semantics(
           header: true,
           child: Text('Take a clear oral photo',
-              textAlign: TextAlign.center, style: type.headlineMedium),
+              textAlign: TextAlign.center,
+              style: type.displaySmall?.copyWith(fontSize: 31)),
         ),
         const SizedBox(height: 7),
         ConstrainedBox(
@@ -179,44 +165,47 @@ class _Instruction extends StatelessWidget {
   final String subtitle;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  borderRadius: BorderRadius.circular(11)),
-              child: Icon(icon, color: AppColors.accent, size: 19)),
-          const SizedBox(width: 13),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text('$index. $title',
-                    style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 3),
-                Text(subtitle,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: AppColors.secondaryText)),
-              ])),
-        ]),
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.divider),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                    color: AppColors.illustrationWash,
+                    borderRadius: BorderRadius.circular(11)),
+                child: Icon(icon, color: AppColors.accent, size: 19)),
+            const SizedBox(width: 13),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text('$index. $title',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 3),
+                  Text(subtitle,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(color: AppColors.secondaryText)),
+                ])),
+          ]),
+        ),
       );
 }
 
 class _PrivacyNote extends StatelessWidget {
   const _PrivacyNote();
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-            color: AppColors.surfaceMuted,
-            borderRadius: BorderRadius.circular(14)),
-        child:
-            const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.all(14),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.lock_outline_rounded, color: AppColors.accent, size: 20),
           SizedBox(width: 10),
           Expanded(

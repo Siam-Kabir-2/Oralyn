@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/paper_surface.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -13,49 +14,56 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasClerk = context.findAncestorWidgetOfExactType<ClerkAuth>() != null;
-    return SafeArea(
+    final account = hasClerk ? ClerkAuth.userOf(context) : null;
+    return PaperSurface(
+        child: SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 32),
         children: [
-          const AppHeader(title: 'Profile'),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE4ECEF),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.person_outline,
-                  color: AppColors.ink,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      (hasClerk ? ClerkAuth.userOf(context)?.name : null) ??
-                          'Oralyn member',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      (hasClerk ? ClerkAuth.userOf(context)?.email : null) ??
-                          '',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
+          Semantics(
+              header: true,
+              child: Text('Profile',
+                  style: Theme.of(context).textTheme.displaySmall)),
+          const SizedBox(height: 17),
+          Card(
+              child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: const BoxDecoration(
+                          color: AppColors.illustrationWash,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.person_outline,
+                          color: AppColors.accent,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              account?.name ?? 'Oralyn member',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            if (account?.email case final String email
+                                when email.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(email,
+                                  style: Theme.of(context).textTheme.bodySmall),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ))),
+          const SizedBox(height: 23),
           _ProfileSection(
             title: 'Account',
             items: [
@@ -141,7 +149,7 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 
   static void _message(BuildContext context, String text) =>
@@ -167,11 +175,8 @@ class _ProfileSection extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w600, letterSpacing: .4),
             ),
             const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
+            Card(
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: items.asMap().entries.map((entry) {
                   return Column(

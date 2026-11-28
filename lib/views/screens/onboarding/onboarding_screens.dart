@@ -3,8 +3,12 @@ import 'package:clerk_flutter/clerk_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/artwork_stage.dart';
+import '../../widgets/common/paper_surface.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -93,25 +97,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       title: 'Understand oral changes earlier',
       body:
           'Use your smartphone to document a concern and receive clear preliminary guidance.',
-      icon: Icons.visibility_outlined,
+      asset: AppArtwork.screening,
     ),
     (
       title: 'AI-assisted visual screening',
       body:
           'Oralyn reviews visible image patterns and explains what influenced the screening.',
-      icon: Icons.center_focus_strong_outlined,
+      asset: AppArtwork.camera,
     ),
     (
       title: 'Know your next step',
       body:
           'Get practical referral guidance and discover nearby oral health professionals.',
-      icon: Icons.route_outlined,
+      asset: AppArtwork.care,
     ),
   ];
 
   void next() {
     if (page == pages.length - 1) {
       Navigator.pushReplacementNamed(context, AppRoutes.authChoice);
+    } else if (!AppMotion.enabledOf(context)) {
+      pageController.jumpToPage(page + 1);
     } else {
       pageController.nextPage(
         duration: const Duration(milliseconds: 260),
@@ -129,7 +135,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
+      body: PaperSurface(
+          child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
           child: Column(
@@ -167,10 +174,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                _OnboardingVisual(
-                                  index: index,
-                                  icon: item.icon,
-                                  compact: compact,
+                                ArtworkStage(
+                                  asset: item.asset,
+                                  size: compact ? 170 : 230,
+                                  reveal: true,
                                 ),
                                 SizedBox(height: compact ? 22 : 34),
                                 Text(
@@ -205,7 +212,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: List.generate(
                   pages.length,
                   (index) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
+                    duration:
+                        AppMotion.durationOf(context, AppMotion.transition),
                     width: page == index ? 24 : 7,
                     height: 7,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -225,88 +233,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _OnboardingVisual extends StatelessWidget {
-  const _OnboardingVisual({
-    required this.index,
-    required this.icon,
-    required this.compact,
-  });
-  final int index;
-  final IconData icon;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: compact ? 190 : 236,
-      height: compact ? 174 : 218,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: compact ? 160 : 196,
-            height: compact ? 160 : 196,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.paperTint, AppColors.accentTint],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(compact ? 40 : 52),
-            ),
-          ),
-          Positioned(
-            top: 14 + index * 5,
-            right: 7,
-            child: Container(
-              width: compact ? 45 : 58,
-              height: compact ? 45 : 58,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(19),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 10,
-            left: 3 + index * 10,
-            child: Container(
-              width: compact ? 58 : 72,
-              height: compact ? 40 : 47,
-              decoration: BoxDecoration(
-                color: AppColors.ink,
-                borderRadius: BorderRadius.circular(17),
-              ),
-              child: const Icon(
-                Icons.add_rounded,
-                color: Colors.white,
-                size: 24,
-              ),
-            ),
-          ),
-          Container(
-            width: compact ? 96 : 120,
-            height: compact ? 96 : 120,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.ink.withValues(alpha: .1),
-                  blurRadius: 22,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Icon(icon, color: AppColors.ink, size: compact ? 40 : 50),
-          ),
-        ],
-      ),
+      )),
     );
   }
 }

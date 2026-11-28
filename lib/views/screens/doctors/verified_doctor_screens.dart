@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/doctor_case_service.dart';
-import '../../widgets/common/app_components.dart';
-import '../../widgets/common/illustrated_panel.dart';
+import '../../widgets/common/illustrated_intro.dart';
 import '../../widgets/common/paper_surface.dart';
 
 /// Public professional details come from verified Doctor records only.
@@ -48,13 +47,11 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
             const Text(
                 'Choose a verified Doctor to receive this case after you confirm sharing.'),
           ] else
-            const IllustratedPanel(
+            const IllustratedIntro(
               asset: AppArtwork.care,
-              child: AppHeader(
-                title: 'Find Care',
-                subtitle:
-                    'Browse verified doctors. Share a case from your screening result or History.',
-              ),
+              title: 'Find a verified doctor',
+              description:
+                  'Browse profiles, then share a case from your screening result or History.',
             ),
           const SizedBox(height: 18),
           TextField(
@@ -115,9 +112,13 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
                         ),
                         title:
                             Text(doctor['display_name'] as String? ?? 'Doctor'),
-                        subtitle: Text(
-                            '${doctor['specialization'] ?? ''}\n${doctor['workplace'] ?? ''}'),
-                        isThreeLine: true,
+                        subtitle: Text([
+                          doctor['specialization'],
+                          doctor['workplace'],
+                        ]
+                            .whereType<String>()
+                            .where((item) => item.trim().isNotEmpty)
+                            .join(' · ')),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () {
                           if (widget.selecting) {

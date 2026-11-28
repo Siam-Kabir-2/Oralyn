@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/paper_surface.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen(
@@ -82,12 +83,15 @@ class AuthChoiceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(),
-        body: SafeArea(
+        body: PaperSurface(
+            child: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
             children: [
-              const OralynLogo(),
-              const SizedBox(height: 26),
+              const Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: OralynLogo()),
+              const SizedBox(height: 24),
               Text('Welcome to Oralyn',
                   style: Theme.of(context).textTheme.displaySmall),
               const SizedBox(height: 10),
@@ -99,11 +103,7 @@ class AuthChoiceScreen extends StatelessWidget {
                     ?.copyWith(color: AppColors.secondaryText),
               ),
               const SizedBox(height: 30),
-              Text('CHOOSE YOUR SPACE',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.accent,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5)),
+              const SectionHeader(title: 'Choose an account type'),
               const SizedBox(height: 12),
               _RoleEntry(
                 icon: Icons.person_outline_rounded,
@@ -141,7 +141,7 @@ class AuthChoiceScreen extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        )),
       );
 }
 
@@ -160,7 +160,7 @@ class _RoleEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: onTap,
@@ -176,7 +176,7 @@ class _RoleEntry extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                    color: AppColors.successSoft,
+                    color: AppColors.illustrationWash,
                     borderRadius: BorderRadius.circular(15)),
                 child: Icon(icon, color: AppColors.accent, size: 26),
               ),
@@ -267,7 +267,8 @@ class _AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(),
-        body: SafeArea(
+        body: PaperSurface(
+            child: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(22, 12, 22, 36),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -302,7 +303,7 @@ class _AuthScaffold extends StatelessWidget {
                         width: double.infinity,
                         padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(22),
                           border: Border.all(color: AppColors.divider),
                         ),
@@ -324,6 +325,6 @@ class _AuthScaffold extends StatelessWidget {
               ),
             ],
           ),
-        ),
+        )),
       );
 }

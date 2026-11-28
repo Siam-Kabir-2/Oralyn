@@ -48,10 +48,14 @@ abstract final class AppTheme {
       ],
       textTheme: const TextTheme(
         displaySmall: TextStyle(
-          fontSize: 34,
-          height: 1.08,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -1.1,
+          fontFamily: 'Fraunces',
+          fontVariations: [
+            FontVariation('opsz', 40),
+            FontVariation('wght', 580)
+          ],
+          fontSize: 37,
+          height: 1.05,
+          letterSpacing: -.65,
           color: AppColors.text,
         ),
         headlineMedium: TextStyle(

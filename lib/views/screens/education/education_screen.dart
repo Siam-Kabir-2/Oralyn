@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../widgets/common/app_components.dart';
-import '../../widgets/common/illustrated_panel.dart';
+import '../../widgets/common/illustrated_intro.dart';
 import '../../widgets/common/paper_surface.dart';
 
 class EducationScreen extends StatelessWidget {
@@ -39,17 +40,22 @@ class EducationScreen extends StatelessWidget {
           child: ListView(
         padding: const EdgeInsets.fromLTRB(22, 8, 22, 34),
         children: [
-          const IllustratedPanel(
+          const IllustratedIntro(
             asset: AppArtwork.habits,
-            child: AppHeader(
-              title: 'Understanding oral lesions',
-              subtitle:
-                  'Common changes and when professional assessment matters.',
-            ),
+            title: 'Understanding\noral lesions',
+            description:
+                'Common changes and when professional assessment matters.',
           ),
           const SizedBox(height: 24),
+          const SectionHeader(title: 'What to look for'),
+          const SizedBox(height: 8),
           ...topics.map(
-            (topic) => _Topic(icon: topic.$1, title: topic.$2, body: topic.$3),
+            (topic) => _Topic(
+              icon: topic.$1,
+              title: topic.$2,
+              body: topic.$3,
+              initiallyExpanded: topic.$1 == Icons.warning_amber_rounded,
+            ),
           ),
           const SizedBox(height: 12),
           const SectionHeader(title: 'A 60-second monthly self-check'),
@@ -241,41 +247,47 @@ class _UrgentCareNote extends StatelessWidget {
 }
 
 class _Topic extends StatelessWidget {
-  const _Topic({required this.icon, required this.title, required this.body});
+  const _Topic(
+      {required this.icon,
+      required this.title,
+      required this.body,
+      required this.initiallyExpanded});
   final IconData icon;
   final String title;
   final String body;
+  final bool initiallyExpanded;
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          key: PageStorageKey(title),
+          initiallyExpanded: initiallyExpanded,
+          expansionAnimationStyle: AnimationStyle(
+            duration: AppMotion.durationOf(context, AppMotion.transition),
+            curve: AppMotion.curve,
+          ),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 15),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          leading: CircleAvatar(
+            backgroundColor: initiallyExpanded
+                ? AppColors.warningSoft
+                : AppColors.illustrationWash,
+            foregroundColor:
+                initiallyExpanded ? AppColors.warning : AppColors.accent,
+            child: Icon(icon, size: 19),
+          ),
+          title: Text(title, style: Theme.of(context).textTheme.titleMedium),
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: AppColors.accent, size: 21),
-            ),
-            const SizedBox(height: 14),
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 7),
-            Text(
-              body,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: AppColors.secondaryText),
-            ),
+            Text(body,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: AppColors.secondaryText))
           ],
         ),
       );

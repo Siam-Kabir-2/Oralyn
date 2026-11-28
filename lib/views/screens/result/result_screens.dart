@@ -286,80 +286,52 @@ class _ResultIntroduction extends StatelessWidget {
   final ScreeningResult result;
 
   @override
-  Widget build(BuildContext context) => Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 62),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.illustrationWash, AppColors.surface],
+        ),
+        border: Border.all(color: AppColors.divider),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: AppColors.successSoft,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircleAvatar(
-                        radius: 4,
-                        backgroundColor: AppColors.success,
-                      ),
-                      SizedBox(width: 7),
-                      Text(
-                        'Screening complete',
-                        style: TextStyle(
-                          color: AppColors.success,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(result.status,
-                    style: Theme.of(context).textTheme.displaySmall),
-                const SizedBox(height: 10),
-                Text(
-                  result.summary,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyLarge
-                      ?.copyWith(color: AppColors.secondaryText),
+                const Icon(Icons.check_circle_outline_rounded,
+                    color: AppColors.success, size: 17),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text('Screening complete',
+                      style: type.labelLarge?.copyWith(
+                        color: AppColors.success,
+                        fontSize: 13,
+                      )),
                 ),
               ],
             ),
-          ),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Container(
-              width: 58,
-              height: 74,
-              decoration: BoxDecoration(
-                color: AppColors.accentTint,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: const Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.health_and_safety_outlined,
-                      color: AppColors.ink, size: 24),
-                  SizedBox(height: 5),
-                  Text(
-                    'Oral\nscreening',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 9, height: 1.15),
-                  ),
-                ],
-              ),
+            const SizedBox(height: 13),
+            Semantics(
+              header: true,
+              child: Text(result.status,
+                  style: type.displaySmall?.copyWith(fontSize: 32)),
             ),
-          ),
-        ],
-      );
+            const SizedBox(height: 9),
+            Text(result.summary,
+                style:
+                    type.bodyMedium?.copyWith(color: AppColors.secondaryText)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _AttentionPhoto extends StatelessWidget {

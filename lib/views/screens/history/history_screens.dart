@@ -17,6 +17,7 @@ import '../messages/case_chat_screen.dart';
 import '../../widgets/case_documents_panel.dart';
 import '../../widgets/sandbox_checkout.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/paper_surface.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, this.standalone = false, this.repository});
@@ -58,19 +59,34 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final content = SafeArea(
+    final content = PaperSurface(
+        child: SafeArea(
       child: RefreshIndicator(
         onRefresh: controller.load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(22, widget.standalone ? 6 : 22, 22, 30),
           children: [
-            if (!widget.standalone)
-              const AppHeader(
-                title: 'Screening History',
-                subtitle: 'Review saved screening guidance and next steps.',
+            if (!widget.standalone) ...[
+              const CircleAvatar(
+                radius: 26,
+                backgroundColor: AppColors.illustrationWash,
+                foregroundColor: AppColors.accent,
+                child: Icon(Icons.history_rounded),
               ),
-            if (!widget.standalone) const SizedBox(height: 20),
+              const SizedBox(height: 12),
+              Text('Screening history',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.displaySmall),
+              const SizedBox(height: 8),
+              Text('Review saved screening guidance and next steps.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: AppColors.secondaryText)),
+              const SizedBox(height: 21),
+            ],
             Wrap(
               spacing: 8,
               runSpacing: 4,
@@ -81,8 +97,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       selected: filter == value,
                       onSelected: (_) => setState(() => filter = value),
                       showCheckmark: false,
-                      selectedColor: const Color(0xFFDCEFEB),
-                      backgroundColor: Colors.white,
+                      selectedColor: AppColors.illustrationWash,
+                      backgroundColor: AppColors.surface,
+                      labelStyle: TextStyle(
+                          color: filter == value
+                              ? AppColors.accent
+                              : AppColors.secondaryText),
                       side: const BorderSide(color: AppColors.divider),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -135,7 +155,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ],
         ),
       ),
-    );
+    ));
     if (!widget.standalone) return content;
     return Scaffold(
       appBar: AppBar(title: const Text('Screening History')),

@@ -370,7 +370,7 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                         padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
                         children: [
                   Text('Your workspace',
-                      style: Theme.of(context).textTheme.headlineMedium),
+                      style: Theme.of(context).textTheme.displaySmall),
                   const SizedBox(height: 14),
                   IllustratedPanel(
                     asset: AppArtwork.workspace,
@@ -413,13 +413,13 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
                   Row(children: [
                     Expanded(
                       child: _WorkspaceAction(
                         icon: Icons.folder_open_outlined,
                         label: 'Cases',
-                        color: AppColors.accentTint,
+                        color: AppColors.illustrationWash,
                         onTap: () => setState(() {
                           cases = service.cases();
                           tab = 1;
@@ -833,7 +833,9 @@ class _WorkspaceAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: color,
-        borderRadius: BorderRadius.circular(18),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: AppColors.divider)),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(18),
@@ -843,7 +845,7 @@ class _WorkspaceAction extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  Icon(icon, color: AppColors.ink, size: 23),
+                  Icon(icon, color: AppColors.accent, size: 23),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(label,

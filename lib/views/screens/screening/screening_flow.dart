@@ -16,6 +16,7 @@ import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/artwork_card.dart';
+import '../../widgets/common/paper_surface.dart';
 
 class ScreeningPreparationScreen extends StatefulWidget {
   const ScreeningPreparationScreen({super.key});
@@ -55,76 +56,87 @@ class _ScreeningPreparationScreenState
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Screening preparation')),
-        body: SafeArea(
-          child: Column(children: [
-            Expanded(
-                child: ListView(
-              padding: const EdgeInsets.fromLTRB(22, 2, 22, 22),
-              children: [
-                const AppHeader(
-                  title: 'Take a useful oral photo',
-                  subtitle:
-                      'Good image quality helps the screening model review visible details.',
-                ),
-                const SizedBox(height: 22),
-                const ArtworkCard(
-                  asset: 'assets/images/screening_photo_card.webp',
-                  minimumHeight: 160,
-                  scrim: LinearGradient(
-                    colors: [
-                      Color(0xF009211C),
-                      Color(0x7009211C),
-                      Color(0x0009211C)
-                    ],
-                    stops: [0, .54, .88],
+        body: PaperSurface(
+          child: SafeArea(
+            child: Column(children: [
+              Expanded(
+                  child: ListView(
+                padding: const EdgeInsets.fromLTRB(22, 2, 22, 22),
+                children: [
+                  const AppHeader(
+                    title: 'Take a useful oral photo',
+                    subtitle:
+                        'Good image quality helps the screening model review visible details.',
                   ),
-                  child: FractionallySizedBox(
-                    widthFactor: .64,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Clear, close, well lit',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        height: 1.15,
+                  const SizedBox(height: 22),
+                  const ArtworkCard(
+                    asset: 'assets/images/screening_photo_card.webp',
+                    minimumHeight: 160,
+                    scrim: LinearGradient(
+                      colors: [
+                        Color(0xF009211C),
+                        Color(0x7009211C),
+                        Color(0x0009211C)
+                      ],
+                      stops: [0, .54, .88],
+                    ),
+                    child: FractionallySizedBox(
+                      widthFactor: .64,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Clear, close, well lit',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                for (final (index, instruction) in _instructions.indexed)
-                  _Instruction(
-                    index: index + 1,
-                    icon: instruction.$1,
-                    title: instruction.$2,
-                    subtitle: instruction.$3,
+                  const SizedBox(height: 22),
+                  const SectionHeader(title: 'Photo checklist'),
+                  const SizedBox(height: 10),
+                  for (final (index, instruction) in _instructions.indexed)
+                    _Instruction(
+                      index: index + 1,
+                      icon: instruction.$1,
+                      title: instruction.$2,
+                      subtitle: instruction.$3,
+                    ),
+                  const _PrivacyNote(),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: SwitchListTile.adaptive(
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 6),
+                      value: saveToHistory,
+                      onChanged: (value) =>
+                          setState(() => saveToHistory = value),
+                      title: const Text('Save screening automatically'),
+                      subtitle: const Text(
+                          'Save the image and result to your private History after analysis.'),
+                    ),
                   ),
-                const _PrivacyNote(),
-                const SizedBox(height: 12),
-                Card(
-                  child: SwitchListTile.adaptive(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    value: saveToHistory,
-                    onChanged: (value) => setState(() => saveToHistory = value),
-                    title: const Text('Save screening automatically'),
-                    subtitle: const Text(
-                        'Save the image and result to your private History after analysis.'),
-                  ),
+                ],
+              )),
+              Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.divider)),
                 ),
-              ],
-            )),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
-              child: PrimaryButton(
-                label: 'Open Camera',
-                onPressed: () => Navigator.pushNamed(context, AppRoutes.capture,
-                    arguments: saveToHistory),
-                icon: Icons.camera_alt_outlined,
+                padding: const EdgeInsets.fromLTRB(22, 12, 22, 14),
+                child: PrimaryButton(
+                  label: 'Open Camera',
+                  onPressed: () => Navigator.pushNamed(
+                      context, AppRoutes.capture,
+                      arguments: saveToHistory),
+                  icon: Icons.camera_alt_outlined,
+                ),
               ),
-            ),
-          ]),
+            ]),
+          ),
         ),
       );
 }
@@ -145,7 +157,7 @@ class _Instruction extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.divider)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -153,7 +165,7 @@ class _Instruction extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                  color: const Color(0xFFE7F2F0),
+                  color: AppColors.surfaceMuted,
                   borderRadius: BorderRadius.circular(13)),
               child: Icon(icon, color: AppColors.teal, size: 21)),
           const SizedBox(width: 13),
@@ -181,8 +193,7 @@ class _PrivacyNote extends StatelessWidget {
         margin: const EdgeInsets.only(top: 6),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-            color: const Color(0xFFEAF2F6),
-            borderRadius: BorderRadius.circular(14)),
+            color: AppColors.cyanSoft, borderRadius: BorderRadius.circular(14)),
         child:
             const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.lock_outline_rounded, color: AppColors.blue, size: 20),

@@ -18,8 +18,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: const TextScaler.linear(1.6)),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: const TextScaler.linear(1.6),
+          disableAnimations: true,
+        ),
         child: child!,
       ),
       home: MainShell(
@@ -57,7 +59,9 @@ void main() {
     ]) {
       final cardTitle = find.text(shortcut);
       await tester.scrollUntilVisible(cardTitle, 120);
-      await tester.ensureVisible(cardTitle);
+      await Scrollable.ensureVisible(tester.element(cardTitle), alignment: .5);
+      await tester.pumpAndSettle();
+      expect(cardTitle.hitTestable(), findsOneWidget);
       await tester.tap(cardTitle);
       await tester.pumpAndSettle();
       expect(find.text(destination), findsOneWidget);
@@ -81,7 +85,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.tap(find.byTooltip('Start a screening'));
     await tester.pumpAndSettle();
     expect(find.text('Screening detail'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
@@ -125,7 +129,7 @@ void main() {
       }),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.tap(find.byTooltip('Start a screening'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Open result'));
     await tester.pumpAndSettle();

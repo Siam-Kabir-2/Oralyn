@@ -9,9 +9,24 @@ abstract final class AppTheme {
       seedColor: AppColors.teal,
       brightness: Brightness.light,
       primary: AppColors.ink,
+      onPrimary: Colors.white,
+      primaryContainer: AppColors.mint,
+      onPrimaryContainer: AppColors.ink,
       secondary: AppColors.teal,
+      onSecondary: Colors.white,
+      secondaryContainer: AppColors.mint,
+      onSecondaryContainer: AppColors.ink,
       surface: AppColors.surface,
+      onSurface: AppColors.text,
+      onSurfaceVariant: AppColors.secondaryText,
+      surfaceContainerLow: AppColors.surface,
+      surfaceContainer: AppColors.surfaceMuted,
+      surfaceContainerHigh: AppColors.paperTint,
+      outline: AppColors.controlOutline,
+      outlineVariant: AppColors.divider,
       error: AppColors.danger,
+      errorContainer: AppColors.dangerSoft,
+      onErrorContainer: AppColors.danger,
     );
     return ThemeData(
       useMaterial3: true,
@@ -44,6 +59,13 @@ abstract final class AppTheme {
           height: 1.2,
           fontWeight: FontWeight.w700,
           letterSpacing: -.45,
+          color: AppColors.text,
+        ),
+        headlineSmall: TextStyle(
+          fontSize: 23,
+          height: 1.18,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -.35,
           color: AppColors.text,
         ),
         titleLarge: TextStyle(
@@ -116,15 +138,29 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
           foregroundColor: AppColors.ink,
-          side: const BorderSide(color: AppColors.divider),
+          side: const BorderSide(color: AppColors.controlOutline),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
-      navigationBarTheme: const NavigationBarThemeData(
+      navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.mint,
         elevation: 0,
+        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+              color: states.contains(WidgetState.selected)
+                  ? AppColors.ink
+                  : AppColors.secondaryText,
+              size: 23,
+            )),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? AppColors.ink : AppColors.secondaryText,
+          );
+        }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -136,11 +172,11 @@ abstract final class AppTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.divider),
+          borderSide: const BorderSide(color: AppColors.controlOutline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.divider),
+          borderSide: const BorderSide(color: AppColors.controlOutline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

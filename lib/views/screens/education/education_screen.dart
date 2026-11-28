@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/artwork_card.dart';
+import '../../widgets/common/paper_surface.dart';
 
 class EducationScreen extends StatelessWidget {
   const EducationScreen({super.key});
@@ -33,7 +34,8 @@ class EducationScreen extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Oral Health Guide')),
-      body: ListView(
+      body: PaperSurface(
+          child: ListView(
         padding: const EdgeInsets.fromLTRB(22, 8, 22, 34),
         children: [
           ArtworkCard(
@@ -54,7 +56,8 @@ class EducationScreen extends StatelessWidget {
                 const SizedBox(height: 6),
                 const Text(
                   'A short guide to common changes and when professional assessment matters.',
-                  style: TextStyle(color: Color(0xFFE5EFE8), height: 1.4),
+                  style:
+                      TextStyle(color: AppColors.onArtworkMuted, height: 1.4),
                 ),
               ],
             ),
@@ -77,7 +80,7 @@ class EducationScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF2F6),
+              color: AppColors.cyanSoft,
               borderRadius: BorderRadius.circular(15),
             ),
             child: const Row(
@@ -95,7 +98,7 @@ class EducationScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

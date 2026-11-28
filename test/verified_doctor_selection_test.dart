@@ -43,6 +43,12 @@ void main() {
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(find.text('Synthetic Verified Doctor'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'no match');
+    await tester.pumpAndSettle();
+    expect(find.text('No verified Doctor profiles match this search.'),
+        findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Synthetic Verified Doctor'));
     await tester.pumpAndSettle();
     expect(chosen?['directory_id'], '40000000-0000-4000-8000-000000000001');

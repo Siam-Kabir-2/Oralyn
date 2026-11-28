@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/doctor_case_service.dart';
 import '../../widgets/common/artwork_card.dart';
+import '../../widgets/common/paper_surface.dart';
 
 /// Public professional details come from verified Doctor records only.
 class VerifiedDoctorDirectory extends StatefulWidget {
@@ -34,7 +35,8 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => PaperSurface(
+          child: ListView(
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 30),
         children: [
           if (widget.selecting) ...[
@@ -60,7 +62,8 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
                   const SizedBox(height: 6),
                   const Text(
                     'Browse verified doctors. To share a case, open a screening result or History.',
-                    style: TextStyle(color: Color(0xFFE5EFE8), height: 1.4),
+                    style:
+                        TextStyle(color: AppColors.onArtworkMuted, height: 1.4),
                   ),
                 ],
               ),
@@ -69,9 +72,18 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
           TextField(
             controller: search,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              hintText: 'Search name, specialty or workplace',
-              prefixIcon: Icon(Icons.search_rounded),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Name, specialty or workplace',
+              labelText: 'Search doctors',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(search.clear),
+                    ),
             ),
           ),
           const SizedBox(height: 18),
@@ -109,7 +121,7 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFE5F4EF),
+                          backgroundColor: AppColors.mint,
                           foregroundColor: AppColors.teal,
                           child: Icon(Icons.verified_rounded),
                         ),
@@ -144,7 +156,7 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
             },
           ),
         ],
-      );
+      ));
 }
 
 class VerifiedDoctorDetail extends StatelessWidget {

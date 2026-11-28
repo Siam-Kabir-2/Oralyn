@@ -5,11 +5,14 @@ import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../services/doctor_case_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/case_message_service.dart';
 import '../../widgets/case_documents_panel.dart';
 import '../../widgets/common/artwork_card.dart';
+import '../../widgets/common/paper_surface.dart';
+import '../../widgets/common/tab_transition.dart';
 import '../home/main_shell.dart';
 import '../messages/case_chat_screen.dart';
 import 'doctor_account_screens.dart';
@@ -357,194 +360,219 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                               AppRoutes.authChoice, (_) => false);
                   }),
             ]),
-        body: IndexedStack(index: tab, children: [
-          SafeArea(
-              child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-                  children: [
-                Text('Your workspace',
-                    style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: 14),
-                ArtworkCard(
-                  asset: 'assets/images/doctor_workspace_card.webp',
-                  minimumHeight: 164,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(doctor?['display_name'] as String? ?? 'Doctor',
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(color: Colors.white)),
-                      Text(
-                          doctor?['specialization'] as String? ??
-                              'Care professional',
-                          style: const TextStyle(color: Color(0xFFE5EFE8))),
-                      const SizedBox(height: 8),
-                      Text(
-                        verified
-                            ? 'Verification active'
-                            : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
-                        style: const TextStyle(
-                            color: AppColors.tealBright,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700),
+        body: TabTransition(
+          index: tab,
+          child: IndexedStack(index: tab, children: [
+            PaperSurface(
+                child: SafeArea(
+                    child: ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+                        children: [
+                  Text('Your workspace',
+                      style: Theme.of(context).textTheme.headlineMedium),
+                  const SizedBox(height: 14),
+                  ArtworkCard(
+                    asset: 'assets/images/doctor_workspace_card.webp',
+                    minimumHeight: 164,
+                    padding: const EdgeInsets.all(19),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(doctor?['display_name'] as String? ?? 'Doctor',
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(color: Colors.white)),
+                        Text(
+                            doctor?['specialization'] as String? ??
+                                'Care professional',
+                            style: const TextStyle(
+                                color: AppColors.onArtworkMuted)),
+                        const SizedBox(height: 8),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: const Color(0x22FFFFFF),
+                            border: Border.all(color: const Color(0x33FFFFFF)),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 5),
+                            child: Text(
+                              verified
+                                  ? 'Verification active'
+                                  : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
+                              style: TextStyle(
+                                  color: verified
+                                      ? AppColors.tealBright
+                                      : AppColors.warningSoft,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(children: [
+                    Expanded(
+                      child: _WorkspaceAction(
+                        icon: Icons.folder_open_outlined,
+                        label: 'Cases',
+                        color: AppColors.mint,
+                        onTap: () => setState(() {
+                          cases = service.cases();
+                          tab = 1;
+                        }),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(children: [
-                  Expanded(
-                    child: _WorkspaceAction(
-                      icon: Icons.folder_open_outlined,
-                      label: 'Cases',
-                      color: AppColors.mint,
-                      onTap: () => setState(() {
-                        cases = service.cases();
-                        tab = 1;
-                      }),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _WorkspaceAction(
-                      icon: Icons.chat_bubble_outline,
-                      label: 'Messages',
-                      color: AppColors.cyanSoft,
-                      onTap: () => setState(() => tab = 3),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _WorkspaceAction(
+                        icon: Icons.chat_bubble_outline,
+                        label: 'Messages',
+                        color: AppColors.surface,
+                        onTap: () => setState(() => tab = 3),
+                      ),
                     ),
-                  ),
-                ]),
-                if (verified)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.account_balance_wallet_outlined),
-                      label: const Text('Sandbox earnings'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const SandboxEarningsScreen(),
+                  ]),
+                  if (verified)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.account_balance_wallet_outlined),
+                        label: const Text('Sandbox earnings'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SandboxEarningsScreen(),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                const SizedBox(height: 22),
-                Row(children: [
-                  Expanded(
-                    child: Text('Recent assignments',
-                        style: Theme.of(context).textTheme.titleLarge),
-                  ),
-                  IconButton(
-                    tooltip: 'Refresh cases',
-                    icon: const Icon(Icons.refresh_rounded),
-                    onPressed: () => setState(() => cases = service.cases()),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(() => tab = 1),
-                    child: const Text('View all'),
-                  ),
-                ]),
-                const SizedBox(height: 6),
-                if (verified)
-                  FutureBuilder<List<Map<String, dynamic>>>(
-                    future: cases,
-                    builder: (context, snapshot) {
-                      if (snapshot.hasError)
-                        return TextButton(
-                            onPressed: () => setState(() {
-                                  cases = service.cases();
-                                }),
-                            child:
-                                const Text('Could not load cases. Try again'));
-                      if (!snapshot.hasData)
-                        return const Center(child: CircularProgressIndicator());
-                      if (snapshot.data!.isEmpty)
-                        return const _WorkspaceEmpty();
-                      final rows = snapshot.data!;
-                      return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ...rows.take(3).map((caseRow) {
-                              final request = caseRow['review_requests']
-                                  as Map<String, dynamic>;
-                              return Card(
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  child: ListTile(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 14, vertical: 2),
-                                    leading: const CircleAvatar(
-                                      backgroundColor: AppColors.successSoft,
-                                      child: Icon(Icons.assignment_outlined,
-                                          color: AppColors.teal),
-                                    ),
-                                    title: Text(
-                                        'Case ${_caseCode(request['screening_id'])}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis),
-                                    subtitle: Text(
-                                        '${_caseStatus(request['status'])} · ${_caseDate(caseRow['assigned_at'])}'),
-                                    trailing:
-                                        const Icon(Icons.chevron_right_rounded),
-                                    onTap: () async {
-                                      await Navigator.push(
-                                          context,
-                                          MaterialPageRoute<void>(
-                                              builder: (_) => DoctorCaseScreen(
-                                                  assignmentId: caseRow['id']
-                                                      as String)));
-                                      if (mounted) {
-                                        setState(() {
-                                          cases = service.cases();
-                                        });
-                                      }
-                                    },
-                                  ));
-                            }),
-                          ]);
-                    },
-                  ),
-              ])),
-          if (verified && tab == 1)
-            _DoctorCaseQueue(
-              cases: cases,
-              onRefresh: refreshCases,
-              reviewsOnly: false,
-            )
-          else
-            const SizedBox(),
-          if (verified && tab == 2)
-            _DoctorCaseQueue(
-              cases: cases,
-              onRefresh: refreshCases,
-              reviewsOnly: true,
-            )
-          else
-            const SizedBox(),
-          if (tab == 3)
-            selectedConversation == null
-                ? DoctorMessagesScreen(
-                    embedded: true,
-                    service: messageService,
-                    onOpen: (conversation) =>
-                        setState(() => selectedConversation = conversation),
-                  )
-                : CaseThreadScreen(
-                    conversation: selectedConversation!,
-                    isDoctor: true,
-                    embedded: true,
-                    service: messageService,
-                    onBack: () => setState(() => selectedConversation = null),
-                  )
-          else
-            const SizedBox(),
-          if (tab == 4)
-            DoctorProfileScreen(embedded: true, caseService: service)
-          else
-            const SizedBox(),
-        ]),
+                  const SizedBox(height: 22),
+                  Row(children: [
+                    Expanded(
+                      child: Text('Recent assignments',
+                          style: Theme.of(context).textTheme.titleLarge),
+                    ),
+                    IconButton(
+                      tooltip: 'Refresh cases',
+                      icon: const Icon(Icons.refresh_rounded),
+                      onPressed: () => setState(() => cases = service.cases()),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() => tab = 1),
+                      child: const Text('View all'),
+                    ),
+                  ]),
+                  const SizedBox(height: 6),
+                  if (verified)
+                    FutureBuilder<List<Map<String, dynamic>>>(
+                      future: cases,
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError)
+                          return TextButton(
+                              onPressed: () => setState(() {
+                                    cases = service.cases();
+                                  }),
+                              child: const Text(
+                                  'Could not load cases. Try again'));
+                        if (!snapshot.hasData)
+                          return const Center(
+                              child: CircularProgressIndicator());
+                        if (snapshot.data!.isEmpty)
+                          return const _WorkspaceEmpty();
+                        final rows = snapshot.data!;
+                        return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ...rows.take(3).map((caseRow) {
+                                final request = caseRow['review_requests']
+                                    as Map<String, dynamic>;
+                                return Card(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    child: ListTile(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                              horizontal: 14, vertical: 2),
+                                      leading: const CircleAvatar(
+                                        backgroundColor: AppColors.successSoft,
+                                        child: Icon(Icons.assignment_outlined,
+                                            color: AppColors.teal),
+                                      ),
+                                      title: Text(
+                                          'Case ${_caseCode(request['screening_id'])}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis),
+                                      subtitle: Text(
+                                          '${_caseStatus(request['status'])} · ${_caseDate(caseRow['assigned_at'])}'),
+                                      trailing: const Icon(
+                                          Icons.chevron_right_rounded),
+                                      onTap: () async {
+                                        await Navigator.push(
+                                            context,
+                                            MaterialPageRoute<void>(
+                                                builder: (_) =>
+                                                    DoctorCaseScreen(
+                                                        assignmentId:
+                                                            caseRow['id']
+                                                                as String)));
+                                        if (mounted) {
+                                          setState(() {
+                                            cases = service.cases();
+                                          });
+                                        }
+                                      },
+                                    ));
+                              }),
+                            ]);
+                      },
+                    ),
+                ]))),
+            if (verified && tab == 1)
+              _DoctorCaseQueue(
+                cases: cases,
+                onRefresh: refreshCases,
+                reviewsOnly: false,
+              )
+            else
+              const SizedBox(),
+            if (verified && tab == 2)
+              _DoctorCaseQueue(
+                cases: cases,
+                onRefresh: refreshCases,
+                reviewsOnly: true,
+              )
+            else
+              const SizedBox(),
+            if (tab == 3)
+              selectedConversation == null
+                  ? DoctorMessagesScreen(
+                      embedded: true,
+                      service: messageService,
+                      onOpen: (conversation) =>
+                          setState(() => selectedConversation = conversation),
+                    )
+                  : CaseThreadScreen(
+                      conversation: selectedConversation!,
+                      isDoctor: true,
+                      embedded: true,
+                      service: messageService,
+                      onBack: () => setState(() => selectedConversation = null),
+                    )
+            else
+              const SizedBox(),
+            if (tab == 4)
+              DoctorProfileScreen(embedded: true, caseService: service)
+            else
+              const SizedBox(),
+          ]),
+        ),
         bottomNavigationBar: NavigationBar(
+          animationDuration:
+              AppMotion.durationOf(context, AppMotion.transition),
           selectedIndex: tab,
           onDestinationSelected: (value) => setState(() {
             if (value != 3) selectedConversation = null;

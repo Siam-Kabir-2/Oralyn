@@ -9,6 +9,7 @@ import '../../../services/screening_history_updates.dart';
 import '../../../services/review_request_service.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/artwork_card.dart';
+import '../../widgets/common/paper_surface.dart';
 import '../messages/case_chat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -65,100 +66,114 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          children: [
-            const _HomeHeader(),
-            const SizedBox(height: 22),
-            _ScreeningHero(
-              onTap: () => Navigator.pushNamed(context, AppRoutes.preparation),
-            ),
-            const SizedBox(height: 20),
-            Text('Explore care', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 10),
-            const _CareShortcuts(),
-            const SizedBox(height: 22),
-            SectionHeader(
-              title: 'Recent screening',
-              action: 'View all',
-              onTap: () => Navigator.pushNamed(context, AppRoutes.history),
-            ),
-            const SizedBox(height: 12),
-            FutureBuilder<List<ScreeningResult>>(
-              future: history,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const SizedBox(
-                    height: 90,
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snapshot.hasError) {
-                  return const _HomeMessage(
-                    'Recent screening is unavailable. Open History to try again.',
-                  );
-                }
-                final results = snapshot.data ?? const <ScreeningResult>[];
-                if (results.isEmpty) {
-                  return const _NoRecentScreening();
-                }
-                final recent = results.first;
-                return ScreeningCard(
-                  result: recent,
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.historyDetail,
-                    arguments: recent,
+    return PaperSurface(
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                children: [
+                  const _HomeHeader(),
+                  const SizedBox(height: 18),
+                  _ScreeningHero(
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.preparation),
                   ),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            FutureBuilder<List<ReviewRequestStatus>>(
-              future: reviews,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const SizedBox(
-                      height: 48,
-                      child: Center(child: CircularProgressIndicator()));
-                }
-                if (snapshot.hasError) {
-                  return const _HomeMessage(
-                      'Doctor review status is unavailable.');
-                }
-                final requests = snapshot.data!;
-                final pending = requests
-                    .where((item) =>
-                        item.status != 'reviewed' && item.status != 'closed')
-                    .length;
-                final completed = requests
-                    .where((item) =>
-                        item.status == 'reviewed' || item.status == 'closed')
-                    .length;
-                return Semantics(
-                  label:
-                      '$pending pending Doctor reviews, $completed completed Doctor reviews',
-                  child: Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.rate_review_outlined,
-                          color: AppColors.teal),
-                      title: const Text('Doctor reviews'),
-                      subtitle: Text('$pending pending · $completed completed'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () =>
-                          Navigator.pushNamed(context, AppRoutes.history),
-                    ),
+                  const SizedBox(height: 22),
+                  Text('Explore care',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 10),
+                  const _CareShortcuts(),
+                  const SizedBox(height: 22),
+                  SectionHeader(
+                    title: 'Recent screening',
+                    action: 'View all',
+                    onTap: () =>
+                        Navigator.pushNamed(context, AppRoutes.history),
                   ),
-                );
-              },
+                  const SizedBox(height: 12),
+                  FutureBuilder<List<ScreeningResult>>(
+                    future: history,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const SizedBox(
+                          height: 90,
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                      if (snapshot.hasError) {
+                        return const _HomeMessage(
+                          'Recent screening is unavailable. Open History to try again.',
+                        );
+                      }
+                      final results =
+                          snapshot.data ?? const <ScreeningResult>[];
+                      if (results.isEmpty) {
+                        return const _NoRecentScreening();
+                      }
+                      final recent = results.first;
+                      return ScreeningCard(
+                        result: recent,
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.historyDetail,
+                          arguments: recent,
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  FutureBuilder<List<ReviewRequestStatus>>(
+                    future: reviews,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const SizedBox(
+                            height: 48,
+                            child: Center(child: CircularProgressIndicator()));
+                      }
+                      if (snapshot.hasError) {
+                        return const _HomeMessage(
+                            'Doctor review status is unavailable.');
+                      }
+                      final requests = snapshot.data!;
+                      final pending = requests
+                          .where((item) =>
+                              item.status != 'reviewed' &&
+                              item.status != 'closed')
+                          .length;
+                      final completed = requests
+                          .where((item) =>
+                              item.status == 'reviewed' ||
+                              item.status == 'closed')
+                          .length;
+                      return Semantics(
+                        label:
+                            '$pending pending Doctor reviews, $completed completed Doctor reviews',
+                        child: Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.rate_review_outlined,
+                                color: AppColors.teal),
+                            title: const Text('Doctor reviews'),
+                            subtitle:
+                                Text('$pending pending · $completed completed'),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () =>
+                                Navigator.pushNamed(context, AppRoutes.history),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  const _HealthNote(),
+                ],
+              ),
             ),
-            const SizedBox(height: 14),
-            const _HealthNote(),
-          ],
+          ),
         ),
       ),
     );
@@ -185,7 +200,7 @@ class _NoRecentScreening extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.divider),
         ),
@@ -210,16 +225,19 @@ class _HomeHeader extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 42,
-          height: 42,
-          decoration: const BoxDecoration(
-            color: AppColors.peachSoft,
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: AppColors.mint,
+            border: Border.all(color: AppColors.divider),
             shape: BoxShape.circle,
           ),
           child: Center(
             child: Text(initials,
-                style:
-                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700)),
           ),
         ),
         const SizedBox(width: 12),
@@ -234,13 +252,19 @@ class _HomeHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 displayName,
-                style: Theme.of(context).textTheme.titleMedium,
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ],
           ),
         ),
         IconButton.filledTonal(
           tooltip: 'Case messages',
+          style: IconButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            backgroundColor: AppColors.surface,
+            foregroundColor: AppColors.ink,
+            side: const BorderSide(color: AppColors.divider),
+          ),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => const CaseConversationsScreen(isDoctor: false),
           )),
@@ -257,97 +281,73 @@ class _ScreeningHero extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: ColoredBox(
-          color: const Color(0xFF102F29),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Image.asset(
-                  'assets/images/home_screening_hero.webp',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.centerRight,
-                  excludeFromSemantics: true,
-                ),
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
+          final fullWidth = largeText || constraints.maxWidth < 310;
+          final textTheme = Theme.of(context).textTheme;
+          return ArtworkCard(
+            asset: 'assets/images/home_screening_hero.webp',
+            imageAlignment: Alignment.centerRight,
+            minimumHeight: fullWidth ? 210 : 238,
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+            scrim: fullWidth
+                ? const LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [Color(0xBA102D26), Color(0xFF102D26)],
+                  )
+                : const LinearGradient(
+                    colors: [
+                      Color(0xFF102D26),
+                      Color(0xF0102D26),
+                      Color(0x00102D26),
+                    ],
+                    stops: [0, .46, .91],
+                  ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: fullWidth
+                    ? constraints.maxWidth
+                    : ((constraints.maxWidth - 40) * .62)
+                        .clamp(185.0, 295.0)
+                        .toDouble(),
               ),
-              const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0xFF102F29),
-                        Color(0xEA102F29),
-                        Color(0x00102F29)
-                      ],
-                      stops: [0, .39, .89],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Oral screening',
+                    style: textTheme.headlineMedium?.copyWith(
+                      color: Colors.white,
+                      fontSize: 31,
+                      letterSpacing: -.75,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 9),
+                  Text(
+                    'Take a photo of the area you’re concerned about for guidance on next steps.',
+                    style: textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.onArtworkMuted),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: onTap,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.mint,
+                      foregroundColor: AppColors.ink,
+                      minimumSize: const Size(0, 49),
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
+                    ),
+                    icon: const Icon(Icons.camera_alt_outlined, size: 19),
+                    label: const Text('Start screening'),
+                  ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 25, 22, 24),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final largeText =
-                        MediaQuery.textScalerOf(context).scale(16) > 20;
-                    final useFullWidth =
-                        largeText || constraints.maxWidth < 245;
-                    final textWidth = useFullWidth
-                        ? constraints.maxWidth
-                        : (constraints.maxWidth * .64)
-                            .clamp(165.0, 340.0)
-                            .toDouble();
-                    final textTheme = Theme.of(context).textTheme;
-                    final content = Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('Oral screening',
-                            style: textTheme.headlineMedium?.copyWith(
-                              color: Colors.white,
-                              fontSize: 30,
-                              letterSpacing: -.7,
-                            )),
-                        const SizedBox(height: 8),
-                        Text(
-                            'Take a photo of a visible concern to get guidance on what to do next.',
-                            style: textTheme.bodyMedium
-                                ?.copyWith(color: const Color(0xFFF0F8F3))),
-                        const SizedBox(height: 19),
-                        FilledButton.icon(
-                          onPressed: onTap,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.mint,
-                            foregroundColor: AppColors.ink,
-                            minimumSize: const Size(0, 48),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                          ),
-                          icon: const Icon(Icons.camera_alt_outlined, size: 19),
-                          label: const Text('Start screening'),
-                        ),
-                      ],
-                    );
-                    return SizedBox(
-                      width: textWidth,
-                      child: useFullWidth
-                          ? DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: const Color(0xEE102F29),
-                                borderRadius: BorderRadius.circular(19),
-                              ),
-                              child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: content),
-                            )
-                          : content,
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       );
 }
 
@@ -361,7 +361,7 @@ class _CareShortcuts extends StatelessWidget {
     final captionStyle = Theme.of(context)
         .textTheme
         .bodySmall
-        ?.copyWith(color: const Color(0xFFE5EFE8));
+        ?.copyWith(color: AppColors.onArtworkMuted);
     final shortcuts = [
       (
         'Oral health',
@@ -391,6 +391,7 @@ class _CareShortcuts extends StatelessWidget {
               width: tileWidth,
               child: ArtworkCard(
                 asset: asset,
+                padding: const EdgeInsets.fromLTRB(13, 16, 13, 13),
                 onTap: () => Navigator.pushNamed(context, route),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -406,9 +407,19 @@ class _CareShortcuts extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const ExcludeSemantics(
-                      child: Icon(Icons.arrow_forward_rounded,
-                          color: Colors.white, size: 18),
+                    const SizedBox(width: 5),
+                    ExcludeSemantics(
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: const Color(0x26FFFFFF),
+                          border: Border.all(color: const Color(0x45FFFFFF)),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.arrow_outward_rounded,
+                            color: Colors.white, size: 17),
+                      ),
                     ),
                   ],
                 ),
@@ -427,7 +438,8 @@ class _HealthNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1EDE4),
+          color: AppColors.warningSoft,
+          border: Border.all(color: const Color(0xFFE5D6C2)),
           borderRadius: BorderRadius.circular(19),
         ),
         child: Row(
@@ -437,7 +449,7 @@ class _HealthNote extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 shape: BoxShape.circle,
               ),
               child: const Icon(

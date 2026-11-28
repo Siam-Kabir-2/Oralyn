@@ -17,6 +17,7 @@ import '../../views/screens/referral/referral_screen.dart';
 import '../../views/screens/result/result_screens.dart';
 import '../../views/screens/screening/screening_flow.dart';
 import '../../views/screens/settings/api_settings_screen.dart';
+import '../theme/app_motion.dart';
 
 abstract final class AppRoutes {
   static const splash = '/';
@@ -125,21 +126,23 @@ abstract final class AppRoutes {
     };
     return PageRouteBuilder<dynamic>(
       settings: settings,
-      transitionDuration: const Duration(milliseconds: 220),
-      reverseTransitionDuration: const Duration(milliseconds: 180),
+      transitionDuration: AppMotion.transition,
+      reverseTransitionDuration: AppMotion.exit,
       pageBuilder: (_, animation, __) => _AuthRoute(
         routeName: settings.name,
         child: page,
       ),
-      transitionsBuilder: (_, animation, __, child) {
+      transitionsBuilder: (context, animation, _, child) {
+        if (!AppMotion.enabledOf(context)) return child;
+        final progress = animation.drive(CurveTween(curve: AppMotion.curve));
         final offset = Tween(
-          begin: const Offset(.035, 0),
+          begin: const Offset(0, .022),
           end: Offset.zero,
-        ).chain(CurveTween(curve: Curves.easeOutCubic));
+        );
         return FadeTransition(
-          opacity: animation,
+          opacity: progress,
           child: SlideTransition(
-            position: animation.drive(offset),
+            position: progress.drive(offset),
             child: child,
           ),
         );

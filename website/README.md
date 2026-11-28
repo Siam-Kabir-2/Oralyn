@@ -2,6 +2,23 @@
 
 A master repository of clinical and administrative web portals powering the Oralyn Tele-Healthcare Ecosystem.
 
+## Shared app and web portal
+
+The current React portal is in [`website/portal/`](portal/README.md). It provides `/patient`, `/doctor`, `/lab`, and `/admin` on one origin. The Admin **Labs** tab manages facility and staff access. Use the FastAPI backend and database migrations from [the app and backend integration branch](https://github.com/Siam-Kabir-2/Oralyn/tree/codex/oralyn-integration).
+
+Open PowerShell in this repository and start the portal from `website/`. Copy and fill the public configuration with the shared backend origin and the same Clerk publishable key as Flutter.
+
+```powershell
+Set-Location website
+Copy-Item portal/.env.example portal/.env.local
+npm run setup:portals
+npm run dev
+```
+
+Open `http://localhost:5173/admin` for the Admin portal. See the [setup and manual verification guide](portal/README.md) for the role and database prerequisites.
+
+## Standalone portal suite
+
 ```
 website/
 ├── admin/                 # Superadmin Portal (Port 3000 / API: 5000)

@@ -4,6 +4,11 @@
   "description": "Oralyn Master Web Suite: Superadmin, Doctor, Patient, and Pathology Lab Portals",
   "private": true,
   "scripts": {
+    "setup:portals": "npm --prefix portal ci",
+    "dev": "npm --prefix portal run dev",
+    "build": "npm --prefix portal run build",
+    "preview": "npm --prefix portal run preview",
+    "test": "npm --prefix portal test",
     "start:admin:backend": "cd admin/backend && node src/server.js",
     "start:admin:frontend": "cd admin/frontend && npx vite --port 3000",
     "start:doctor": "cd doctor && npx vite --port 3010",

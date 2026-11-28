@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { formatDate, ResourceStatus, useResource } from './resources';
 import { AdminSandboxFinance } from './SandboxFinance';
+import AdminLabs from './AdminLabs';
 
 const pageSize = 25;
 const verificationActions = {
@@ -19,6 +20,9 @@ const eventLabels = {
   doctor_fee_updated: 'Consultation fee updated',
   patient_banned: 'Patient restricted',
   patient_unbanned: 'Patient restriction lifted',
+  lab_facility_created: 'Lab facility created',
+  lab_staff_assigned: 'Lab staff assigned',
+  lab_staff_removed: 'Lab staff removed',
 };
 const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'BDT' });
 
@@ -303,7 +307,7 @@ function Activity({ api }) {
 
 export default function AdminPortal({ api }) {
   const [section, setSection] = useState('Doctors');
-  const views = { Doctors, Patients, Activity, Finance: AdminSandboxFinance };
+  const views = { Doctors, Patients, Labs: AdminLabs, Activity, Finance: AdminSandboxFinance };
   const View = views[section];
   return (
     <div className="stack">

@@ -10,12 +10,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.core.auth import AuthenticatedUser, authenticated_user
-from app.persistence.supabase import PersistenceConflict, PersistenceUnavailable, SupabaseRepository
+from app.persistence.supabase import CareRequestError, PersistenceConflict, PersistenceUnavailable, SupabaseRepository
+from app.services.clerk_profile import ClerkProfileUnavailable
 
 
 router = APIRouter(prefix="/admin", tags=["administration"])
 VerificationState = Literal["pending", "verified", "rejected", "suspended"]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)]
+LabName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+LabEmail = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=320,
+                                           pattern=r"^[^@\s]+@[^@\s]+$")]
 Item = TypeVar("Item")
 
 
@@ -88,6 +92,45 @@ class RestrictionChange(AdminChange):
 
 class FeeChange(AdminChange):
     amount_minor: int | None = Field(strict=True, ge=0, le=2_147_483_647)
+
+
+class LabFacility(BaseModel):
+    id: UUID
+    name: str
+    active: bool
+
+
+class LabStaffMember(BaseModel):
+    id: UUID
+    display_name: str
+    verified_email: str | None
+
+
+class LabStaffCandidate(BaseModel):
+    reference: UUID
+    display_name: str | None
+    verified_email: str
+
+
+class NewLabFacility(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    request_id: UUID
+    name: LabName
+
+
+class LabStaffLookup(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: LabEmail
+
+
+class AssignLabStaff(LabStaffLookup):
+    reference: UUID
+    display_name: LabName
+
+
+class RemoveLabStaff(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: Reason
 
 
 @dataclass(frozen=True)
@@ -174,6 +217,8 @@ async def _change(admin: AdminContext, function: str, payload: dict) -> None:
         raise HTTPException(404, "Admin record not found") from None
     except PersistenceConflict:
         raise HTTPException(409, "Record changed or the action is unavailable. Refresh and try again.") from None
+    except CareRequestError:
+        raise HTTPException(422, "Check the Admin record details") from None
 
 
 @router.put("/doctors/{directory_id}/verification", status_code=204)
@@ -197,4 +242,84 @@ async def change_restriction(reference: UUID, change: RestrictionChange, admin: 
     await _change(admin, "admin_change_patient_restriction", {
         "p_reference": str(reference), "p_expected_updated_at": change.expected_updated_at.isoformat(),
         "p_banned": change.banned, "p_reason": change.reason,
+    })
+
+
+async def _lab_rpc(admin: AdminContext, function: str, payload: dict):
+    try:
+        return await admin.repository.admin_record_rpc(function, {"p_actor_id": admin.actor_id, **payload})
+    except PermissionError:
+        raise HTTPException(403, "Admin account required") from None
+    except LookupError:
+        raise HTTPException(404, "Lab facility or staff account was not found") from None
+    except PersistenceConflict:
+        raise HTTPException(409, "The account or facility is unavailable for this action") from None
+    except CareRequestError:
+        raise HTTPException(422, "Check the Lab facility or staff details") from None
+
+
+async def _lab_page(admin: AdminContext, function: str, limit: int, offset: int, **params):
+    rows = await _lab_rpc(admin, function, {**params, "p_limit": limit, "p_offset": offset})
+    return {"items": rows[:limit], "has_more": len(rows) > limit}
+
+
+@router.get("/labs", response_model=Page[LabFacility])
+async def list_labs(admin: Admin, limit: Limit = 25, offset: Offset = 0):
+    return await _lab_page(admin, "admin_list_labs", limit, offset)
+
+
+@router.post("/labs", status_code=201)
+async def create_lab(payload: NewLabFacility, admin: Admin):
+    facility_id = await _lab_rpc(admin, "admin_create_lab", {
+        "p_facility": str(payload.request_id), "p_name": payload.name,
+    })
+    return {"id": facility_id}
+
+
+async def _find_lab_staff(admin: AdminContext, request: Request, email: str):
+    candidate = await _lab_rpc(admin, "admin_find_lab_staff", {"p_email": email})
+    factory = request.app.state.clerk_profile_factory
+    if factory is None:
+        raise HTTPException(503, "Verified account lookup is unavailable")
+    try:
+        clerk = factory()
+        try:
+            identity = await clerk.patient_identity(candidate["clerk_user_id"])
+        finally:
+            await clerk.close()
+    except ClerkProfileUnavailable:
+        raise HTTPException(503, "Verified account lookup is temporarily unavailable") from None
+    verified_email = identity["verified_email"]
+    if not verified_email or verified_email.casefold() != email.casefold():
+        raise HTTPException(409, "The verified email changed. Ask the account holder to sign in again.")
+    return {**candidate, "verified_email": verified_email, "display_name": identity["display_name"]}
+
+
+@router.post("/labs/staff-lookup", response_model=LabStaffCandidate)
+async def find_lab_staff(payload: LabStaffLookup, request: Request, admin: Admin):
+    return await _find_lab_staff(admin, request, payload.email)
+
+
+@router.get("/labs/{facility_id}/staff", response_model=Page[LabStaffMember])
+async def list_lab_staff(facility_id: UUID, admin: Admin, limit: Limit = 25, offset: Offset = 0):
+    return await _lab_page(admin, "admin_list_lab_staff", limit, offset, p_facility=str(facility_id))
+
+
+@router.post("/labs/{facility_id}/staff", status_code=204)
+async def assign_lab_staff(facility_id: UUID, payload: AssignLabStaff, request: Request, admin: Admin) -> None:
+    candidate = await _find_lab_staff(admin, request, payload.email)
+    if UUID(candidate["reference"]) != payload.reference:
+        raise HTTPException(409, "The Lab staff account changed. Find the account again.")
+    await _lab_rpc(admin, "admin_assign_lab_staff", {
+        "p_facility": str(facility_id), "p_reference": str(payload.reference),
+        "p_email": candidate["verified_email"], "p_display_name": payload.display_name,
+    })
+
+
+@router.put("/labs/{facility_id}/staff/{membership_id}/removal", status_code=204)
+async def remove_lab_staff(
+    facility_id: UUID, membership_id: UUID, payload: RemoveLabStaff, admin: Admin,
+) -> None:
+    await _lab_rpc(admin, "admin_remove_lab_staff", {
+        "p_facility": str(facility_id), "p_membership": str(membership_id), "p_reason": payload.reason,
     })

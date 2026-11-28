@@ -24,7 +24,9 @@ Run `supabase/tests/admin_portal_checks.sql` on a disposable development databas
 
 ## Lab and prescription workflow
 
-A trusted database operator registers facilities in `oralyn_private.lab_facilities`, assigns the `lab_staff` application role to the appropriate existing Clerk profiles, and creates their active `oralyn_private.lab_staff_memberships`. Each membership supplies the provider name recorded on reports. Tests are loaded from the shared lab catalog. Facilities control where orders can be sent and who can process them.
+After applying the `admin_lab_provisioning` migration and deploying the backend and website from the same branch, open **Admin → Labs**. This migration depends on the Admin and Lab migrations. Create a facility, select it, and enter the verified email of a dedicated Oralyn account. The account holder signs in to Oralyn once so its verified email can be looked up. Review the match, enter the name to print on reports, and choose **Grant facility access**.
+
+Existing patient screenings and doctor records stay with their original accounts. When staff membership ends, choose **Remove access** on that facility's staff list. The Admin Activity page records facility creation, assignment, and removal. Facilities control where orders can be sent and who can process them.
 
 1. In Flutter's assigned case detail or the Doctor workspace, select a facility and one or more tests and send the order.
 2. In the Lab workspace, open the order, start it, and publish the findings and summary.

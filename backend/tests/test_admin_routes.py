@@ -30,6 +30,7 @@ class AdminRepository:
         self.writes = []
         self.conflict = False
         self.directory_id = str(uuid4())
+        self.lab_reference = str(uuid4())
 
     async def close(self):
         pass
@@ -52,15 +53,38 @@ class AdminRepository:
             raise PersistenceConflict
         self.writes.append((function, payload))
 
+    async def admin_record_rpc(self, function, payload):
+        self.writes.append((function, payload))
+        if function == "admin_find_lab_staff":
+            return {"clerk_user_id": "user_stafffixture", "reference": self.lab_reference,
+                    "display_name": "Cached Reporter", "verified_email": "staff@example.test"}
+        if function == "admin_create_lab":
+            return payload["p_facility"]
+
+
+class LabFixtureIdentity:
+    def __init__(self):
+        self.email = "staff@example.test"
+
+    async def close(self):
+        pass
+
+    async def patient_identity(self, user_id):
+        if user_id != "user_stafffixture":
+            raise AssertionError("Unexpected Clerk identity")
+        return {"display_name": "Synthetic Reporter", "verified_email": self.email}
+
 
 class AdminRouteTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.repository = AdminRepository()
+        self.clerk = LabFixtureIdentity()
         self.app = create_app(
             Settings(model_dir=Path("unused")),
             screening_service=object(),
             token_verifier=Verifier(),
             history_repository_factory=lambda: self.repository,
+            clerk_profile_factory=lambda: self.clerk,
         )
 
     async def call(self, method, path, token="admin", body=None):
@@ -135,3 +159,24 @@ class AdminRouteTests(unittest.IsolatedAsyncioTestCase):
                 "banned": banned, "reason": reason, "expected_updated_at": VERSION,
             })).status_code, 204)
         self.assertEqual([payload["p_banned"] for _, payload in self.repository.writes], [True, False])
+
+    async def test_lab_requires_admin_and_rechecks_verified_account_before_assignment(self):
+        facility = str(uuid4())
+        path = f"/admin/labs/{facility}/staff"
+        body = {"email": "staff@example.test", "reference": self.repository.lab_reference,
+                "display_name": "Synthetic Reporter"}
+        self.assertEqual((await self.call("POST", path, token="doctor", body=body)).status_code, 403)
+        self.assertEqual(self.repository.writes, [])
+        lookup = await self.call("POST", "/admin/labs/staff-lookup", body={"email": body["email"]})
+        self.assertEqual(lookup.status_code, 200)
+        self.assertNotIn("clerk_user_id", lookup.json())
+        self.assertEqual(lookup.json()["display_name"], body["display_name"])
+        self.clerk.email = "changed@example.test"
+        self.assertEqual((await self.call("POST", path, body=body)).status_code, 409)
+        self.assertTrue(all(name == "admin_find_lab_staff" for name, _ in self.repository.writes))
+        self.clerk.email = body["email"]
+        self.assertEqual((await self.call("POST", path, body=body)).status_code, 204)
+        self.assertEqual(self.repository.writes[-1], ("admin_assign_lab_staff", {
+            "p_actor_id": "user_admin", "p_facility": facility, "p_reference": self.repository.lab_reference,
+            "p_email": body["email"], "p_display_name": body["display_name"],
+        }))

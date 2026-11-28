@@ -52,7 +52,7 @@ async def get_my_profile(
             request.state.session_token, identity.user_id
         )
         factory = request.app.state.clerk_profile_factory
-        if profile.get("application_role") == "patient" and factory is not None:
+        if profile.get("application_role") in ("patient", "lab_staff") and factory is not None:
             try:
                 clerk = factory()
                 try:

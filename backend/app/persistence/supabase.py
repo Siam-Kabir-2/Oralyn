@@ -187,6 +187,9 @@ class SupabaseRepository:
         return response.json()
 
     async def change_admin_record(self, function: str, payload: dict) -> None:
+        await self.admin_record_rpc(function, payload)
+
+    async def admin_record_rpc(self, function: str, payload: dict) -> Any:
         response = await self._request(
             "POST", f"{self.url}/rest/v1/rpc/{function}",
             headers=self._admin_headers(), json=payload,
@@ -197,8 +200,11 @@ class SupabaseRepository:
             raise LookupError
         if response.status_code == 409:
             raise PersistenceConflict
+        if response.status_code == 422:
+            raise CareRequestError(422)
         if response.status_code not in (200, 204):
-            raise PersistenceUnavailable("Could not save Admin change")
+            raise PersistenceUnavailable("Could not load or save Admin record")
+        return response.json() if response.content else None
 
     async def sync_patient_profile(self, user_id: str, identity: dict) -> None:
         """Store only fields fetched server-side from the matching Clerk user."""

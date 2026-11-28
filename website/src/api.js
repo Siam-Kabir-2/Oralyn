@@ -107,6 +107,17 @@ export function createApi(origin, getToken, fetchRequest = fetch) {
     adminDoctors: (params, signal) => adminPage('doctors', params, signal),
     adminPatients: (params, signal) => adminPage('patients', params, signal),
     adminActivity: (params, signal) => adminPage('activity', params, signal),
+    adminLabs: (params, signal) => adminPage('labs', params, signal),
+    adminLabStaff: (facility, params, signal) => adminPage(`labs/${encodeURIComponent(facility)}/staff`, params, signal),
+    createAdminLab: (body) => request('/admin/labs', { method: 'POST', body }),
+    findAdminLabStaff: (email) => request('/admin/labs/staff-lookup', { method: 'POST', body: { email } }),
+    assignAdminLabStaff: (facility, body) => request(`/admin/labs/${encodeURIComponent(facility)}/staff`, {
+      method: 'POST', body,
+    }),
+    removeAdminLabStaff: (facility, membership, body) => request(
+      `/admin/labs/${encodeURIComponent(facility)}/staff/${encodeURIComponent(membership)}/removal`,
+      { method: 'PUT', body },
+    ),
     adminVerification: (id, body) => adminUpdate('doctors', id, 'verification', body),
     adminFee: (id, body) => adminUpdate('doctors', id, 'fee', body),
     adminRestriction: (id, body) => adminUpdate('patients', id, 'restriction', body),

@@ -48,7 +48,7 @@ Apply `202611280003_sandbox_checkout.sql` and `202611280004_sandbox_withdrawals.
 | `ORALYN_PAYMENT_CALLBACK_ORIGIN` | Public HTTPS origin of FastAPI |
 | `ORALYN_PAYMENT_PATIENT_ORIGIN` | HTTPS origin serving the Patient portal and payment status |
 
-Configure SSLCommerz IPN at `/payments/sandbox/ipn` on the callback origin. Use doctor consultation fees and `oralyn_private.lab_test_catalog.checkout_price_minor` values between 1,000 and 50,000,000 paisa for paid services. A trusted database operator enables the relevant row in `oralyn_private.checkout_settings` after verifying the sandbox callback. A zero or unset consultation price can continue through the direct review flow.
+Configure SSLCommerz IPN at `/payments/sandbox/ipn` on the callback origin. Use doctor consultation fees and `oralyn_private.lab_test_catalog.checkout_price_minor` values between 1,000 and 50,000,000 paisa for paid services. Once the sandbox credentials and HTTPS origins are configured, a trusted database operator enables the relevant row in `oralyn_private.checkout_settings` on staging to run the hosted test. A zero or unset consultation price can continue through the direct review flow.
 
 FastAPI validates payment directly with SSLCommerz before settling. The database attaches a case entitlement or releases an order and writes one ledger entry in the same transaction. The ledger records the sandbox consultation split of 80% doctor and the balance to the platform. Sandbox lab proceeds are recorded without referral credits. A validated payment that cannot be fulfilled, or that the gateway marks high risk, is recorded as held for manual review. Interrupted initialization requires reconciliation with the sandbox merchant before reopening it. The same order or screening never creates a second gateway transaction automatically.
 
@@ -58,14 +58,29 @@ In Flutter, return to Oralyn after the hosted checkout. The payment screen check
 
 Run `supabase/tests/sandbox_checkout_checks.sql` in a disposable database for rollback-only tests. For the full browser check, complete one hosted sandbox checkout and compare the verified receipt, case access or lab queue, and ledger entry. Send the same IPN again and confirm there is still one ledger entry. For a consultation, submit a sandbox withdrawal and verify the reserve, Admin decision, and updated doctor balance. [SSLCommerz integration guide](https://developer.sslcommerz.com/doc/v4/)
 
-## Verify a cross-client case
+## Manual verification
 
-Use a synthetic patient, a verified test doctor, and a synthetic image in an authorized development environment.
+### Connect the app and website
 
-1. In Flutter, save a screening, select the test doctor, and consent to share the screening.
-2. Sign in to the Doctor workspace and open the assignment. Save a draft, reload the case, then submit the review.
-3. Refresh feedback on Flutter and on the Patient portal with the same patient account. Confirm both show the submitted review.
-4. Repeat with the screening created on the Patient portal. Verify the selected doctor can open it, and check that a different doctor cannot open the assignment or its images.
-5. Open **Private case messages** on a saved screening or an assigned case. Send a synthetic message on the web and reply in Flutter. Confirm both show the same thread. If the assignment is revoked, the patient can read the archive and the doctor loses access.
+1. Use the same development Clerk instance and FastAPI origin in both clients. In Flutter, set **Profile → Screening server** to that FastAPI origin. On the website, set `VITE_ORALYN_API_ORIGIN` and restart Vite. The backend must allow the exact browser origin in `ORALYN_WEB_ORIGINS`.
+2. Use separate browser profiles or sign out when switching roles. Prepare a test patient, a verified test doctor, an Admin, and a Lab staff account with active membership in a test facility. Use a synthetic screening image. Start the first pass with both sandbox checkout flags off.
+
+### Check the case, lab workflow, and prescription
+
+1. As the patient in Flutter, save a screening. Open it in **History**, choose **Assign a verified Doctor**, select the test doctor, and consent. Confirm that the same screening and assignment status appear under `/patient` when signed in as the same patient.
+2. As the doctor on `/doctor`, open **Assigned cases** and select that case. Save a draft, reload to confirm it persisted, then submit the review. Check the same feedback on the patient website and in Flutter.
+3. Open **Private case messages** on the web case. Send a synthetic message and reply from Flutter. Confirm both messages appear in the same thread. Open the doctor workspace under a different doctor account and confirm that account cannot open the case or its messages.
+4. In the Doctor case, select **Order lab tests**, choose the test facility and a catalog test, and submit. As the Lab account on `/lab`, open **Orders**, select the order, start it, and publish a synthetic report. Check that the order appears only for the assigned facility. Open **Catalog** to check the facility and active tests once migration `202611280005` is installed.
+5. As the doctor, select **Write prescription** and enter English fixture text for the diagnosis, medication directions, care advice, and follow-up. As the patient, open the original case and download the lab report and prescription from both clients. The prescription should show the patient, prescriber and registration number, issue date, medication table, and follow-up. For a multi-page sample, verify that continued directions carry the medication name.
+6. As the Admin on `/admin`, open **Doctors**, **Patients**, and **Activity**. Perform a change on a dedicated test record and confirm that **Activity** lists it. Check that the patient and doctor accounts cannot open the Admin workspace.
+
+### Check sandbox payments
+
+Run this pass after the SSLCommerz staging setup above. Use sandbox payment details and a new screening.
+
+1. Set a nonzero fee on the test doctor, enable consultation checkout in staging, and request a review from Flutter. Check the quoted amount. Before completing checkout, confirm the case has not reached the doctor.
+2. Complete the hosted sandbox checkout and return to Flutter. The payment screen should show **Sandbox payment verified** after the callback. Tap **Back to case** and confirm the assignment appears for the doctor. Refresh the browser receipt and confirm that retrying the same callback leaves one ledger entry.
+3. Set a sandbox price on the lab test, enable lab checkout in staging, and create a lab order. Confirm it stays out of the Lab queue until the patient completes checkout. Use `/patient` for this pass and confirm that the paid order then appears in the queue.
+4. As the doctor, open **Sandbox earnings** and request a simulated withdrawal. Confirm the pending amount is reserved. Review the request under **Finance** on `/admin` and check the updated balance on the doctor account.
 
 Run `npm test` for the browser client's API contract tests and `npm run build` for the production bundle.

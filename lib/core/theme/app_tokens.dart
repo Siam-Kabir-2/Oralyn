@@ -14,8 +14,8 @@ abstract final class AppSpace {
 
 abstract final class AppRadius {
   static const control = 14.0;
-  static const card = 20.0;
-  static const feature = 24.0;
+  static const card = 16.0;
+  static const feature = 20.0;
 }
 
 abstract final class AppShadows {
@@ -29,8 +29,8 @@ abstract final class AppTypography {
 
   static const text = TextTheme(
     displaySmall: TextStyle(
-        fontSize: 32,
-        height: 1.12,
+        fontSize: 31,
+        height: 1.15,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.9,
         color: AppColors.text),
@@ -47,8 +47,8 @@ abstract final class AppTypography {
         letterSpacing: -0.35,
         color: AppColors.text),
     titleLarge: TextStyle(
-        fontSize: 20,
-        height: 1.26,
+        fontSize: 19,
+        height: 1.28,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.24,
         color: AppColors.text),

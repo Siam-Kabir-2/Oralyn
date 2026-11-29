@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../widgets/common/paper_surface.dart';
 import '../../../services/case_message_service.dart';
 
 void _showConversationInfo(BuildContext context, {String? caseCode}) {
@@ -81,7 +82,8 @@ class _CaseConversationsScreenState extends State<CaseConversationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final content = SafeArea(
+    final content = PaperSurface(
+        child: SafeArea(
       child: FutureBuilder<List<CaseConversation>>(
         future: conversations,
         builder: (context, snapshot) {
@@ -185,7 +187,7 @@ class _CaseConversationsScreenState extends State<CaseConversationsScreen> {
           );
         },
       ),
-    );
+    ));
     return widget.embedded
         ? content
         : Scaffold(
@@ -429,7 +431,8 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
     final shortCase =
         (screeningId.length >= 8 ? screeningId.substring(0, 8) : screeningId)
             .toUpperCase();
-    final content = SafeArea(
+    final content = PaperSurface(
+        child: SafeArea(
       child: Column(children: [
         Container(
           width: double.infinity,
@@ -437,7 +440,7 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
           color: AppColors.surface,
           child: Row(children: [
             const CircleAvatar(
-              backgroundColor: AppColors.successSoft,
+              backgroundColor: AppColors.illustrationWash,
               child: Icon(Icons.shield_outlined, color: AppColors.accent),
             ),
             const SizedBox(width: 10),
@@ -548,7 +551,7 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
           ]),
         ),
       ]),
-    );
+    ));
     return widget.embedded
         ? content
         : Scaffold(
@@ -573,7 +576,8 @@ class _MessageBubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.fromLTRB(15, 12, 15, 10),
         decoration: BoxDecoration(
-          color: message.senderIsSelf ? AppColors.ink : AppColors.surface,
+          color:
+              message.senderIsSelf ? AppColors.accentTint : AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           border: message.senderIsSelf
               ? null
@@ -581,16 +585,11 @@ class _MessageBubble extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(message.body,
-              style: TextStyle(
-                  color: message.senderIsSelf ? Colors.white : AppColors.text,
-                  height: 1.4)),
+              style: const TextStyle(color: AppColors.text, height: 1.4)),
           const SizedBox(height: 5),
           Text(time,
-              style: TextStyle(
-                  fontSize: 11,
-                  color: message.senderIsSelf
-                      ? Colors.white70
-                      : AppColors.secondaryText)),
+              style: const TextStyle(
+                  fontSize: 11, color: AppColors.secondaryText)),
         ]),
       ),
     );

@@ -184,11 +184,8 @@ class _MainShellState extends State<MainShell> {
                           child: IconButton.filled(
                             tooltip: 'Start a screening',
                             style: IconButton.styleFrom(
-                              backgroundColor: index == 0
-                                  ? AppColors.accentTint
-                                  : AppColors.accent,
-                              foregroundColor:
-                                  index == 0 ? AppColors.accent : Colors.white,
+                              backgroundColor: AppColors.ink,
+                              foregroundColor: Colors.white,
                               minimumSize: const Size(52, 52),
                             ),
                             onPressed: () => _navigatorKeys[index]
@@ -273,15 +270,15 @@ class _NavItem extends StatelessWidget {
                     width: 40,
                     height: 28,
                     decoration: BoxDecoration(
-                      color:
-                          selected ? AppColors.accentTint : Colors.transparent,
+                      color: selected
+                          ? AppColors.illustrationWash
+                          : Colors.transparent,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(selected ? selectedIcon : icon,
                         size: 20,
-                        color: selected
-                            ? AppColors.accent
-                            : AppColors.secondaryText),
+                        color:
+                            selected ? AppColors.ink : AppColors.secondaryText),
                   ),
                   const SizedBox(height: 3),
                   Flexible(
@@ -295,7 +292,7 @@ class _NavItem extends StatelessWidget {
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,
                           color: selected
-                              ? AppColors.accent
+                              ? AppColors.ink
                               : AppColors.secondaryText,
                         ),
                       ),

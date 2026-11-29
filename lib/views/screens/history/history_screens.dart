@@ -73,23 +73,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
           padding: EdgeInsets.fromLTRB(22, widget.standalone ? 6 : 22, 22, 30),
           children: [
             if (!widget.standalone) ...[
-              const CircleAvatar(
-                radius: 26,
-                backgroundColor: AppColors.illustrationWash,
-                foregroundColor: AppColors.accent,
-                child: Icon(Icons.history_rounded),
+              const AppHeader(
+                title: 'Screening history',
+                subtitle: 'Review your saved results and follow-up guidance.',
               ),
-              const SizedBox(height: 12),
-              Text('Screening history',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.displaySmall),
-              const SizedBox(height: 8),
-              Text('Review saved screening guidance and next steps.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.copyWith(color: AppColors.secondaryText)),
               const SizedBox(height: 21),
             ],
             Wrap(
@@ -102,16 +89,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       selected: filter == value,
                       onSelected: (_) => setState(() => filter = value),
                       showCheckmark: false,
-                      selectedColor: AppColors.illustrationWash,
+                      selectedColor: AppColors.accentTint,
                       backgroundColor: AppColors.surface,
                       labelStyle: TextStyle(
                           color: filter == value
                               ? AppColors.accent
                               : AppColors.secondaryText),
-                      side: const BorderSide(color: AppColors.divider),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      side: BorderSide.none,
+                      shape: const StadiumBorder(),
                     ),
                   )
                   .toList(),
@@ -394,8 +379,10 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
         '${result.date.day}/${result.date.month}/${result.date.year} at ${result.date.hour.toString().padLeft(2, '0')}:${result.date.minute.toString().padLeft(2, '0')}';
     return Scaffold(
       appBar: AppBar(title: const Text('Saved Screening')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 6, 22, 32),
+      body: PaperSurface(
+          child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpace.page, AppSpace.gap, AppSpace.page, AppSpace.large),
         children: [
           Wrap(
             spacing: AppSpace.gap,
@@ -580,7 +567,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
             textAlign: TextAlign.center,
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -19,6 +19,7 @@ import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/artwork_stage.dart';
+import '../../widgets/common/illustrated_intro.dart';
 import '../../widgets/common/paper_surface.dart';
 
 class ScreeningPreparationScreen extends StatefulWidget {
@@ -65,17 +66,17 @@ class _ScreeningPreparationScreenState
             child: Column(children: [
               Expanded(
                   child: ListView(
-                padding: const EdgeInsets.fromLTRB(22, 2, 22, 22),
+                padding: const EdgeInsets.fromLTRB(AppSpace.page,
+                    AppSpace.small, AppSpace.page, AppSpace.section),
                 children: [
                   const _PreparationHero(),
-                  const SizedBox(height: 21),
-                  const SectionHeader(title: 'Photo checklist'),
-                  const SizedBox(height: 8),
-                  for (final (index, instruction) in _instructions.indexed)
+                  const SizedBox(height: AppSpace.section),
+                  const SectionHeader(title: 'Before you take a photo'),
+                  const SizedBox(height: AppSpace.gap),
+                  for (final instruction in _instructions)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 7),
+                      padding: const EdgeInsets.only(bottom: AppSpace.small),
                       child: _Instruction(
-                        index: index + 1,
                         icon: instruction.$1,
                         title: instruction.$2,
                         subtitle: instruction.$3,
@@ -129,77 +130,47 @@ class _PreparationHero extends StatelessWidget {
   const _PreparationHero();
 
   @override
-  Widget build(BuildContext context) {
-    final type = Theme.of(context).textTheme;
-    return Column(
-      children: [
-        const ArtworkStage(asset: AppArtwork.camera, size: 182, reveal: true),
-        const SizedBox(height: 8),
-        Semantics(
-          header: true,
-          child: Text('Take a clear oral photo',
-              textAlign: TextAlign.center,
-              style: type.displaySmall?.copyWith(fontSize: 31)),
-        ),
-        const SizedBox(height: 7),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 285),
-          child: Text(
-            'Good image quality helps the screening model review visible details.',
-            textAlign: TextAlign.center,
-            style: type.bodyMedium?.copyWith(color: AppColors.secondaryText),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const IllustratedIntro(
+        asset: AppArtwork.camera,
+        title: 'Take a clear oral photo',
+        description:
+            'Center the area inside your mouth so it is clearly visible.',
+        artSize: 155,
+      );
 }
 
 class _Instruction extends StatelessWidget {
   const _Instruction(
-      {required this.index,
-      required this.icon,
-      required this.title,
-      required this.subtitle});
-  final int index;
+      {required this.icon, required this.title, required this.subtitle});
+
   final IconData icon;
   final String title;
   final String subtitle;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.divider),
-          borderRadius: BorderRadius.circular(16),
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        boxShadow: AppShadows.card,
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.gap, vertical: AppSpace.micro),
+        leading: CircleAvatar(
+          radius: 17,
+          backgroundColor: AppColors.illustrationWash,
+          foregroundColor: AppColors.primaryDark,
+          child: Icon(icon, size: 17),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                    color: AppColors.illustrationWash,
-                    borderRadius: BorderRadius.circular(11)),
-                child: Icon(icon, color: AppColors.accent, size: 19)),
-            const SizedBox(width: 13),
-            Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Text('$index. $title',
-                      style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 3),
-                  Text(subtitle,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: AppColors.secondaryText)),
-                ])),
-          ]),
-        ),
-      );
+        title: Text(title,
+            style: type.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+        subtitle: Text(subtitle, style: type.bodySmall),
+      ),
+    );
+  }
 }
 
 class _PrivacyNote extends StatelessWidget {
@@ -356,7 +327,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                   padding: const EdgeInsets.all(AppSpace.medium),
                   child: Column(
                     children: [
-                      const ArtworkStage(asset: AppArtwork.camera, size: 156),
+                      const ArtworkStage(asset: AppArtwork.camera, size: 150),
                       const SizedBox(height: AppSpace.small),
                       Text(
                           _opening
@@ -714,10 +685,8 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                   onChooseAnother: () => Navigator.pop(context),
                 )
               else ...[
-                const SizedBox(height: AppSpace.gap),
-                const Center(
-                    child: ArtworkStage(
-                        asset: AppArtwork.screening, size: 158, reveal: true)),
+                const SizedBox(height: AppSpace.large),
+                const Center(child: _ScanningArtwork()),
                 const SizedBox(height: AppSpace.section),
                 Semantics(
                   liveRegion: true,
@@ -737,21 +706,16 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                     style: type.bodyMedium
                         ?.copyWith(color: AppColors.secondaryText)),
                 const SizedBox(height: AppSpace.section),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.control),
-                  child: const LinearProgressIndicator(
-                      minHeight: 6, semanticsLabel: 'Screening in progress'),
+                const Center(
+                  child: SizedBox(
+                      width: 144,
+                      child: LinearProgressIndicator(
+                          minHeight: 4,
+                          semanticsLabel: 'Screening in progress')),
                 ),
-                const SizedBox(height: AppSpace.section),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.info_outline_rounded,
-                        color: AppColors.primaryDark),
-                    title: Text(
-                        'AI-assisted screening is not a medical diagnosis.',
-                        style: type.bodyMedium),
-                  ),
-                ),
+                const SizedBox(height: AppSpace.large),
+                Text('AI-assisted screening is not a medical diagnosis.',
+                    textAlign: TextAlign.center, style: type.bodySmall),
               ],
             ],
           ),
@@ -759,6 +723,48 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       ),
     );
   }
+}
+
+class _ScanningArtwork extends StatelessWidget {
+  const _ScanningArtwork();
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: 208,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Positioned.fill(
+                child: DecoratedBox(
+                    decoration: BoxDecoration(
+              gradient: RadialGradient(
+                colors: [
+                  Color(0xFFCCDDF8),
+                  Color(0xFFE5ECF9),
+                  Color(0x00F8F9FC)
+                ],
+                stops: [.18, .66, 1],
+              ),
+            ))),
+            Container(
+              width: 154,
+              height: 154,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFFAFCFF), Color(0xFFB5C9E9)],
+                ),
+                border: Border.all(color: Colors.white.withValues(alpha: .85)),
+              ),
+              child: const Center(
+                  child: ArtworkStage(
+                      asset: AppArtwork.screening, size: 112, reveal: true)),
+            ),
+          ],
+        ),
+      );
 }
 
 class _AnalysisErrorView extends StatelessWidget {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -9,60 +10,17 @@ import '../../../models/doctor.dart';
 import '../../../models/screening_result.dart';
 
 class OralynLogo extends StatelessWidget {
-  const OralynLogo({super.key, this.size = 52, this.onDark = false});
+  const OralynLogo({super.key, this.size = 52});
+
   final double size;
-  final bool onDark;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: onDark
-            ? const LinearGradient(colors: [Colors.white, AppColors.accentTint])
-            : const LinearGradient(
-                colors: [AppColors.accent, AppColors.primaryDark],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-        borderRadius: BorderRadius.circular(size * .34),
-        boxShadow: onDark
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.ink.withValues(alpha: .16),
-                  blurRadius: 16,
-                  offset: const Offset(0, 7),
-                ),
-              ],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: size * .52,
-            height: size * .38,
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: onDark ? AppColors.ink : AppColors.accentOnDark,
-                width: 2,
-              ),
-              borderRadius: BorderRadius.circular(size),
-            ),
-          ),
-          Container(
-            width: size * .13,
-            height: size * .13,
-            decoration: BoxDecoration(
-              color: onDark ? AppColors.accent : Colors.white,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Image.asset(
+        AppArtwork.icon,
+        width: size,
+        height: size,
+        excludeFromSemantics: true,
+      );
 }
 
 class BrandLaunch extends StatelessWidget {
@@ -123,9 +81,9 @@ class PrimaryButton extends StatelessWidget {
       child: FilledButton.icon(
         onPressed: loading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.accent,
+          backgroundColor: AppColors.ink,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.accent.withValues(alpha: .55),
+          disabledBackgroundColor: AppColors.ink.withValues(alpha: .40),
           elevation: 0,
           minimumSize: const Size(0, 56),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
@@ -166,7 +124,7 @@ class SecondaryButton extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.accent,
-        side: const BorderSide(color: AppColors.controlOutline),
+        side: const BorderSide(color: AppColors.divider),
         minimumSize: const Size(0, 52),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         shape: RoundedRectangleBorder(
@@ -326,44 +284,31 @@ class AppImagePlaceholder extends StatelessWidget {
         height: height,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: const Color(0xFFEAF0F2),
-          borderRadius: BorderRadius.circular(compact ? 12 : 18),
+          color: AppColors.illustrationWash,
+          borderRadius:
+              BorderRadius.circular(compact ? AppSpace.gap : AppRadius.card),
         ),
-        child: CustomPaint(
-          painter: _PlaceholderPainter(),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: compact ? 24 : 36, color: AppColors.blue),
-                if (!compact) ...[
-                  const SizedBox(height: 8),
-                  Text(label, style: Theme.of(context).textTheme.bodySmall),
-                ],
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: compact ? 22 : 30, color: AppColors.primaryDark),
+              if (!compact) ...[
+                const SizedBox(height: AppSpace.small),
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpace.small),
+                  child: Text(label,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall),
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-class _PlaceholderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = AppColors.blue.withValues(alpha: .08);
-    for (double x = -size.height; x < size.width; x += 28) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height, 0),
-        paint..strokeWidth = 1,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class StatusBadge extends StatelessWidget {

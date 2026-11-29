@@ -30,7 +30,8 @@ flutter:
         - asset: assets/fonts/Manrope-Variable.ttf
   assets:
     - assets/fonts/Manrope-OFL.txt
-    - assets/images/intraoral_overview.webp
-    - assets/images/intraoral_camera.webp
-    - assets/images/intraoral_guide.webp
-    - assets/images/intraoral_review.webp
+    - assets/images/oralyn_app_icon.png
+    - assets/images/line_oral_overview.webp
+    - assets/images/line_oral_camera.webp
+    - assets/images/line_oral_guide.webp
+    - assets/images/line_oral_review.webp

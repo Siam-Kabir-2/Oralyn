@@ -4,6 +4,7 @@ import '../../../core/config/api_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/api_settings_service.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/paper_surface.dart';
 
 class ApiSettingsScreen extends StatefulWidget {
   const ApiSettingsScreen({super.key});
@@ -82,7 +83,8 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Screening Server')),
-        body: SafeArea(
+        body: PaperSurface(
+            child: SafeArea(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : Form(
@@ -151,6 +153,6 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                     ],
                   ),
                 ),
-        ),
+        )),
       );
 }

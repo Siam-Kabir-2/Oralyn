@@ -42,7 +42,7 @@ class EducationScreen extends StatelessWidget {
         children: [
           const IllustratedIntro(
             asset: AppArtwork.habits,
-            title: 'Understanding\noral lesions',
+            title: 'Understanding oral changes',
             description:
                 'Common changes and when professional assessment matters.',
           ),
@@ -111,7 +111,7 @@ class _SelfCheckGuide extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.ink,
+          color: AppColors.illustrationWash,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
@@ -128,13 +128,13 @@ class _SelfCheckGuide extends StatelessWidget {
                     height: 28,
                     alignment: Alignment.center,
                     decoration: const BoxDecoration(
-                      color: AppColors.inkLight,
+                      color: AppColors.surface,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
                       '${entry.key + 1}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.primaryDark,
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
                       ),
@@ -148,7 +148,7 @@ class _SelfCheckGuide extends StatelessWidget {
                         Text(
                           step.$1,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.text,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -156,7 +156,7 @@ class _SelfCheckGuide extends StatelessWidget {
                         Text(
                           step.$2,
                           style: const TextStyle(
-                            color: AppColors.accentOnDark,
+                            color: AppColors.secondaryText,
                             height: 1.4,
                             fontSize: 13,
                           ),

@@ -9,7 +9,7 @@ class IllustratedIntro extends StatelessWidget {
     required this.asset,
     required this.title,
     required this.description,
-    this.artSize = 134,
+    this.artSize = 148,
   });
 
   final String asset;
@@ -23,16 +23,16 @@ class IllustratedIntro extends StatelessWidget {
     return Column(
       children: [
         ArtworkStage(asset: asset, size: artSize),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         Semantics(
           header: true,
           child: Text(title,
               textAlign: TextAlign.center,
-              style: type.displaySmall?.copyWith(fontSize: 31)),
+              style: type.headlineMedium?.copyWith(height: 1.2)),
         ),
         const SizedBox(height: 8),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
+          constraints: const BoxConstraints(maxWidth: 310),
           child: Text(description,
               textAlign: TextAlign.center,
               style: type.bodyMedium?.copyWith(color: AppColors.secondaryText)),

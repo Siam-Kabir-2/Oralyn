@@ -89,15 +89,15 @@ class AuthChoiceScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
             children: [
-              const Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: OralynLogo()),
-              const SizedBox(height: 24),
+              const Center(child: OralynLogo(size: 62)),
+              const SizedBox(height: AppSpace.medium),
               Text('Welcome to Oralyn',
+                  textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.displaySmall),
               const SizedBox(height: 10),
               Text(
                 'Personal screening and professional review, in one secure place.',
+                textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme
                     .bodyLarge
@@ -167,15 +167,15 @@ class _RoleEntry extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(AppSpace.medium),
             decoration: BoxDecoration(
               border: Border.all(color: AppColors.divider),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                     color: AppColors.illustrationWash,
                     borderRadius: BorderRadius.circular(15)),

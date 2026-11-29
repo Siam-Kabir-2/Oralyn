@@ -83,14 +83,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     AppSpace.page, AppSpace.gap, AppSpace.page, AppSpace.large),
                 children: [
                   _HomeHeader(onProfileTap: widget.onProfileTap),
-                  const SizedBox(height: 23),
+                  const SizedBox(height: AppSpace.section),
                   _ScreeningHero(
                     onTap: () =>
                         Navigator.pushNamed(context, AppRoutes.preparation),
                   ),
-                  const SizedBox(height: 23),
-                  const SectionHeader(title: 'Explore care'),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.section),
+                  const SectionHeader(title: 'Explore oral care'),
+                  const SizedBox(height: AppSpace.gap),
                   const _CareShortcuts(),
                   const SizedBox(height: 17),
                   SectionHeader(
@@ -249,7 +249,7 @@ class _HomeHeader extends StatelessWidget {
       children: [
         Row(
           children: [
-            const OralynLogo(size: 33),
+            const OralynLogo(size: 36),
             const SizedBox(width: 10),
             Expanded(child: Text('Oralyn', style: type.titleLarge)),
             IconButton(
@@ -273,12 +273,12 @@ class _HomeHeader extends StatelessWidget {
                   color: AppColors.primaryDark),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.section),
         Text(greeting, style: type.bodySmall),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.small),
         Semantics(
           header: true,
-          child: Text('Better oral health\nstarts here.',
+          child: Text('How’s your mouth\nfeeling today?',
               style: type.displaySmall),
         ),
       ],
@@ -288,72 +288,71 @@ class _HomeHeader extends StatelessWidget {
 
 class _ScreeningHero extends StatelessWidget {
   const _ScreeningHero({required this.onTap});
+
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    final art = const ArtworkStage(
-        asset: AppArtwork.screening, size: 144, reveal: true);
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('AI-assisted screening',
-            style: type.bodySmall
-                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+        Text('Oral screening',
+            style: type.titleLarge
+                ?.copyWith(height: 1.2, fontWeight: FontWeight.w700)),
         const SizedBox(height: AppSpace.small),
-        Text('Look inside\nyour mouth',
-            style: type.headlineMedium
-                ?.copyWith(color: Colors.white, fontSize: 25, height: 1.13)),
-        const SizedBox(height: AppSpace.small),
-        Text('Take a photo of a change you’ve noticed.',
-            style: type.bodyMedium?.copyWith(color: Colors.white)),
+        Text('Check a change inside your mouth.',
+            style: type.bodyMedium?.copyWith(color: AppColors.secondaryText)),
+        const SizedBox(height: AppSpace.gap),
+        FilledButton.icon(
+          onPressed: onTap,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.gap, vertical: 10),
+            textStyle: const TextStyle(
+                fontFamily: AppTypography.family,
+                fontSize: 13,
+                fontWeight: FontWeight.w700),
+          ),
+          icon: const Icon(Icons.center_focus_strong_rounded, size: 18),
+          label: const Text('Start screening'),
+        ),
       ],
     );
 
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-          colors: [AppColors.primaryDark, AppColors.accent],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE9EDF8), Color(0xFFDDE8F8)],
         ),
         borderRadius: BorderRadius.circular(AppRadius.feature),
-        boxShadow: AppShadows.card,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpace.page),
-        child: LayoutBuilder(builder: (context, constraints) {
-          final sideBySide = constraints.maxWidth >= 276 &&
+        padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
+        child: LayoutBuilder(builder: (context, bounds) {
+          final row = bounds.maxWidth >= 262 &&
               MediaQuery.textScalerOf(context).scale(16) <= 21;
+          if (row) {
+            return Row(children: [
+              Expanded(flex: 11, child: copy),
+              const Expanded(
+                  flex: 9,
+                  child: ArtworkStage(
+                      asset: AppArtwork.screening, size: 145, reveal: true)),
+            ]);
+          }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (sideBySide)
-                Row(children: [
-                  Expanded(flex: 6, child: copy),
-                  Expanded(flex: 5, child: art)
-                ])
-              else ...[
-                Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: SizedBox.square(dimension: 94, child: art)),
-                copy,
-              ],
-              const SizedBox(height: AppSpace.medium),
-              FilledButton.icon(
-                onPressed: onTap,
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primaryDark,
-                  minimumSize: const Size(0, 48),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.medium, vertical: AppSpace.small),
-                ),
-                icon: const Icon(Icons.center_focus_strong_rounded, size: 19),
-                label: const Text('Start screening'),
-              ),
+              const Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: ArtworkStage(asset: AppArtwork.screening, size: 91)),
+              copy,
             ],
           );
         }),
@@ -414,32 +413,27 @@ class _CareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    return Card(
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.card),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         splashFactory:
             AppMotion.enabledOf(context) ? null : NoSplash.splashFactory,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpace.gap),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Spacer(),
-                  Image.asset(asset,
-                      width: 60,
-                      height: 60,
-                      fit: BoxFit.contain,
-                      excludeFromSemantics: true),
-                  const Spacer(),
-                  const Icon(Icons.arrow_outward_rounded,
-                      size: 17, color: AppColors.accent),
-                ],
-              ),
+              Center(child: ArtworkStage(asset: asset, size: 97)),
               const SizedBox(height: AppSpace.small),
-              Text(title, style: type.titleMedium),
+              Row(children: [
+                Expanded(child: Text(title, style: type.titleMedium)),
+                const SizedBox(width: AppSpace.micro),
+                const Icon(Icons.chevron_right_rounded,
+                    size: 18, color: AppColors.accent),
+              ]),
               const SizedBox(height: AppSpace.micro),
               Text(caption, style: type.bodySmall),
             ],

@@ -54,7 +54,7 @@ class ReferralScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0xFFE7F2F0),
+              color: AppColors.illustrationWash,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(

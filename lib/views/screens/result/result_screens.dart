@@ -15,6 +15,7 @@ import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/screening_image_panel.dart';
+import '../../widgets/common/paper_surface.dart';
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({
@@ -137,9 +138,11 @@ class _ResultScreenState extends State<ResultScreen> {
           tooltip: 'Back',
         ),
       ),
-      body: SafeArea(
+      body: PaperSurface(
+          child: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 34),
+          padding: const EdgeInsets.fromLTRB(
+              AppSpace.page, AppSpace.gap, AppSpace.page, AppSpace.large),
           children: [
             _ResultIntroduction(result: result),
             const SizedBox(height: AppSpace.medium),
@@ -254,7 +257,7 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }
@@ -277,7 +280,12 @@ class _ResultIntroduction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    return Card(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.feature),
+        boxShadow: AppShadows.card,
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.page),
         child: Column(
@@ -291,8 +299,8 @@ class _ResultIntroduction extends StatelessWidget {
                 style:
                     type.bodyMedium?.copyWith(color: AppColors.secondaryText)),
             const SizedBox(height: AppSpace.medium),
-            const Divider(),
-            const SizedBox(height: AppSpace.small),
+            const Divider(height: 1),
+            const SizedBox(height: AppSpace.gap),
             Text('Model classification', style: type.bodySmall),
             const SizedBox(height: AppSpace.small),
             ClassificationBadge(category: result.category),

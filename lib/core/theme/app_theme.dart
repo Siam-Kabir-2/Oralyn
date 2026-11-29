@@ -66,7 +66,7 @@ abstract final class AppTheme {
         foregroundColor: AppColors.text,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
+        centerTitle: true,
         titleTextStyle: TextStyle(
           fontFamily: AppTypography.family,
           fontSize: 18,
@@ -76,8 +76,8 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 54),
-          backgroundColor: AppColors.accent,
+          minimumSize: const Size(0, 52),
+          backgroundColor: AppColors.ink,
           foregroundColor: Colors.white,
           textStyle: const TextStyle(
             fontFamily: AppTypography.family,
@@ -93,7 +93,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
           foregroundColor: AppColors.accent,
-          side: const BorderSide(color: AppColors.controlOutline),
+          side: const BorderSide(color: AppColors.divider),
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.control)),
         ),
@@ -141,6 +141,12 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.danger),
         ),
+      ),
+      listTileTheme: const ListTileThemeData(
+        minTileHeight: 54,
+        iconColor: AppColors.accent,
+        contentPadding: EdgeInsets.symmetric(
+            horizontal: AppSpace.medium, vertical: AppSpace.micro),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.divider),
       chipTheme: const ChipThemeData(

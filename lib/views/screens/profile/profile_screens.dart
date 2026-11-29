@@ -5,6 +5,7 @@ import 'package:clerk_flutter/src/widgets/authentication/clerk_forgotten_passwor
 import '../../../core/constants/app_constants.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/paper_surface.dart';
 
@@ -24,8 +25,12 @@ class ProfileScreen extends StatelessWidget {
               header: true,
               child: Text('Profile',
                   style: Theme.of(context).textTheme.displaySmall)),
-          const SizedBox(height: 17),
-          Card(
+          const SizedBox(height: AppSpace.medium),
+          DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.illustrationWash,
+                borderRadius: BorderRadius.circular(AppRadius.feature),
+              ),
               child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
@@ -34,7 +39,7 @@ class ProfileScreen extends StatelessWidget {
                         width: 58,
                         height: 58,
                         decoration: const BoxDecoration(
-                          color: AppColors.illustrationWash,
+                          color: AppColors.surface,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -169,10 +174,8 @@ class _ProfileSection extends StatelessWidget {
           children: [
             Text(
               title,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(fontWeight: FontWeight.w600, letterSpacing: .4),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.primaryDark, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Card(

@@ -371,7 +371,7 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                         children: [
                   Text('Your workspace',
                       style: Theme.of(context).textTheme.displaySmall),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   IllustratedPanel(
                     asset: AppArtwork.workspace,
                     child: Column(
@@ -419,7 +419,7 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                       child: _WorkspaceAction(
                         icon: Icons.folder_open_outlined,
                         label: 'Cases',
-                        color: AppColors.illustrationWash,
+                        color: AppColors.surface,
                         onTap: () => setState(() {
                           cases = service.cases();
                           tab = 1;
@@ -431,7 +431,7 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                       child: _WorkspaceAction(
                         icon: Icons.chat_bubble_outline,
                         label: 'Messages',
-                        color: AppColors.surface,
+                        color: AppColors.illustrationWash,
                         onTap: () => setState(() => tab = 3),
                       ),
                     ),

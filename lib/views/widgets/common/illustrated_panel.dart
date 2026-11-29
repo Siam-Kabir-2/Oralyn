@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'artwork_stage.dart';
 
 class IllustratedPanel extends StatelessWidget {
@@ -19,13 +20,12 @@ class IllustratedPanel extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.illustrationWash, AppColors.surface],
+            colors: [AppColors.illustrationWash, AppColors.accentTint],
           ),
-          border: Border.all(color: AppColors.divider),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppRadius.feature),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(17, 16, 12, 16),
+          padding: const EdgeInsets.all(AppSpace.medium),
           child: LayoutBuilder(builder: (context, constraints) {
             final stacked = constraints.maxWidth < 260 ||
                 MediaQuery.textScalerOf(context).scale(16) > 20;

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
+import 'auth_button.dart';
 
 class PasswordSignInForm extends StatefulWidget {
   const PasswordSignInForm({super.key});
@@ -289,40 +290,22 @@ class _SignInButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.control)),
-          gradient: AppColors.primaryGradient,
-        ),
-        child: FilledButton(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            disabledForegroundColor: Colors.white,
-            shadowColor: Colors.transparent,
-            shape: const RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.all(Radius.circular(AppRadius.control)),
-            ),
-            minimumSize: const Size.fromHeight(52),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(child: Text(busy ? 'Signing in…' : 'Sign in')),
-              const SizedBox(width: AppSpace.small),
-              if (busy)
-                const SizedBox.square(
-                  dimension: 17,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2),
-                )
-              else
-                const Icon(Icons.arrow_forward_rounded, size: 21),
-            ],
-          ),
+  Widget build(BuildContext context) => AuthPrimaryButton(
+        onPressed: onPressed,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(child: Text(busy ? 'Signing in…' : 'Sign in')),
+            const SizedBox(width: AppSpace.small),
+            if (busy)
+              const SizedBox.square(
+                dimension: 17,
+                child: CircularProgressIndicator(
+                    color: Colors.white, strokeWidth: 2),
+              )
+            else
+              const Icon(Icons.arrow_forward_rounded, size: 21),
+          ],
         ),
       );
 }

@@ -10,35 +10,16 @@ import 'package:http/http.dart' as http;
 import 'package:oralyn/core/config/clerk_config.dart';
 import 'package:oralyn/core/routes/app_routes.dart';
 import 'package:oralyn/core/theme/app_theme.dart';
-import 'package:oralyn/views/screens/auth/auth_screens.dart';
+import 'package:oralyn/views/screens/auth/auth_artwork.dart';
 
 void main() {
   testWidgets('password sign-in submits both fields and hands off verification',
       (tester) async {
     final api = _SignInApi();
-    final auth = await ClerkAuthState.create(
-      config: ClerkAuthConfig(
-        publishableKey:
-            'pk_test_${base64Encode(utf8.encode('fixture.example'))}',
-        persistor: clerk.Persistor.none,
-        localizations: ClerkConfig.localizations,
-        fileCache: _NoFileCache(),
-        httpService: api,
-        clientRefreshPeriod: Duration.zero,
-        sessionTokenPolling: false,
-        telemetryPeriod: Duration.zero,
-      ),
-    );
+    final auth = await _createAuth(api);
     addTearDown(auth.terminate);
-    await tester.pumpWidget(ClerkAuth(
-      authState: auth,
-      child: MaterialApp(
-        theme: AppTheme.light,
-        home: const AuthChoiceScreen(),
-        onGenerateRoute: AppRoutes.onGenerateRoute,
-      ),
-    ));
-    await tester.tap(find.text('Continue as Patient'));
+    await tester.pumpWidget(_app(auth));
+    await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
 
     final fields = find.byType(TextFormField);
@@ -82,7 +63,156 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('auth panels move over the same backdrop and respect system back',
+      (tester) async {
+    final auth = await _createAuth(_SignInApi());
+    addTearDown(auth.terminate);
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+    final backdrop = tester.element(find.byType(AuthBackdrop));
+    final welcome = find.text('Welcome to Oralyn');
+    final login = find.text('Welcome back');
+
+    await tester.tap(find.text('Log in'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    final inMotion = tester.getTopLeft(login).dy;
+    expect(inMotion, greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(login).dy, lessThan(inMotion));
+    expect(tester.element(find.byType(AuthBackdrop)), same(backdrop));
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(login, findsNothing);
+    expect(welcome.hitTestable(), findsOneWidget);
+
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(3));
+    final returnToLogin = find.text('Already have an account? Sign in');
+    await tester.ensureVisible(returnToLogin);
+    await tester.tap(returnToLogin);
+    await tester.pumpAndSettle();
+    expect(login.hitTestable(), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    expect(tester.element(find.byType(AuthBackdrop)), same(backdrop));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('compact auth scrolls above the keyboard with reduced motion',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 620);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+    final auth = await _createAuth(_SignInApi());
+    addTearDown(auth.terminate);
+    await tester.pumpWidget(_app(auth, accessible: true));
+    final start = find.text('Log in');
+    await tester.ensureVisible(start);
+    await tester.tap(start);
+    await tester.pump();
+    expect(find.text('Welcome back').hitTestable(), findsOneWidget);
+
+    final password = find.byType(TextFormField).last;
+    await tester.ensureVisible(password);
+    await tester.showKeyboard(password);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+    await tester.pump();
+    await tester.ensureVisible(password);
+    await tester.pump();
+    expect(tester.getBottomLeft(password).dy, lessThanOrEqualTo(370));
+
+    final submit = find.text('Sign in');
+    await tester.ensureVisible(submit);
+    await tester.pump();
+    expect(submit.hitTestable(), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pump();
+    expect(find.text('Welcome back'), findsOneWidget);
+    tester.view.resetViewInsets();
+    await tester.pump();
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pump();
+    expect(find.text('Welcome back'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'named auth entry points and professional access keep their forms',
+      (tester) async {
+    final auth = await _createAuth(_SignInApi());
+    addTearDown(auth.terminate);
+    for (final (path, title) in [
+      (AppRoutes.login, 'Welcome back'),
+      (AppRoutes.register, 'Create your account'),
+      (AppRoutes.forgotPassword, 'Reset password'),
+      (AppRoutes.doctorLogin, 'Doctor sign in'),
+      (AppRoutes.doctorRegister, 'Create a Doctor account'),
+      (AppRoutes.adminLogin, 'Admin sign in'),
+    ]) {
+      await tester.pumpWidget(_app(auth, initialRoute: path));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.text('Create a patient account'), findsNothing);
+
+    // A signed-out protected route still uses the same authentication entry.
+    await tester.pumpWidget(_app(auth, initialRoute: AppRoutes.doctorApply));
+    await tester.pumpAndSettle();
+    final backdrop = tester.element(find.byType(AuthBackdrop));
+    await tester.tap(find.text('Doctor and Admin access'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply as Doctor'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create a Doctor account'), findsOneWidget);
+    expect(tester.element(find.byType(AuthBackdrop)), same(backdrop));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Professional access'), findsOneWidget);
+  });
 }
+
+Future<ClerkAuthState> _createAuth(_SignInApi api) => ClerkAuthState.create(
+      config: ClerkAuthConfig(
+        publishableKey:
+            'pk_test_${base64Encode(utf8.encode('fixture.example'))}',
+        persistor: clerk.Persistor.none,
+        localizations: ClerkConfig.localizations,
+        fileCache: _NoFileCache(),
+        httpService: api,
+        clientRefreshPeriod: Duration.zero,
+        sessionTokenPolling: false,
+        telemetryPeriod: Duration.zero,
+      ),
+    );
+
+Widget _app(ClerkAuthState auth,
+        {String initialRoute = AppRoutes.authChoice,
+        bool accessible = false}) =>
+    ClerkAuth(
+      authState: auth,
+      child: MaterialApp(
+        key: ValueKey(initialRoute),
+        theme: AppTheme.light,
+        initialRoute: initialRoute,
+        onGenerateInitialRoutes: (path) =>
+            [AppRoutes.onGenerateRoute(RouteSettings(name: path))],
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+        builder: accessible
+            ? (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: const TextScaler.linear(1.5),
+                    disableAnimations: true,
+                  ),
+                  child: child!,
+                )
+            : null,
+      ),
+    );
 
 class _NoFileCache extends ClerkFileCache {
   @override
@@ -106,6 +236,16 @@ class _SignInApi extends clerk.DefaultHttpService {
             'auth_config': {
               'identification_strategies': ['email_address'],
               'first_factors': ['password', 'reset_password_email_code'],
+            },
+            'user_settings': {
+              'attributes': {
+                'email_address': {
+                  'enabled': true,
+                  'required': true,
+                  'verifications': ['email_code'],
+                },
+                'password': {'enabled': true, 'required': true},
+              },
             },
           }),
           200);

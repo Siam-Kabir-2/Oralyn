@@ -10,7 +10,9 @@ import '../../widgets/common/page_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 
 class DoctorApplicationScreen extends StatefulWidget {
-  const DoctorApplicationScreen({super.key});
+  const DoctorApplicationScreen({super.key, this.onBack});
+
+  final VoidCallback? onBack;
 
   @override
   State<DoctorApplicationScreen> createState() =>
@@ -47,7 +49,12 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Doctor application')),
+        appBar: AppBar(
+          title: const Text('Doctor application'),
+          leading: widget.onBack == null
+              ? null
+              : BackButton(onPressed: widget.onBack),
+        ),
         body: PageList(children: [
           const PageIntro(
             icon: Icons.verified_user_outlined,

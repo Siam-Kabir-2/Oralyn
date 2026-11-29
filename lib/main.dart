@@ -28,6 +28,7 @@ class _OralynAppState extends State<OralynApp> {
       config: ClerkAuthConfig(
         publishableKey: ClerkConfig.publishableKey,
         persistor: ClerkSecurePersistor(),
+        localizations: ClerkConfig.localizations,
       ),
     );
     _authState = state;

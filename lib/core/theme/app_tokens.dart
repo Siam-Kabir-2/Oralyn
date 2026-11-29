@@ -26,6 +26,7 @@ abstract final class AppShadows {
 
 abstract final class AppTypography {
   static const family = 'Manrope';
+  static const fallback = ['Inter', 'Roboto'];
 
   static const listTitle = TextStyle(
     fontFamily: family,

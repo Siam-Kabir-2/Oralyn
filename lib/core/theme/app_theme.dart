@@ -32,21 +32,22 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       fontFamily: AppTypography.family,
-      fontFamilyFallback: const ['Inter', 'Roboto'],
+      fontFamilyFallback: AppTypography.fallback,
       visualDensity: VisualDensity.standard,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       extensions: [
         ClerkThemeExtension(
+          stylesBuilder: _AuthTextStyles.new,
           colors: const ClerkThemeColors(
             background: AppColors.surface,
             altBackground: AppColors.background,
-            borderSide: AppColors.divider,
+            borderSide: AppColors.controlOutline,
             text: AppColors.text,
             icon: AppColors.ink,
             lightweightText: AppColors.secondaryText,
             error: AppColors.danger,
-            accent: AppColors.accent,
+            accent: Color(0xFF2353C1),
           ),
         ),
       ],
@@ -169,4 +170,35 @@ abstract final class AppTheme {
       ),
     );
   }
+}
+
+class _AuthTextStyles extends ClerkThemeStyles {
+  _AuthTextStyles(this.colors) : super(colors: colors);
+
+  final ClerkThemeColors colors;
+
+  @override
+  late final heading =
+      AppTypography.listTitle.copyWith(fontSize: 18, color: colors.text);
+
+  @override
+  late final inputText = TextStyle(
+    fontFamily: AppTypography.family,
+    fontFamilyFallback: AppTypography.fallback,
+    fontSize: 16,
+    height: 1.7,
+    color: colors.lightweightText,
+  );
+
+  @override
+  late final text =
+      AppTypography.listTitle.copyWith(fontSize: 13, color: colors.text);
+
+  @override
+  late final clickableText =
+      text.copyWith(fontSize: 12.5, color: colors.accent);
+
+  @override
+  late final button =
+      text.copyWith(fontSize: 13, overflow: TextOverflow.ellipsis);
 }

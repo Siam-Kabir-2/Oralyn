@@ -1,8 +1,6 @@
 import 'package:clerk_auth/clerk_auth.dart' as clerk;
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:clerk_flutter/src/utils/localization_extensions.dart';
-import 'package:clerk_flutter/src/widgets/authentication/clerk_forgotten_password_panel.dart';
-import 'package:clerk_flutter/src/widgets/authentication/clerk_sign_in_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +8,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import 'auth_button.dart';
 import 'auth_form_controls.dart';
+import 'auth_recovery_panel.dart';
+import 'auth_sign_in_panel.dart';
 
 class PasswordSignInForm extends StatefulWidget {
   const PasswordSignInForm({super.key});
@@ -122,7 +122,7 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const ClerkSignInPanel(),
+            const AuthSignInPanel(),
             if (canUsePassword)
               TextButton(
                 onPressed: () => _returnToPassword(auth),
@@ -197,7 +197,7 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
                   child: TextButton(
                     onPressed: _submitting
                         ? null
-                        : () => ClerkForgottenPasswordPanel.show(context),
+                        : () => AuthRecoveryPanel.show(context),
                     child: const Text('Reset password'),
                   ),
                 )

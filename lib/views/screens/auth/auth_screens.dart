@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:clerk_flutter/clerk_flutter.dart';
-import 'package:clerk_flutter/src/widgets/authentication/clerk_forgotten_password_panel.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
@@ -11,6 +10,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/app_components.dart';
 import 'auth_artwork.dart';
 import 'auth_button.dart';
+import 'auth_recovery_panel.dart';
 import 'password_sign_in_form.dart';
 import 'registration_panel.dart';
 
@@ -179,26 +179,24 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
             title: 'Professional access',
             message: 'Sign in with the account you use for your workspace.',
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ListTile(
-                  leading: const Icon(Icons.badge_outlined),
-                  title: const Text('Continue as Doctor'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _open(AppRoutes.doctorLogin),
+                _ProfessionalOption(
+                  icon: Icons.badge_outlined,
+                  label: 'Continue as Doctor',
+                  onPressed: () => _open(AppRoutes.doctorLogin),
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.person_add_outlined),
-                  title: const Text('Apply as Doctor'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _open(AppRoutes.doctorRegister),
+                const SizedBox(height: AppSpace.small),
+                _ProfessionalOption(
+                  icon: Icons.person_add_outlined,
+                  label: 'Apply as Doctor',
+                  onPressed: () => _open(AppRoutes.doctorRegister),
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.admin_panel_settings_outlined),
-                  title: const Text('Admin sign in'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _open(AppRoutes.adminLogin),
+                const SizedBox(height: AppSpace.small),
+                _ProfessionalOption(
+                  icon: Icons.admin_panel_settings_outlined,
+                  label: 'Admin sign in',
+                  onPressed: () => _open(AppRoutes.adminLogin),
                 ),
               ],
             ),
@@ -229,7 +227,7 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
             ),
             child: Builder(
               builder: (context) => AuthPrimaryButton(
-                onPressed: () => ClerkForgottenPasswordPanel.show(context),
+                onPressed: () => AuthRecoveryPanel.show(context),
                 label: 'Enter recovery email',
               ),
             ),
@@ -263,6 +261,36 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
             child: const PasswordSignInForm(),
           ),
       };
+}
+
+class _ProfessionalOption extends StatelessWidget {
+  const _ProfessionalOption({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primaryDark,
+          minimumSize: const Size(0, 52),
+          side: const BorderSide(color: AppColors.controlOutline),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(width: AppSpace.small),
+            Expanded(child: Text(label)),
+            const Icon(Icons.chevron_right_rounded, size: 20),
+          ],
+        ),
+      );
 }
 
 class ExpiredSessionScreen extends StatelessWidget {

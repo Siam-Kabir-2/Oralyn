@@ -32,18 +32,15 @@ import 'package:clerk_flutter/src/utils/clerk_sdk_localization_ext.dart';
 import 'package:clerk_flutter/src/utils/clerk_telemetry.dart';
 import 'package:clerk_flutter/src/utils/identifier.dart';
 import 'package:clerk_flutter/src/utils/localization_extensions.dart';
-import 'package:clerk_flutter/src/widgets/ui/clerk_code_input.dart';
-import 'package:clerk_flutter/src/widgets/ui/clerk_material_button.dart';
-import 'package:clerk_flutter/src/widgets/ui/clerk_phone_number_form_field.dart';
 import 'package:clerk_flutter/src/widgets/ui/closeable.dart';
 import 'package:clerk_flutter/src/widgets/ui/common.dart';
-import 'package:clerk_flutter/src/widgets/ui/strategy_button.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
-import '../../../core/theme/app_tokens.dart';
-import 'auth_button.dart';
+import 'auth_code_input.dart';
+import 'auth_phone_field.dart';
+import 'auth_strategy_button.dart';
 import 'auth_form_controls.dart';
 
 @immutable
@@ -319,7 +316,6 @@ class _RegistrationPanelState extends State<RegistrationPanel>
               await _sendCode(authState, code, clerk.Strategy.phoneCode);
               return false;
             },
-            onResend: () => _resend(authState, clerk.Strategy.phoneCode),
           ),
 
         // Email code input
@@ -333,7 +329,6 @@ class _RegistrationPanelState extends State<RegistrationPanel>
               await _sendCode(authState, code, clerk.Strategy.emailCode);
               return false;
             },
-            onResend: () => _resend(authState, clerk.Strategy.emailCode),
           ),
 
         // Email link message
@@ -368,7 +363,7 @@ class _RegistrationPanelState extends State<RegistrationPanel>
                 ]) //
                   Padding(
                     padding: topPadding4,
-                    child: StrategyButton(
+                    child: AuthStrategyButton(
                       key: ValueKey<clerk.Strategy>(strategy),
                       strategy: strategy,
                       safeIdentifier:
@@ -415,6 +410,11 @@ class _RegistrationPanelState extends State<RegistrationPanel>
               ? () => _continue(authState, attributes)
               : null,
           onBack: awaitingSomething ? () => _reset(authState) : null,
+          onResend: awaitingPhoneCode
+              ? () => _resend(authState, clerk.Strategy.phoneCode)
+              : awaitingEmailCode
+                  ? () => _resend(authState, clerk.Strategy.emailCode)
+                  : null,
           needsLegalAcceptance: _needsLegalAcceptance,
           hasLegalAcceptance: _hasLegalAcceptance,
         ),
@@ -505,8 +505,7 @@ class _FormField extends StatelessWidget {
     return Padding(
       padding: bottomPadding16,
       child: switch (attribute) {
-        _Attribute attribute when attribute.isPhoneNumber =>
-          ClerkPhoneNumberFormField(
+        _Attribute attribute when attribute.isPhoneNumber => AuthPhoneField(
             initial: values[attribute.attr]?.identifier,
             label: attribute.title(localizations),
             isMissing: _isMissing(authState, attribute),
@@ -536,6 +535,7 @@ class _ControlButtons extends StatefulWidget {
     required this.onAcceptTerms,
     required this.onContinue,
     required this.onBack,
+    required this.onResend,
     required this.needsLegalAcceptance,
     required this.hasLegalAcceptance,
   });
@@ -543,6 +543,7 @@ class _ControlButtons extends StatefulWidget {
   final ValueChanged<bool> onAcceptTerms;
   final VoidCallback? onContinue;
   final VoidCallback? onBack;
+  final VoidCallback? onResend;
   final bool needsLegalAcceptance;
   final bool hasLegalAcceptance;
 
@@ -555,6 +556,7 @@ class _ControlButtonsState extends State<_ControlButtons> {
 
   @override
   Widget build(BuildContext context) {
+    final canNavigate = !widget.needsLegalAcceptance || hasLegalAcceptance;
     return Column(
       children: [
         if (widget.needsLegalAcceptance) //
@@ -585,45 +587,16 @@ class _ControlButtonsState extends State<_ControlButtons> {
             ),
           ),
         Openable(
-          open: widget.needsLegalAcceptance == false || hasLegalAcceptance,
+          open: canNavigate || widget.onResend != null,
           child: Padding(
             padding: verticalPadding16,
-            child: _RegistrationActions(
-              onContinue: widget.onContinue,
-              onBack: widget.onBack,
+            child: AuthFlowActions(
+              onContinue: canNavigate ? widget.onContinue : null,
+              onBack: canNavigate ? widget.onBack : null,
+              onResend: widget.onResend,
             ),
           ),
         )
-      ],
-    );
-  }
-}
-
-class _RegistrationActions extends StatelessWidget {
-  const _RegistrationActions({required this.onContinue, required this.onBack});
-
-  final VoidCallback? onContinue;
-  final VoidCallback? onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    final localizations = ClerkAuth.localizationsOf(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (onContinue != null)
-          AuthPrimaryButton(
-            onPressed: onContinue,
-            label: localizations.cont,
-            showArrow: true,
-          ),
-        if (onBack != null) ...[
-          if (onContinue != null) const SizedBox(height: AppSpace.small),
-          OutlinedButton(
-            onPressed: onBack,
-            child: Text(localizations.back),
-          ),
-        ],
       ],
     );
   }
@@ -710,7 +683,6 @@ class _LegalAcceptanceConfirmation extends StatelessWidget {
 class _CodeInputBox extends StatefulWidget {
   const _CodeInputBox({
     required this.attribute,
-    required this.onResend,
     required this.onSubmit,
     required this.localizations,
     required this.open,
@@ -720,8 +692,6 @@ class _CodeInputBox extends StatefulWidget {
   final clerk.UserAttribute attribute;
 
   final Future<bool> Function(String) onSubmit;
-
-  final VoidCallback onResend;
 
   final ClerkSdkLocalizations localizations;
 
@@ -756,7 +726,7 @@ class _CodeInputBoxState extends State<_CodeInputBox> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            ClerkCodeInput(
+            AuthCodeInput(
               key: Key(widget.attribute.name),
               focusNode: _focus,
               title: switch (widget.attribute) {
@@ -770,18 +740,6 @@ class _CodeInputBoxState extends State<_CodeInputBox> {
                   ? widget.localizations.enterTheCodeSentTo(widget.value!)
                   : widget.localizations.enterTheCodeSentToYou,
               onSubmit: widget.onSubmit,
-            ),
-            Padding(
-              padding: topPadding8,
-              child: SizedBox(
-                width: 80,
-                height: 20,
-                child: ClerkMaterialButton(
-                  style: ClerkMaterialButtonStyle.light,
-                  onPressed: widget.onResend,
-                  label: Text(widget.localizations.resend),
-                ),
-              ),
             ),
           ],
         ),

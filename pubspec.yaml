@@ -17,6 +17,8 @@ dependencies:
   shared_preferences: ^2.3.0
   clerk_auth: 0.0.18-beta
   clerk_flutter: 0.0.18-beta
+  passkeys: 2.24.0
+  phone_input: 1.0.3
   flutter_secure_storage: ^11.2.0
 
 dev_dependencies:

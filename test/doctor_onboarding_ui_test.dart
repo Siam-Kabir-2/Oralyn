@@ -11,9 +11,13 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AuthChoiceScreen()));
     expect(find.text('Continue as Patient'), findsOneWidget);
-    expect(find.text('Apply as Doctor'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Admin sign in'), 200);
-    expect(find.text('Admin sign in'), findsOneWidget);
+    final apply = find.widgetWithText(TextButton, 'Apply as Doctor');
+    await tester.scrollUntilVisible(apply, 160);
+    await tester.pumpAndSettle();
+    expect(apply.hitTestable(), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Admin sign in'), 160);
+    await tester.pumpAndSettle();
+    expect(find.text('Admin sign in').hitTestable(), findsOneWidget);
     expect(find.text('Register as Admin'), findsNothing);
   });
 

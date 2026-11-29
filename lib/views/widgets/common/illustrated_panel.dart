@@ -28,7 +28,7 @@ class IllustratedPanel extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.medium),
           child: LayoutBuilder(builder: (context, constraints) {
-            final stacked = constraints.maxWidth < 260 ||
+            final stacked = constraints.maxWidth < 280 ||
                 MediaQuery.textScalerOf(context).scale(16) > 20;
             if (stacked) {
               return Column(
@@ -46,9 +46,9 @@ class IllustratedPanel extends StatelessWidget {
 
             return Row(
               children: [
-                Expanded(flex: 6, child: child),
-                const SizedBox(width: 5),
-                Expanded(flex: 5, child: ArtworkStage(asset: asset, size: 130)),
+                Expanded(child: child),
+                const SizedBox(width: AppSpace.small),
+                ArtworkStage(asset: asset, size: 112),
               ],
             );
           }),

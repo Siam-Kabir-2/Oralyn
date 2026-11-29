@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/care_service.dart';
+import 'common/page_layout.dart';
+import '../../core/theme/app_tokens.dart';
 
 String sandboxPrice(int minor) =>
     'BDT ${minor ~/ 100}.${(minor % 100).toString().padLeft(2, '0')}';
@@ -194,14 +196,24 @@ class _SandboxCheckoutScreenState extends State<SandboxCheckoutScreen>
     };
     return Scaffold(
       appBar: AppBar(title: const Text('Sandbox payment')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: PageList(
+        maxWidth: 520,
         children: [
           if (!_receiptUnavailable) ...[
-            Text(sandboxPrice(_receipt.amountMinor),
-                style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Semantics(liveRegion: true, child: Text(status)),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.medium),
+                child: Semantics(
+                  liveRegion: true,
+                  child: PageIntro(
+                    icon: Icons.receipt_long_outlined,
+                    title: sandboxPrice(_receipt.amountMinor),
+                    description: status,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpace.gap),
             if (_receipt.state == SandboxCheckoutState.open &&
                 _receipt.checkoutUri != null) ...[
               const SizedBox(height: 16),

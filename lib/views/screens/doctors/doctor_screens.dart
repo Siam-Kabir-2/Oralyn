@@ -6,6 +6,8 @@ import '../../../data/mock/mock_data.dart';
 import '../../../models/doctor.dart';
 import '../../widgets/common/app_components.dart';
 import 'verified_doctor_screens.dart';
+import '../../widgets/common/page_layout.dart';
+import '../../../core/theme/app_tokens.dart';
 
 class DoctorsScreen extends StatelessWidget {
   const DoctorsScreen({super.key});
@@ -44,60 +46,29 @@ class DoctorDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 32),
+      body: PageList(
         children: [
-          const Text(
-              'Illustrative care-location profile. Contact details and availability are demo content.'),
-          const SizedBox(height: 12),
-          const Center(
-            child: SizedBox(
-              width: 112,
-              child: AppImagePlaceholder(
-                height: 118,
-                icon: Icons.person_outline,
-                label: 'Doctor portrait placeholder',
+          Card(
+            color: AppColors.illustrationWash,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.medium),
+              child: PageIntro(
+                icon: Icons.local_hospital_outlined,
+                title: doctor.name,
+                description: '${doctor.specialty} · ${doctor.qualifications}',
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  doctor.name,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              if (doctor.verified)
-                const Padding(
-                  padding: EdgeInsets.only(left: 7),
-                  child: Icon(
-                    Icons.verified_rounded,
-                    color: AppColors.accent,
-                    size: 21,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            doctor.specialty,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.blue,
-              fontWeight: FontWeight.w500,
+          const SizedBox(height: AppSpace.gap),
+          const Card(
+            child: ListTile(
+              leading: Icon(Icons.info_outline_rounded),
+              title: Text('Demo care location'),
+              subtitle:
+                  Text('Contact details and availability are illustrative.'),
             ),
           ),
-          const SizedBox(height: 5),
-          Text(
-            doctor.qualifications,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpace.section),
           Row(
             children: [
               Expanded(
@@ -254,10 +225,11 @@ class MapScreen extends StatelessWidget {
                               color: AppColors.secondaryText,
                             ),
                             SizedBox(width: 9),
-                            Text(
+                            Expanded(
+                                child: Text(
                               'Nearby oral care',
                               style: TextStyle(color: AppColors.secondaryText),
-                            ),
+                            )),
                           ],
                         ),
                       ),
@@ -275,6 +247,8 @@ class MapScreen extends StatelessWidget {
               decoration: const BoxDecoration(
                 color: AppColors.background,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                border: Border.fromBorderSide(
+                    BorderSide(color: AppColors.surfaceOutline)),
               ),
               child: ListView(
                 controller: scrollController,
@@ -291,18 +265,16 @@ class MapScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Nearby locations',
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
-                  ),
+                  const SectionHeader(title: 'Nearby demo locations'),
                   const SizedBox(height: 12),
                   ...MockData.clinics.map(
                     (clinic) => Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(14),
+                      margin: const EdgeInsets.only(bottom: AppSpace.gap),
+                      padding: const EdgeInsets.all(AppSpace.gap),
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
+                        color: AppColors.surface,
+                        border: Border.all(color: AppColors.surfaceOutline),
+                        borderRadius: BorderRadius.circular(AppRadius.card),
                       ),
                       child: Row(
                         children: [

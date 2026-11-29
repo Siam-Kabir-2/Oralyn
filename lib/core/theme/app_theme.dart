@@ -62,8 +62,9 @@ abstract final class AppTheme {
         ),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.paperTint,
         foregroundColor: AppColors.text,
+        shape: Border(bottom: BorderSide(color: AppColors.divider)),
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
@@ -144,6 +145,9 @@ abstract final class AppTheme {
       ),
       listTileTheme: const ListTileThemeData(
         minTileHeight: 54,
+        horizontalTitleGap: AppSpace.gap,
+        titleTextStyle: AppTypography.listTitle,
+        subtitleTextStyle: AppTypography.listSubtitle,
         iconColor: AppColors.accent,
         contentPadding: EdgeInsets.symmetric(
             horizontal: AppSpace.medium, vertical: AppSpace.micro),

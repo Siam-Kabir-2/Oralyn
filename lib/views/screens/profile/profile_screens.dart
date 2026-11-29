@@ -7,7 +7,7 @@ import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/app_components.dart';
-import '../../widgets/common/paper_surface.dart';
+import '../../widgets/common/page_layout.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -16,145 +16,143 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasClerk = context.findAncestorWidgetOfExactType<ClerkAuth>() != null;
     final account = hasClerk ? ClerkAuth.userOf(context) : null;
-    return PaperSurface(
-        child: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 22, 22, 32),
-        children: [
-          Semantics(
-              header: true,
-              child: Text('Profile',
-                  style: Theme.of(context).textTheme.displaySmall)),
-          const SizedBox(height: AppSpace.medium),
-          DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.illustrationWash,
-                borderRadius: BorderRadius.circular(AppRadius.feature),
-              ),
-              child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: const BoxDecoration(
-                          color: AppColors.surface,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.person_outline,
-                          color: AppColors.accent,
-                          size: 28,
-                        ),
+    return PageList(
+      children: [
+        const PageIntro(
+          icon: Icons.person_outline_rounded,
+          title: 'Profile',
+          description: 'Account details, privacy and screening preferences.',
+        ),
+        const SizedBox(height: AppSpace.medium),
+        DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.illustrationWash,
+              borderRadius: BorderRadius.circular(AppRadius.feature),
+              border: Border.all(color: AppColors.surfaceOutline),
+            ),
+            child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: const BoxDecoration(
+                        color: AppColors.surface,
+                        shape: BoxShape.circle,
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              account?.name ?? 'Oralyn member',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            if (account?.email case final String email
-                                when email.isNotEmpty) ...[
-                              const SizedBox(height: 3),
-                              Text(email,
-                                  style: Theme.of(context).textTheme.bodySmall),
-                            ],
+                      child: const Icon(
+                        Icons.person_outline,
+                        color: AppColors.accent,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            account?.name ?? 'Oralyn member',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          if (account?.email case final String email
+                              when email.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(email,
+                                style: Theme.of(context).textTheme.bodySmall),
                           ],
-                        ),
+                        ],
                       ),
-                    ],
-                  ))),
-          const SizedBox(height: 23),
-          _ProfileSection(
-            title: 'Account',
-            items: [
-              _ProfileItem(
-                Icons.person_outline,
-                'Account details',
-                () => _message(
-                  context,
-                  'Your name and email are managed through your Clerk account.',
-                ),
+                    ),
+                  ],
+                ))),
+        const SizedBox(height: 23),
+        _ProfileSection(
+          title: 'Account',
+          items: [
+            _ProfileItem(
+              Icons.person_outline,
+              'Account details',
+              () => _message(
+                context,
+                'Your name and email are managed through your Clerk account.',
               ),
-              _ProfileItem(
-                Icons.lock_outline,
-                'Reset password',
-                () => ClerkForgottenPasswordPanel.show(context),
-              ),
-            ],
-          ),
-          _ProfileSection(
-            title: 'Preferences',
-            items: [
-              _ProfileItem(
-                Icons.cloud_outlined,
-                'Screening server',
-                () => Navigator.pushNamed(context, AppRoutes.apiSettings),
-              ),
-            ],
-          ),
-          _ProfileSection(
-            title: 'Privacy',
-            items: [
-              _ProfileItem(
-                Icons.shield_outlined,
-                'Data & privacy',
-                () => Navigator.pushNamed(context, AppRoutes.privacy),
-              ),
-              _ProfileItem(
-                Icons.delete_outline_rounded,
-                'Manage screening history',
-                () => Navigator.pushNamed(context, AppRoutes.history),
-              ),
-            ],
-          ),
-          _ProfileSection(
-            title: 'About',
-            items: [
-              _ProfileItem(
-                Icons.info_outline_rounded,
-                'About Oralyn',
-                () => Navigator.pushNamed(context, AppRoutes.about),
-              ),
-              _ProfileItem(
-                Icons.health_and_safety_outlined,
-                'Medical disclaimer',
-                () => Navigator.pushNamed(context, AppRoutes.about),
-              ),
-              _ProfileItem(
-                Icons.help_outline_rounded,
-                'Screening guidance',
-                () => Navigator.pushNamed(context, AppRoutes.education),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextButton.icon(
-            onPressed: () async {
-              try {
-                await ClerkAuth.of(context, listen: false).signOut();
-                if (context.mounted) {
-                  Navigator.of(context, rootNavigator: true)
-                      .pushNamedAndRemoveUntil(
-                          AppRoutes.authChoice, (_) => false);
-                }
-              } catch (_) {
-                if (context.mounted) {
-                  _message(context, 'Could not sign out. Please try again.');
-                }
+            ),
+            _ProfileItem(
+              Icons.lock_outline,
+              'Reset password',
+              () => ClerkForgottenPasswordPanel.show(context),
+            ),
+          ],
+        ),
+        _ProfileSection(
+          title: 'Preferences',
+          items: [
+            _ProfileItem(
+              Icons.cloud_outlined,
+              'Screening server',
+              () => Navigator.pushNamed(context, AppRoutes.apiSettings),
+            ),
+          ],
+        ),
+        _ProfileSection(
+          title: 'Privacy',
+          items: [
+            _ProfileItem(
+              Icons.shield_outlined,
+              'Data & privacy',
+              () => Navigator.pushNamed(context, AppRoutes.privacy),
+            ),
+            _ProfileItem(
+              Icons.delete_outline_rounded,
+              'Manage screening history',
+              () => Navigator.pushNamed(context, AppRoutes.history),
+            ),
+          ],
+        ),
+        _ProfileSection(
+          title: 'About',
+          items: [
+            _ProfileItem(
+              Icons.info_outline_rounded,
+              'About Oralyn',
+              () => Navigator.pushNamed(context, AppRoutes.about),
+            ),
+            _ProfileItem(
+              Icons.health_and_safety_outlined,
+              'Medical disclaimer',
+              () => Navigator.pushNamed(context, AppRoutes.about),
+            ),
+            _ProfileItem(
+              Icons.help_outline_rounded,
+              'Screening guidance',
+              () => Navigator.pushNamed(context, AppRoutes.education),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextButton.icon(
+          onPressed: () async {
+            try {
+              await ClerkAuth.of(context, listen: false).signOut();
+              if (context.mounted) {
+                Navigator.of(context, rootNavigator: true)
+                    .pushNamedAndRemoveUntil(
+                        AppRoutes.authChoice, (_) => false);
               }
-            },
-            icon: const Icon(Icons.logout_rounded),
-            label: const Text('Sign Out'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-          ),
-        ],
-      ),
-    ));
+            } catch (_) {
+              if (context.mounted) {
+                _message(context, 'Could not sign out. Please try again.');
+              }
+            }
+          },
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('Sign Out'),
+          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+        ),
+      ],
+    );
   }
 
   static void _message(BuildContext context, String text) =>
@@ -168,15 +166,11 @@ class _ProfileSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 22),
+        padding: const EdgeInsets.only(bottom: AppSpace.section),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.primaryDark, fontWeight: FontWeight.w700),
-            ),
+            SectionHeader(title: title),
             const SizedBox(height: 8),
             Card(
               clipBehavior: Clip.antiAlias,
@@ -191,13 +185,7 @@ class _ProfileSection extends StatelessWidget {
                           color: AppColors.ink,
                           size: 21,
                         ),
-                        title: Text(
-                          entry.value.label,
-                          style: const TextStyle(
-                            color: AppColors.text,
-                            fontSize: 14.5,
-                          ),
-                        ),
+                        title: Text(entry.value.label),
                         trailing: const Icon(
                           Icons.chevron_right_rounded,
                           color: AppColors.secondaryText,
@@ -229,35 +217,35 @@ class PrivacyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Data & Privacy')),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
+        body: const PageList(
           children: [
-            const AppHeader(
+            PageIntro(
+              icon: Icons.shield_outlined,
               title: 'Your data and screening',
-              subtitle:
+              description:
                   'Oralyn uploads a photo only after you choose to start AI-assisted screening.',
             ),
-            const SizedBox(height: 24),
-            const _Policy(
+            SizedBox(height: 24),
+            _Policy(
               title: 'Screening image upload',
               body:
                   'The selected image is kept in app memory and sent to the configured prediction service for analysis. Backend retention depends on the service deployment policy.',
             ),
-            const _Policy(
+            _Policy(
               title: 'Account authentication',
               body:
                   'Clerk handles account registration, sign-in, and session management. Oralyn sends a short-lived session token with screening requests.',
             ),
-            const _Policy(
+            _Policy(
               title: 'No real location tracking',
               body: 'Nearby facilities and distances use fictional mock data.',
             ),
-            const _Policy(
+            _Policy(
               title: 'Private screening history',
               body:
                   'Screenings save automatically by default to private server storage. You can turn saving off before a screening. Eligible records can be deleted from History; cases shared for Doctor review are retained until a formal retention rule is set.',
             ),
-            const _Policy(
+            _Policy(
               title: 'Doctor sharing and messages',
               body:
                   'Choosing a verified Doctor shares that saved case after your explicit consent. Only the assigned verified Doctor can access the case and its private messages. Assignment revocation ends Doctor access.',
@@ -274,30 +262,16 @@ class _Policy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 22),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(Icons.check_circle_outline,
-                color: AppColors.accent, size: 21),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 5),
-                  Text(
-                    body,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: AppColors.secondaryText),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        padding: const EdgeInsets.only(bottom: AppSpace.gap),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.medium),
+            child: PageIntro(
+                compact: true,
+                title: title,
+                description: body,
+                icon: Icons.check_circle_outline_rounded),
+          ),
         ),
       );
 }
@@ -308,31 +282,32 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('About Oralyn')),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
+        body: PageList(
           children: [
-            const Center(child: OralynLogo(size: 70)),
-            const SizedBox(height: 18),
-            const Text(
-              AppConstants.appName,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 27, fontWeight: FontWeight.w600),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.section),
+                child: Column(
+                  children: [
+                    const OralynLogo(size: 70),
+                    const SizedBox(height: AppSpace.medium),
+                    Text(AppConstants.appName,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.displaySmall),
+                    const SizedBox(height: AppSpace.micro),
+                    Text(AppConstants.subtitle,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: AppSpace.medium),
+                    Text(
+                      'Oralyn provides AI-assisted oral image screening guidance, private history, and verified Doctor case review. Screening output does not replace an in-person clinical examination.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 5),
-            const Text(
-              AppConstants.subtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.secondaryText),
-            ),
-            const SizedBox(height: 30),
-            Text(
-              'Oralyn provides AI-assisted oral image screening guidance, private history, and verified Doctor case review. Screening output does not replace an in-person clinical examination.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyLarge
-                  ?.copyWith(color: AppColors.secondaryText),
-            ),
-            const SizedBox(height: 26),
+            const SizedBox(height: AppSpace.medium),
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(

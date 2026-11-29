@@ -27,6 +27,21 @@ abstract final class AppShadows {
 abstract final class AppTypography {
   static const family = 'Manrope';
 
+  static const listTitle = TextStyle(
+    fontFamily: family,
+    fontSize: 15,
+    height: 1.3,
+    fontWeight: FontWeight.w700,
+    color: AppColors.text,
+  );
+  static const listSubtitle = TextStyle(
+    fontFamily: family,
+    fontSize: 13,
+    height: 1.4,
+    fontWeight: FontWeight.w500,
+    color: AppColors.secondaryText,
+  );
+
   static const text = TextTheme(
     displaySmall: TextStyle(
         fontSize: 31,

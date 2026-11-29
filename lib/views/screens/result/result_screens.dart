@@ -15,7 +15,7 @@ import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/screening_image_panel.dart';
-import '../../widgets/common/paper_surface.dart';
+import '../../widgets/common/page_layout.dart';
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({
@@ -138,126 +138,131 @@ class _ResultScreenState extends State<ResultScreen> {
           tooltip: 'Back',
         ),
       ),
-      body: PaperSurface(
-          child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpace.page, AppSpace.gap, AppSpace.page, AppSpace.large),
-          children: [
-            _ResultIntroduction(result: result),
-            const SizedBox(height: AppSpace.medium),
-            ScreeningImagePanel(
-              original: widget.outcome.photo?.bytes,
-              overlay: overlayBytes,
-              overlayLabel: result.gradCamLabel ?? 'AI attention overlay',
+      body: PageList(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpace.page, AppSpace.gap, AppSpace.page, AppSpace.large),
+        children: [
+          _ResultIntroduction(result: result),
+          const SizedBox(height: AppSpace.medium),
+          ScreeningImagePanel(
+            original: widget.outcome.photo?.bytes,
+            overlay: overlayBytes,
+            overlayLabel: result.gradCamLabel ?? 'AI attention overlay',
+          ),
+          const SizedBox(height: AppSpace.medium),
+          _ResultDetails(result: result),
+          const SizedBox(height: AppSpace.section),
+          Card(
+            color: AppColors.illustrationWash,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.medium),
+              child: PageIntro(
+                compact: true,
+                icon: Icons.route_outlined,
+                title: 'Recommended next step',
+                description: result.recommendation,
+              ),
             ),
-            const SizedBox(height: AppSpace.medium),
-            _ResultDetails(result: result),
-            const SizedBox(height: AppSpace.section),
-            const SectionHeader(title: 'Recommended next step'),
-            const SizedBox(height: AppSpace.small),
-            Text(result.recommendation,
-                style: Theme.of(context).textTheme.bodyLarge),
-            const SizedBox(height: AppSpace.section),
-            PrimaryButton(
-              label: 'Find verified Doctors',
-              icon: Icons.health_and_safety_outlined,
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.doctorSearch),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.referral,
-                  arguments: result),
-              child: const Text('Explore care locations (demo)'),
+          ),
+          const SizedBox(height: AppSpace.section),
+          PrimaryButton(
+            label: 'Find verified Doctors',
+            icon: Icons.health_and_safety_outlined,
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.doctorSearch),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.referral,
+                arguments: result),
+            child: const Text('Explore care locations (demo)'),
+          ),
+          const SizedBox(height: 10),
+          if (widget.outcome.photo != null || savedRecord != null) ...[
+            OutlinedButton.icon(
+              onPressed: saving ? null : _openDoctorReview,
+              icon: saving
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.rate_review_outlined),
+              label: Text(saving
+                  ? 'Preparing private record…'
+                  : 'Send to a verified Doctor'),
             ),
             const SizedBox(height: 10),
-            if (widget.outcome.photo != null || savedRecord != null) ...[
-              OutlinedButton.icon(
-                onPressed: saving ? null : _openDoctorReview,
-                icon: saving
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.rate_review_outlined),
-                label: Text(saving
-                    ? 'Preparing private record…'
-                    : 'Send to a verified Doctor'),
-              ),
-              const SizedBox(height: 10),
-            ],
-            if (saved)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 10),
-                child: Text('Saved to your private History.'),
-              ),
-            if (saveError != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text('Not saved: $saveError',
-                    style: const TextStyle(color: AppColors.warning)),
-              ),
-            Row(
-              children: [
-                if (!saved)
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed:
-                          widget.outcome.photo == null || saved ? null : _save,
-                      icon: saving
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(saved
-                              ? Icons.bookmark_added_rounded
-                              : Icons.bookmark_border_rounded),
-                      label: Text(saving
-                          ? 'Saving…'
-                          : saveError != null
-                              ? 'Retry saving'
-                              : 'Save result'),
-                    ),
-                  ),
-                if (!saved) const SizedBox(width: 10),
+          ],
+          if (saved)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: Text('Saved to your private History.'),
+            ),
+          if (saveError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text('Not saved: $saveError',
+                  style: const TextStyle(color: AppColors.warning)),
+            ),
+          Row(
+            children: [
+              if (!saved)
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.history,
-                    ),
-                    icon: const Icon(Icons.history_rounded),
-                    label: const Text('View history'),
+                    onPressed:
+                        widget.outcome.photo == null || saved ? null : _save,
+                    icon: saving
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(saved
+                            ? Icons.bookmark_added_rounded
+                            : Icons.bookmark_border_rounded),
+                    label: Text(saving
+                        ? 'Saving…'
+                        : saveError != null
+                            ? 'Retry saving'
+                            : 'Save result'),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.section),
-            const _WhatHappensNext(),
-            const SizedBox(height: AppSpace.medium),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  size: 16,
-                  color: AppColors.secondaryText,
+              if (!saved) const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.history,
+                  ),
+                  icon: const Icon(Icons.history_rounded),
+                  label: const Text('View history'),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    result.apiDisclaimer ?? AppConstants.disclaimer,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      height: 1.4,
-                      color: AppColors.secondaryText,
-                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.section),
+          const _WhatHappensNext(),
+          const SizedBox(height: AppSpace.medium),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: AppColors.secondaryText,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  result.apiDisclaimer ?? AppConstants.disclaimer,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    height: 1.4,
+                    color: AppColors.secondaryText,
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
-      )),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -292,13 +297,11 @@ class _ResultIntroduction extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-                header: true,
-                child: Text(result.status, style: type.headlineMedium)),
-            const SizedBox(height: AppSpace.small),
-            Text(result.summary,
-                style:
-                    type.bodyMedium?.copyWith(color: AppColors.secondaryText)),
+            PageIntro(
+              icon: Icons.fact_check_outlined,
+              title: result.status,
+              description: result.summary,
+            ),
             const SizedBox(height: AppSpace.medium),
             const Divider(height: 1),
             const SizedBox(height: AppSpace.gap),
@@ -979,12 +982,12 @@ class ExplainabilityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Visual Explanation')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
+      body: PageList(
         children: [
-          const AppHeader(
+          const PageIntro(
+            icon: Icons.layers_outlined,
             title: 'Areas considered by the model',
-            subtitle:
+            description:
                 'A simplified view of the image regions that influenced this screening output.',
           ),
           const SizedBox(height: 22),
@@ -1050,37 +1053,13 @@ class _ExplanationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 20),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F2F1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: AppColors.accent, size: 21),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    body,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: AppColors.secondaryText),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        padding: const EdgeInsets.only(bottom: AppSpace.gap),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.medium),
+            child: PageIntro(
+                compact: true, title: title, description: body, icon: icon),
+          ),
         ),
       );
 }

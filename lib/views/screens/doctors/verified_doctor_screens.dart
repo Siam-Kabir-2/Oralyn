@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_artwork.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../services/doctor_case_service.dart';
 import '../../widgets/common/app_components.dart';
-import '../../widgets/common/illustrated_intro.dart';
-import '../../widgets/common/paper_surface.dart';
+import '../../widgets/common/page_layout.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../widgets/common/illustrated_panel.dart';
 
 /// Public professional details come from verified Doctor records only.
 class VerifiedDoctorDirectory extends StatefulWidget {
@@ -37,24 +37,25 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
   }
 
   @override
-  Widget build(BuildContext context) => PaperSurface(
-          child: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 30),
+  Widget build(BuildContext context) => PageList(
         children: [
-          if (widget.selecting) ...[
-            Text('Choose a Doctor',
-                style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 8),
-            const Text(
-                'Choose a verified Doctor to receive this case after you confirm sharing.'),
-          ] else
-            const IllustratedIntro(
-              asset: AppArtwork.care,
-              title: 'Find a verified doctor',
+          if (widget.selecting)
+            const PageIntro(
+              icon: Icons.verified_user_outlined,
+              title: 'Choose a Doctor',
               description:
-                  'Find a professional to review changes inside your mouth. Share your screening when you’re ready.',
+                  'Choose a verified Doctor to receive this case after you confirm sharing.',
+            )
+          else
+            const IllustratedPanel(
+              asset: AppArtwork.care,
+              child: AppHeader(
+                title: 'Find a verified doctor',
+                subtitle:
+                    'Find a professional to review changes inside your mouth. Share your screening when you’re ready.',
+              ),
             ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.section),
           TextField(
             controller: search,
             onChanged: (_) => setState(() {}),
@@ -77,14 +78,16 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
             future: doctors,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return Column(children: [
-                  const Text('Verified Doctor profiles are unavailable.'),
-                  TextButton(
-                      onPressed: () => setState(() {
-                            doctors = service.verifiedDoctors();
-                          }),
-                      child: const Text('Try again')),
-                ]);
+                return PageStateCard(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'Verified Doctor profiles are unavailable.',
+                  action: OutlinedButton(
+                    onPressed: () => setState(() {
+                      doctors = service.verifiedDoctors();
+                    }),
+                    child: const Text('Try again'),
+                  ),
+                );
               }
               if (!snapshot.hasData) {
                 return const ListSkeleton(label: 'Loading doctor profiles');
@@ -97,20 +100,19 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
                           .contains(query))
                   .toList();
               if (visible.isEmpty) {
-                return Text(query.isEmpty
-                    ? 'No verified Doctors are available.'
-                    : 'No verified Doctor profiles match this search.');
+                return PageStateCard(
+                  icon: Icons.person_search_outlined,
+                  title: query.isEmpty
+                      ? 'No verified Doctors are available.'
+                      : 'No verified Doctor profiles match this search.',
+                );
               }
               return Column(children: [
                 for (final doctor in visible)
                   Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: AppColors.accentTint,
-                          foregroundColor: AppColors.accent,
-                          child: Icon(Icons.verified_rounded),
-                        ),
+                        leading: const PageGlyph(icon: Icons.verified_outlined),
                         title:
                             Text(doctor['display_name'] as String? ?? 'Doctor'),
                         subtitle: Text([
@@ -146,7 +148,7 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
             },
           ),
         ],
-      ));
+      );
 }
 
 class VerifiedDoctorDetail extends StatelessWidget {
@@ -156,28 +158,37 @@ class VerifiedDoctorDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Doctor profile')),
-        body: ListView(padding: const EdgeInsets.all(22), children: [
-          const Center(
-              child: Icon(Icons.verified_rounded,
-                  size: 52, color: AppColors.accent)),
-          const SizedBox(height: 14),
-          Text(doctor['display_name'] as String? ?? 'Doctor',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 8),
-          const Text('Verified professional', textAlign: TextAlign.center),
-          const SizedBox(height: 25),
-          for (final entry in [
-            ('Specialization', doctor['specialization']),
-            ('Qualification', doctor['qualification']),
-            ('Workplace / institution', doctor['workplace']),
-          ])
-            if (entry.$2 is String && (entry.$2 as String).isNotEmpty)
-              ListTile(
-                  title: Text(entry.$1), subtitle: Text(entry.$2 as String)),
-          const SizedBox(height: 18),
-          const Text(
-              'To share a case, open a screening result or a saved screening in History and select this verified Doctor.'),
+        body: PageList(children: [
+          IllustratedPanel(
+            asset: AppArtwork.care,
+            child: AppHeader(
+              title: doctor['display_name'] as String? ?? 'Doctor',
+              subtitle: 'Verified professional',
+            ),
+          ),
+          const SizedBox(height: AppSpace.section),
+          const SectionHeader(title: 'Professional details'),
+          const SizedBox(height: AppSpace.small),
+          Card(
+            child: Column(children: [
+              for (final entry in [
+                ('Specialization', doctor['specialization']),
+                ('Qualification', doctor['qualification']),
+                ('Workplace / institution', doctor['workplace']),
+              ])
+                if (entry.$2 case final String detail when detail.isNotEmpty)
+                  ListTile(title: Text(entry.$1), subtitle: Text(detail)),
+            ]),
+          ),
+          const SizedBox(height: AppSpace.medium),
+          const Card(
+            child: ListTile(
+              leading: Icon(Icons.lock_outline_rounded),
+              title: Text('Share a screening'),
+              subtitle: Text(
+                  'Open a screening result or a saved screening in History and select this verified Doctor.'),
+            ),
+          ),
         ]),
       );
 }

@@ -8,6 +8,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/artwork_stage.dart';
 import '../../widgets/common/paper_surface.dart';
+import '../../../core/theme/app_tokens.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -99,7 +100,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Row(
                 children: [
                   const OralynLogo(size: 40),
-                  const Spacer(),
+                  const SizedBox(width: AppSpace.gap),
+                  Expanded(
+                      child: Text('Oralyn',
+                          style: Theme.of(context).textTheme.titleLarge)),
                   TextButton(
                     onPressed: () => Navigator.pushReplacementNamed(
                       context,
@@ -129,10 +133,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                ArtworkStage(
-                                  asset: item.asset,
-                                  size: compact ? 170 : 230,
-                                  reveal: true,
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(
+                                        AppRadius.feature),
+                                    border: Border.all(
+                                        color: AppColors.surfaceOutline),
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        AppColors.surface,
+                                        AppColors.accentTint
+                                      ],
+                                    ),
+                                  ),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    height: compact ? 175 : 234,
+                                    child: Center(
+                                      child: ArtworkStage(
+                                          asset: item.asset,
+                                          size: compact ? 156 : 210,
+                                          reveal: true),
+                                    ),
+                                  ),
                                 ),
                                 SizedBox(height: compact ? 22 : 34),
                                 Text(

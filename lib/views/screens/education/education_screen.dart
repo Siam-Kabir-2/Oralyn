@@ -4,8 +4,8 @@ import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../widgets/common/app_components.dart';
-import '../../widgets/common/illustrated_intro.dart';
-import '../../widgets/common/paper_surface.dart';
+import '../../widgets/common/page_layout.dart';
+import '../../widgets/common/illustrated_panel.dart';
 
 class EducationScreen extends StatelessWidget {
   const EducationScreen({super.key});
@@ -36,15 +36,15 @@ class EducationScreen extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Oral Health Guide')),
-      body: PaperSurface(
-          child: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 8, 22, 34),
+      body: PageList(
         children: [
-          const IllustratedIntro(
+          const IllustratedPanel(
             asset: AppArtwork.habits,
-            title: 'Understanding oral changes',
-            description:
-                'Common changes and when professional assessment matters.',
+            child: AppHeader(
+              title: 'Changes inside your mouth',
+              subtitle:
+                  'Common changes and when professional assessment matters.',
+            ),
           ),
           const SizedBox(height: 24),
           const SectionHeader(title: 'What to look for'),
@@ -89,7 +89,7 @@ class EducationScreen extends StatelessWidget {
             ),
           ),
         ],
-      )),
+      ),
     );
   }
 }

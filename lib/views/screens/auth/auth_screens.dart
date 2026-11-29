@@ -8,7 +8,7 @@ import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/app_components.dart';
-import '../../widgets/common/paper_surface.dart';
+import '../../widgets/common/page_layout.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen(
@@ -19,11 +19,6 @@ class LoginScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _AuthScaffold(
-        eyebrow: role == 'doctor'
-            ? 'DOCTOR ACCESS'
-            : role == 'admin'
-                ? 'ADMIN ACCESS'
-                : 'PATIENT ACCESS',
         title: role == 'admin'
             ? 'Admin sign in'
             : role == 'doctor'
@@ -61,7 +56,6 @@ class RegisterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _AuthScaffold(
-        eyebrow: role == 'doctor' ? 'DOCTOR APPLICATION' : 'JOIN ORALYN',
         title: role == 'doctor'
             ? 'Create a Doctor account'
             : 'Create your account',
@@ -83,120 +77,106 @@ class AuthChoiceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
-        body: PaperSurface(
-            child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-            children: [
-              const Center(child: OralynLogo(size: 62)),
-              const SizedBox(height: AppSpace.medium),
-              Text('Welcome to Oralyn',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.displaySmall),
-              const SizedBox(height: 10),
-              Text(
-                'Personal screening and professional review, in one secure place.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(color: AppColors.secondaryText),
-              ),
-              const SizedBox(height: 30),
-              const SectionHeader(title: 'Choose an account type'),
-              const SizedBox(height: 12),
-              _RoleEntry(
-                icon: Icons.person_outline_rounded,
-                title: 'Continue as Patient',
-                description: 'Screen, save results, and request care.',
-                onTap: () => Navigator.pushNamed(context, AppRoutes.login),
-              ),
-              TextButton(
-                onPressed: () =>
-                    Navigator.pushNamed(context, AppRoutes.register),
-                child: const Text('Register as Patient'),
-              ),
-              const SizedBox(height: 10),
-              _RoleEntry(
-                icon: Icons.medical_services_outlined,
-                title: 'Continue as Doctor',
-                description: 'Review cases assigned to your verified account.',
-                onTap: () =>
-                    Navigator.pushNamed(context, AppRoutes.doctorLogin),
-              ),
-              TextButton(
-                onPressed: () =>
-                    Navigator.pushNamed(context, AppRoutes.doctorRegister),
-                child: const Text('Apply as Doctor'),
-              ),
-              const SizedBox(height: 24),
-              const Divider(),
-              Center(
-                child: TextButton.icon(
-                  onPressed: () =>
-                      Navigator.pushNamed(context, AppRoutes.adminLogin),
-                  icon: const Icon(Icons.admin_panel_settings_outlined),
-                  label: const Text('Admin sign in'),
+        appBar: ModalRoute.of(context)?.canPop == true ? AppBar() : null,
+        body: PageList(
+          maxWidth: 500,
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.medium),
+                child: Column(
+                  children: [
+                    const OralynLogo(size: 56),
+                    const SizedBox(height: AppSpace.gap),
+                    Text('Welcome to Oralyn',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.displaySmall),
+                    const SizedBox(height: AppSpace.small),
+                    Text(
+                        'Personal screening and professional review, in one secure place.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.copyWith(color: AppColors.secondaryText)),
+                  ],
                 ),
               ),
-            ],
-          ),
-        )),
+            ),
+            const SizedBox(height: AppSpace.section),
+            const SectionHeader(title: 'Choose an account type'),
+            const SizedBox(height: AppSpace.gap),
+            _RoleEntry(
+              icon: Icons.person_outline_rounded,
+              title: 'Continue as Patient',
+              description: 'Screen, save results, and request care.',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.login),
+              secondaryLabel: 'Register as Patient',
+              onSecondary: () =>
+                  Navigator.pushNamed(context, AppRoutes.register),
+            ),
+            const SizedBox(height: AppSpace.gap),
+            _RoleEntry(
+              icon: Icons.medical_services_outlined,
+              title: 'Continue as Doctor',
+              description: 'Review cases assigned to your verified account.',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.doctorLogin),
+              secondaryLabel: 'Apply as Doctor',
+              onSecondary: () =>
+                  Navigator.pushNamed(context, AppRoutes.doctorRegister),
+            ),
+            const SizedBox(height: AppSpace.medium),
+            const Divider(),
+            Center(
+              child: TextButton.icon(
+                onPressed: () =>
+                    Navigator.pushNamed(context, AppRoutes.adminLogin),
+                icon: const Icon(Icons.admin_panel_settings_outlined),
+                label: const Text('Admin sign in'),
+              ),
+            ),
+          ],
+        ),
       );
 }
 
 class _RoleEntry extends StatelessWidget {
-  const _RoleEntry({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.onTap,
-  });
-
+  const _RoleEntry(
+      {required this.icon,
+      required this.title,
+      required this.description,
+      required this.onTap,
+      required this.secondaryLabel,
+      required this.onSecondary});
   final IconData icon;
   final String title;
   final String description;
   final VoidCallback onTap;
+  final String secondaryLabel;
+  final VoidCallback onSecondary;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpace.medium),
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.divider),
-              borderRadius: BorderRadius.circular(20),
+  Widget build(BuildContext context) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsets.all(AppSpace.gap),
+              leading: PageGlyph(icon: icon),
+              title: Text(title, style: Theme.of(context).textTheme.labelLarge),
+              subtitle: Text(description,
+                  style: Theme.of(context).textTheme.bodySmall),
+              trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+              onTap: onTap,
             ),
-            child: Row(children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                    color: AppColors.illustrationWash,
-                    borderRadius: BorderRadius.circular(15)),
-                child: Icon(icon, color: AppColors.accent, size: 26),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 3),
-                    Text(description,
-                        style: Theme.of(context).textTheme.bodySmall),
-                  ],
-                ),
-              ),
-              const Icon(Icons.arrow_forward_ios_rounded,
-                  size: 16, color: AppColors.secondaryText),
-            ]),
-          ),
+            const Divider(height: 1, indent: 68, endIndent: AppSpace.gap),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 56),
+              child: TextButton(
+                  onPressed: onSecondary, child: Text(secondaryLabel)),
+            ),
+          ],
         ),
       );
 }
@@ -252,14 +232,12 @@ class ExpiredSessionScreen extends StatelessWidget {
 
 class _AuthScaffold extends StatelessWidget {
   const _AuthScaffold({
-    this.eyebrow = 'ACCOUNT ACCESS',
     required this.title,
     required this.subtitle,
     required this.child,
     required this.footer,
   });
 
-  final String eyebrow;
   final String title;
   final String subtitle;
   final Widget child;
@@ -267,70 +245,26 @@ class _AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
-        body: PaperSurface(
-            child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 36),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 460),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        const OralynLogo(size: 40),
-                        const SizedBox(width: AppSpace.gap),
-                        Text('Oralyn',
-                            style: Theme.of(context).textTheme.titleLarge),
-                      ]),
-                      const SizedBox(height: AppSpace.section),
-                      Text(eyebrow,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelSmall
-                              ?.copyWith(
-                                  color: AppColors.accent,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: .6)),
-                      const SizedBox(height: 8),
-                      Text(title,
-                          style: Theme.of(context).textTheme.displaySmall),
-                      const SizedBox(height: 10),
-                      Text(subtitle,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(color: AppColors.secondaryText)),
-                      const SizedBox(height: 26),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(AppSpace.medium),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppRadius.card),
-                          border: Border.all(color: AppColors.divider),
-                        ),
-                        child: child,
-                      ),
-                      const SizedBox(height: 16),
-                      Center(child: footer),
-                      const SizedBox(height: 16),
-                      Center(
-                        child: TextButton(
-                          onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                              context, AppRoutes.authChoice, (_) => false),
-                          child: const Text('Choose another account type'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+        appBar: AppBar(title: const Text('Oralyn')),
+        body: PageList(maxWidth: 500, children: [
+          PageIntro(
+              icon: Icons.lock_outline_rounded,
+              title: title,
+              description: subtitle),
+          const SizedBox(height: AppSpace.section),
+          Card(
+              child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.medium),
+                  child: child)),
+          const SizedBox(height: AppSpace.medium),
+          Center(child: footer),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                  context, AppRoutes.authChoice, (_) => false),
+              child: const Text('Choose another account type'),
+            ),
           ),
-        )),
+        ]),
       );
 }

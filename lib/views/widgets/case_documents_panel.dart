@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../core/utils/request_id.dart';
 import '../../services/care_service.dart';
 import 'sandbox_checkout.dart';
+import 'common/page_layout.dart';
+import '../../core/theme/app_tokens.dart';
 
 class CaseDocumentsPanel extends StatefulWidget {
   const CaseDocumentsPanel({
@@ -392,38 +394,55 @@ class _CareFormScreenState extends State<_CareFormScreen> {
                 widget.prescription ? 'New prescription' : 'New lab order')),
         body: Form(
           key: form,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+          child: PageList(
+            maxWidth: 560,
             children: [
+              PageIntro(
+                icon: widget.prescription
+                    ? Icons.description_outlined
+                    : Icons.science_outlined,
+                title: widget.prescription
+                    ? 'Prescription details'
+                    : 'Laboratory request',
+                description: widget.prescription
+                    ? 'Write the diagnosis, medication directions, care advice, and follow-up in English.'
+                    : 'Choose a facility and the requested tests before sending the order.',
+              ),
+              const SizedBox(height: AppSpace.section),
               if (widget.prescription) ...[
-                const Text(
-                  'Write the diagnosis, medication directions, care advice, '
-                  'and follow-up in English.',
-                ),
-                const SizedBox(height: 12),
                 field(diagnosis, 'Clinical diagnosis', 1000,
                     requiredField: true),
                 for (final item in medications)
-                  Column(
+                  Padding(
                       key: ObjectKey(item),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        field(item.name, 'Medication name and strength', 160,
-                            requiredField: true),
-                        field(item.directions,
-                            'Dose, route, frequency and duration', 500,
-                            requiredField: true),
-                        TextButton(
-                          onPressed: saving
-                              ? null
-                              : () {
-                                  setState(() => medications.remove(item));
-                                  WidgetsBinding.instance.addPostFrameCallback(
-                                      (_) => item.dispose());
-                                },
-                          child: const Text('Remove medication'),
+                      padding: const EdgeInsets.only(bottom: AppSpace.gap),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpace.gap),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                field(item.name, 'Medication name and strength',
+                                    160,
+                                    requiredField: true),
+                                field(item.directions,
+                                    'Dose, route, frequency and duration', 500,
+                                    requiredField: true),
+                                TextButton(
+                                  onPressed: saving
+                                      ? null
+                                      : () {
+                                          setState(
+                                              () => medications.remove(item));
+                                          WidgetsBinding.instance
+                                              .addPostFrameCallback(
+                                                  (_) => item.dispose());
+                                        },
+                                  child: const Text('Remove medication'),
+                                ),
+                              ]),
                         ),
-                      ]),
+                      )),
                 OutlinedButton(
                   onPressed: saving || medications.length >= 20
                       ? null

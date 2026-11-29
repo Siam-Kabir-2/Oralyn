@@ -12,12 +12,13 @@ import '../../../services/screening_history_service.dart';
 import '../../../services/case_message_service.dart';
 import '../../widgets/case_documents_panel.dart';
 import '../../widgets/common/illustrated_panel.dart';
-import '../../widgets/common/paper_surface.dart';
 import '../../widgets/common/tab_transition.dart';
 import '../home/main_shell.dart';
 import '../messages/case_chat_screen.dart';
 import 'doctor_account_screens.dart';
 import 'sandbox_earnings_screen.dart';
+import '../../widgets/common/page_layout.dart';
+import '../../../core/theme/app_tokens.dart';
 
 String _caseCode(Object? screeningId) {
   final value = screeningId is String ? screeningId : '';
@@ -205,79 +206,49 @@ class _RoleConnectionScreen extends StatelessWidget {
             : 'Your workspace';
     return Scaffold(
       appBar: AppBar(title: Text(workspace)),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.all(24),
-              children: [
-                CircleAvatar(
-                  radius: 32,
-                  backgroundColor: AppColors.successSoft,
-                  child: Icon(
-                    preferredRole == 'doctor'
-                        ? Icons.medical_services_outlined
-                        : Icons.shield_outlined,
-                    color: AppColors.accent,
-                    size: 32,
-                  ),
+      body: PageList(maxWidth: 520, children: [
+        PageStateCard(
+          icon: preferredRole == 'doctor'
+              ? Icons.medical_services_outlined
+              : Icons.shield_outlined,
+          title: pending ? 'Checking account access' : 'Connect to continue',
+          description: pending
+              ? 'Oralyn is checking your role with the screening server.'
+              : 'The screening server could not confirm your account role. Check its URL, then retry. Doctor cases remain private until your verified role is confirmed.',
+          action: pending
+              ? const CircularProgressIndicator()
+              : FilledButton.icon(
+                  onPressed: retry,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry connection'),
                 ),
-                const SizedBox(height: 24),
-                Text(
-                  pending ? 'Checking account access' : 'Connect to continue',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  pending
-                      ? 'Oralyn is checking your role with the screening server.'
-                      : 'The screening server could not confirm your account role. Check its URL, then retry. Doctor cases remain private until your verified role is confirmed.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.secondaryText),
-                ),
-                const SizedBox(height: 28),
-                if (pending)
-                  const Center(child: CircularProgressIndicator())
-                else ...[
-                  FilledButton.icon(
-                    onPressed: retry,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Retry connection'),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      await Navigator.pushNamed(context, AppRoutes.apiSettings);
-                      if (context.mounted) retry();
-                    },
-                    icon: const Icon(Icons.settings_ethernet),
-                    label: const Text('Screening server settings'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => MainShell(
-                          connectionUnavailable: true,
-                          onRetryConnection: () {
-                            Navigator.of(context).pop();
-                            retry();
-                          },
-                        ),
-                      ),
-                    ),
-                    child: const Text('Browse general app'),
-                  ),
-                ],
-              ],
-            ),
-          ),
         ),
-      ),
+        if (!pending) ...[
+          const SizedBox(height: AppSpace.gap),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await Navigator.pushNamed(context, AppRoutes.apiSettings);
+              if (context.mounted) retry();
+            },
+            icon: const Icon(Icons.settings_ethernet),
+            label: const Text('Screening server settings'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => MainShell(
+                    connectionUnavailable: true,
+                    onRetryConnection: () {
+                      Navigator.of(context).pop();
+                      retry();
+                    },
+                  ),
+                )),
+            child: const Text('Browse general app'),
+          ),
+        ],
+      ]),
     );
   }
 }
@@ -339,8 +310,8 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                 ? 'Case messages'
                 : const [
                     'Doctor workspace',
-                    'Assigned cases',
-                    'Reviews',
+                    'Doctor workspace',
+                    'Doctor workspace',
                     'Messages',
                     'My profile'
                   ][tab]),
@@ -364,171 +335,163 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
         body: TabTransition(
           index: tab,
           child: IndexedStack(index: tab, children: [
-            PaperSurface(
-                child: SafeArea(
-                    child: ListView(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-                        children: [
-                  Text('Your workspace',
-                      style: Theme.of(context).textTheme.displaySmall),
-                  const SizedBox(height: 16),
-                  IllustratedPanel(
-                    asset: AppArtwork.workspace,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(doctor?['display_name'] as String? ?? 'Doctor',
-                            style: Theme.of(context).textTheme.headlineSmall),
-                        Text(
-                            doctor?['specialization'] as String? ??
-                                'Care professional',
-                            style: const TextStyle(
-                                color: AppColors.secondaryText)),
-                        const SizedBox(height: 8),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: verified
-                                ? AppColors.successSoft
-                                : AppColors.warningSoft,
-                            border: Border.all(color: AppColors.divider),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 9, vertical: 5),
-                            child: Text(
-                              verified
-                                  ? 'Verification active'
-                                  : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
-                              style: TextStyle(
-                                  color: verified
-                                      ? AppColors.success
-                                      : AppColors.warning,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700),
-                            ),
-                          ),
+            PageList(children: [
+              const PageIntro(
+                icon: Icons.space_dashboard_outlined,
+                title: 'Your workspace',
+                description: 'Manage assigned screenings and follow-up.',
+              ),
+              const SizedBox(height: 16),
+              IllustratedPanel(
+                asset: AppArtwork.workspace,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(doctor?['display_name'] as String? ?? 'Doctor',
+                        style: Theme.of(context).textTheme.headlineSmall),
+                    Text(
+                        doctor?['specialization'] as String? ??
+                            'Care professional',
+                        style: const TextStyle(color: AppColors.secondaryText)),
+                    const SizedBox(height: 8),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: verified
+                            ? AppColors.successSoft
+                            : AppColors.warningSoft,
+                        border: Border.all(color: AppColors.divider),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 5),
+                        child: Text(
+                          verified
+                              ? 'Verification active'
+                              : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
+                          style: TextStyle(
+                              color: verified
+                                  ? AppColors.success
+                                  : AppColors.warning,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700),
                         ),
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(children: [
+                Expanded(
+                  child: _WorkspaceAction(
+                    icon: Icons.folder_open_outlined,
+                    label: 'Cases',
+                    color: AppColors.surface,
+                    onTap: () => setState(() {
+                      cases = service.cases();
+                      tab = 1;
+                    }),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _WorkspaceAction(
+                    icon: Icons.chat_bubble_outline,
+                    label: 'Messages',
+                    color: AppColors.illustrationWash,
+                    onTap: () => setState(() => tab = 3),
+                  ),
+                ),
+              ]),
+              if (verified)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    label: const Text('Sandbox earnings'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SandboxEarningsScreen(),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Row(children: [
-                    Expanded(
-                      child: _WorkspaceAction(
-                        icon: Icons.folder_open_outlined,
-                        label: 'Cases',
-                        color: AppColors.surface,
-                        onTap: () => setState(() {
-                          cases = service.cases();
-                          tab = 1;
-                        }),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _WorkspaceAction(
-                        icon: Icons.chat_bubble_outline,
-                        label: 'Messages',
-                        color: AppColors.illustrationWash,
-                        onTap: () => setState(() => tab = 3),
-                      ),
-                    ),
-                  ]),
-                  if (verified)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.account_balance_wallet_outlined),
-                        label: const Text('Sandbox earnings'),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SandboxEarningsScreen(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 22),
-                  Row(children: [
-                    Expanded(
-                      child: Text('Recent assignments',
-                          style: Theme.of(context).textTheme.titleLarge),
-                    ),
-                    IconButton(
-                      tooltip: 'Refresh cases',
-                      icon: const Icon(Icons.refresh_rounded),
-                      onPressed: () => setState(() => cases = service.cases()),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() => tab = 1),
-                      child: const Text('View all'),
-                    ),
-                  ]),
-                  const SizedBox(height: 6),
-                  if (verified)
-                    FutureBuilder<List<Map<String, dynamic>>>(
-                      future: cases,
-                      builder: (context, snapshot) {
-                        if (snapshot.hasError)
-                          return TextButton(
-                              onPressed: () => setState(() {
-                                    cases = service.cases();
-                                  }),
-                              child: const Text(
-                                  'Could not load cases. Try again'));
-                        if (!snapshot.hasData)
-                          return const Center(
-                              child: CircularProgressIndicator());
-                        if (snapshot.data!.isEmpty)
-                          return const _WorkspaceEmpty();
-                        final rows = snapshot.data!;
-                        return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ...rows.take(3).map((caseRow) {
-                                final request = caseRow['review_requests']
-                                    as Map<String, dynamic>;
-                                return Card(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    child: ListTile(
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                              horizontal: 14, vertical: 2),
-                                      leading: const CircleAvatar(
-                                        backgroundColor: AppColors.successSoft,
-                                        child: Icon(Icons.assignment_outlined,
-                                            color: AppColors.accent),
-                                      ),
-                                      title: Text(
-                                          'Case ${_caseCode(request['screening_id'])}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis),
-                                      subtitle: Text(
-                                          '${_caseStatus(request['status'])} · ${_caseDate(caseRow['assigned_at'])}'),
-                                      trailing: const Icon(
-                                          Icons.chevron_right_rounded),
-                                      onTap: () async {
-                                        await Navigator.push(
-                                            context,
-                                            MaterialPageRoute<void>(
-                                                builder: (_) =>
-                                                    DoctorCaseScreen(
-                                                        assignmentId:
-                                                            caseRow['id']
-                                                                as String)));
-                                        if (mounted) {
-                                          setState(() {
-                                            cases = service.cases();
-                                          });
-                                        }
-                                      },
-                                    ));
+                ),
+              const SizedBox(height: 22),
+              Row(children: [
+                Expanded(
+                  child: Text('Recent assignments',
+                      style: Theme.of(context).textTheme.titleLarge),
+                ),
+                IconButton(
+                  tooltip: 'Refresh cases',
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () => setState(() => cases = service.cases()),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => tab = 1),
+                  child: const Text('View all'),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              if (verified)
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: cases,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError)
+                      return TextButton(
+                          onPressed: () => setState(() {
+                                cases = service.cases();
                               }),
-                            ]);
-                      },
-                    ),
-                ]))),
+                          child: const Text('Could not load cases. Try again'));
+                    if (!snapshot.hasData)
+                      return const Center(child: CircularProgressIndicator());
+                    if (snapshot.data!.isEmpty) return const _WorkspaceEmpty();
+                    final rows = snapshot.data!;
+                    return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ...rows.take(3).map((caseRow) {
+                            final request = caseRow['review_requests']
+                                as Map<String, dynamic>;
+                            return Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 2),
+                                  leading: const CircleAvatar(
+                                    backgroundColor: AppColors.successSoft,
+                                    child: Icon(Icons.assignment_outlined,
+                                        color: AppColors.accent),
+                                  ),
+                                  title: Text(
+                                      'Case ${_caseCode(request['screening_id'])}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis),
+                                  subtitle: Text(
+                                      '${_caseStatus(request['status'])} · ${_caseDate(caseRow['assigned_at'])}'),
+                                  trailing:
+                                      const Icon(Icons.chevron_right_rounded),
+                                  onTap: () async {
+                                    await Navigator.push(
+                                        context,
+                                        MaterialPageRoute<void>(
+                                            builder: (_) => DoctorCaseScreen(
+                                                assignmentId:
+                                                    caseRow['id'] as String)));
+                                    if (mounted) {
+                                      setState(() {
+                                        cases = service.cases();
+                                      });
+                                    }
+                                  },
+                                ));
+                          }),
+                        ]);
+                  },
+                ),
+            ]),
             if (verified && tab == 1)
               _DoctorCaseQueue(
                 cases: cases,
@@ -686,134 +649,129 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
-          children: [
-            Row(children: [
+  Widget build(BuildContext context) => PageList(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Expanded(
-                child: Text(
-                    widget.reviewsOnly ? 'Review queue' : 'Assigned cases',
-                    style: Theme.of(context).textTheme.headlineMedium),
-              ),
+                  child: PageIntro(
+                icon: widget.reviewsOnly
+                    ? Icons.rate_review_outlined
+                    : Icons.folder_open_outlined,
+                title: widget.reviewsOnly ? 'Review queue' : 'Assigned cases',
+                description: widget.reviewsOnly
+                    ? 'Review assigned screenings and submit feedback.'
+                    : 'Cases shared with your verified account.',
+              )),
               IconButton(
                 onPressed: widget.onRefresh,
                 tooltip: 'Refresh cases',
                 icon: const Icon(Icons.refresh_rounded),
               ),
-            ]),
-            const SizedBox(height: 4),
-            Text(
-                widget.reviewsOnly
-                    ? 'Review assigned screenings and submit feedback.'
-                    : 'Cases shared with your verified account.',
-                style: const TextStyle(color: AppColors.secondaryText)),
-            const SizedBox(height: 16),
-            if (!widget.reviewsOnly) ...[
-              TextField(
-                controller: search,
-                onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  hintText: 'Search case code',
-                  prefixIcon: Icon(Icons.search_rounded),
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  for (final value in [
-                    'All',
-                    'assigned',
-                    'in_review',
-                    'reviewed'
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(value.replaceAll('_', ' ')),
-                        selected: status == value,
-                        onSelected: (_) => setState(() => status = value),
-                      ),
-                    ),
-                ]),
-              ),
-              const SizedBox(height: 8),
             ],
-            FutureBuilder<List<Map<String, dynamic>>>(
-              future: widget.cases,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(children: [
-                      const Text(
-                          'Cases are unavailable. Check your connection.'),
-                      TextButton.icon(
-                        onPressed: widget.onRefresh,
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('Try again'),
+          ),
+          const SizedBox(height: AppSpace.section),
+          if (!widget.reviewsOnly) ...[
+            TextField(
+              controller: search,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                hintText: 'Search case code',
+                prefixIcon: Icon(Icons.search_rounded),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: AppSpace.small,
+              runSpacing: AppSpace.micro,
+              children: [
+                for (final value in [
+                  'All',
+                  'assigned',
+                  'in_review',
+                  'reviewed'
+                ])
+                  ChoiceChip(
+                    label: Text(value.replaceAll('_', ' ')),
+                    selected: status == value,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => status = value),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: widget.cases,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return PageStateCard(
+                  icon: Icons.cloud_off_outlined,
+                  title: 'Cases are unavailable. Check your connection.',
+                  action: OutlinedButton.icon(
+                    onPressed: widget.onRefresh,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Try again'),
+                  ),
+                );
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final rows = snapshot.data!.where((row) {
+                final request =
+                    row['review_requests'] as Map<String, dynamic>? ?? {};
+                final value = request['status'] as String? ?? '';
+                return (widget.reviewsOnly ||
+                        status == 'All' ||
+                        value == status) &&
+                    (widget.reviewsOnly ||
+                        '${request['screening_id']}'
+                            .toLowerCase()
+                            .contains(search.text.trim().toLowerCase()));
+              }).toList();
+              if (rows.isEmpty) {
+                return snapshot.data!.isEmpty
+                    ? const _WorkspaceEmpty()
+                    : const PageStateCard(
+                        icon: Icons.search_off_rounded,
+                        title: 'No cases match this view.',
+                      );
+              }
+              if (!widget.reviewsOnly) {
+                return Column(children: rows.map(_caseCard).toList());
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final group in [
+                    ('assigned', 'Awaiting review'),
+                    ('in_review', 'In progress'),
+                    ('reviewed', 'Submitted reviews'),
+                    ('closed', 'Closed cases'),
+                  ]) ...[
+                    if (rows.any((row) =>
+                        (row['review_requests'] as Map?)?['status'] ==
+                        group.$1)) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
+                        child: Text(group.$2,
+                            style: Theme.of(context).textTheme.titleMedium),
                       ),
-                    ]),
-                  );
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final rows = snapshot.data!.where((row) {
-                  final request =
-                      row['review_requests'] as Map<String, dynamic>? ?? {};
-                  final value = request['status'] as String? ?? '';
-                  return (widget.reviewsOnly ||
-                          status == 'All' ||
-                          value == status) &&
-                      (widget.reviewsOnly ||
-                          '${request['screening_id']}'
-                              .toLowerCase()
-                              .contains(search.text.trim().toLowerCase()));
-                }).toList();
-                if (rows.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(snapshot.data!.isEmpty
-                        ? 'No assigned cases yet.'
-                        : 'No cases match this view.'),
-                  );
-                }
-                if (!widget.reviewsOnly) {
-                  return Column(children: rows.map(_caseCard).toList());
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final group in [
-                      ('assigned', 'Awaiting review'),
-                      ('in_review', 'In progress'),
-                      ('reviewed', 'Submitted reviews'),
-                      ('closed', 'Closed cases'),
-                    ]) ...[
-                      if (rows.any((row) =>
-                          (row['review_requests'] as Map?)?['status'] ==
-                          group.$1)) ...[
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
-                          child: Text(group.$2,
-                              style: Theme.of(context).textTheme.titleMedium),
-                        ),
-                        ...rows
-                            .where((row) =>
-                                (row['review_requests'] as Map?)?['status'] ==
-                                group.$1)
-                            .map(_caseCard),
-                      ],
+                      ...rows
+                          .where((row) =>
+                              (row['review_requests'] as Map?)?['status'] ==
+                              group.$1)
+                          .map(_caseCard),
                     ],
                   ],
-                );
-              },
-            ),
-          ],
-        ),
+                ],
+              );
+            },
+          ),
+        ],
       );
 }
 
@@ -835,7 +793,7 @@ class _WorkspaceAction extends StatelessWidget {
         color: color,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: AppColors.divider)),
+            side: const BorderSide(color: AppColors.surfaceOutline)),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(18),
@@ -845,8 +803,8 @@ class _WorkspaceAction extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  Icon(icon, color: AppColors.accent, size: 23),
-                  const SizedBox(width: 10),
+                  PageGlyph(icon: icon, size: 34),
+                  const SizedBox(width: AppSpace.small),
                   Expanded(
                     child: Text(label,
                         style: const TextStyle(
@@ -866,22 +824,11 @@ class _WorkspaceEmpty extends StatelessWidget {
   const _WorkspaceEmpty();
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
-          child: Column(children: [
-            const Icon(Icons.inbox_outlined, size: 38, color: AppColors.accent),
-            const SizedBox(height: 12),
-            Text('No assigned cases yet.',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 6),
-            const Text(
-              'New review requests appear here after an authorized assignment.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.secondaryText),
-            ),
-          ]),
-        ),
+  Widget build(BuildContext context) => const PageStateCard(
+        icon: Icons.inbox_outlined,
+        title: 'No assigned cases yet.',
+        description:
+            'New review requests appear here after an authorized assignment.',
       );
 }
 
@@ -903,53 +850,45 @@ class _DoctorStatusScreen extends StatelessWidget {
                     context, AppRoutes.authChoice, (_) => false);
             }),
       ]),
-      body: Center(
-          child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(
-                    state == 'pending'
-                        ? Icons.hourglass_top_rounded
-                        : Icons.lock_outline,
-                    size: 46,
-                    color: AppColors.accent),
-                const SizedBox(height: 18),
-                Text(
-                    switch (state) {
-                      'rejected' => 'Application rejected',
-                      'suspended' => 'Account suspended',
-                      'unavailable' => 'Doctor profile unavailable',
-                      _ => 'Application pending',
-                    },
-                    style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: 12),
-                Text(
-                    switch (state) {
-                      'rejected' =>
-                        'Your application was not approved. Patient cases are unavailable.',
-                      'suspended' =>
-                        'Your Doctor access has been suspended. Patient cases are unavailable.',
-                      'unavailable' =>
-                        'Your verification status could not be loaded. Patient cases are unavailable.',
-                      _ =>
-                        'An authorized administrator must verify your details before case access is available.',
-                    },
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 22),
-                FilledButton.icon(
-                    onPressed: refresh,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh status')),
-                if (state != 'unavailable')
-                  TextButton(
-                      onPressed: () =>
-                          Navigator.pushNamed(context, AppRoutes.doctorProfile),
-                      child: const Text('My Doctor Profile')),
-                TextButton(
-                    onPressed: () =>
-                        Navigator.pushNamed(context, AppRoutes.apiSettings),
-                    child: const Text('Screening server')),
-              ]))));
+      body: PageList(maxWidth: 520, children: [
+        PageStateCard(
+          icon: state == 'pending'
+              ? Icons.hourglass_top_rounded
+              : Icons.lock_outline,
+          title: switch (state) {
+            'rejected' => 'Application rejected',
+            'suspended' => 'Account suspended',
+            'unavailable' => 'Doctor profile unavailable',
+            _ => 'Application pending',
+          },
+          description: switch (state) {
+            'rejected' =>
+              'Your application was not approved. Patient cases are unavailable.',
+            'suspended' =>
+              'Your Doctor access has been suspended. Patient cases are unavailable.',
+            'unavailable' =>
+              'Your verification status could not be loaded. Patient cases are unavailable.',
+            _ =>
+              'An authorized administrator must verify your details before case access is available.',
+          },
+          action: FilledButton.icon(
+            onPressed: refresh,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Refresh status'),
+          ),
+        ),
+        const SizedBox(height: AppSpace.gap),
+        if (state != 'unavailable')
+          OutlinedButton(
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.doctorProfile),
+            child: const Text('My Doctor Profile'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pushNamed(context, AppRoutes.apiSettings),
+          child: const Text('Screening server'),
+        ),
+      ]));
 }
 
 class _WebAccessScreen extends StatelessWidget {
@@ -971,9 +910,12 @@ class _WebAccessScreen extends StatelessWidget {
                       context, AppRoutes.authChoice, (_) => false);
               }),
         ]),
-        body: Center(
-            child: Padding(
-                padding: const EdgeInsets.all(22), child: Text(message))),
+        body: PageList(maxWidth: 520, children: [
+          PageStateCard(
+              icon: Icons.open_in_browser_outlined,
+              title: title,
+              description: message),
+        ]),
       );
 }
 
@@ -1147,23 +1089,15 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
               final gradcam = screening['gradcam'] as Map? ?? const {};
               final verification =
                   screening['cancer_verification'] as Map? ?? const {};
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 34),
+              return PageList(
                 children: [
-                  Text('ASSIGNED CASE',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.accent,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.4)),
-                  const SizedBox(height: 5),
-                  Text('Case ${_caseCode(screening['id'])}',
-                      style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 6),
-                  Text(
-                      'Assigned for professional review · '
-                      '${_caseDate(screening['created_at'])}',
-                      style: const TextStyle(color: AppColors.secondaryText)),
-                  const SizedBox(height: 18),
+                  PageIntro(
+                    icon: Icons.assignment_outlined,
+                    title: 'Case ${_caseCode(screening['id'])}',
+                    description:
+                        'Assigned for professional review · ${_caseDate(screening['created_at'])}',
+                  ),
+                  const SizedBox(height: AppSpace.section),
                   Card(
                       child: Padding(
                     padding: const EdgeInsets.all(20),

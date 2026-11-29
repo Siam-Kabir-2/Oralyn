@@ -21,6 +21,7 @@ import '../../widgets/common/app_components.dart';
 import '../../widgets/common/artwork_stage.dart';
 import '../../widgets/common/illustrated_intro.dart';
 import '../../widgets/common/paper_surface.dart';
+import '../../widgets/common/page_layout.dart';
 
 class ScreeningPreparationScreen extends StatefulWidget {
   const ScreeningPreparationScreen({super.key});
@@ -65,9 +66,8 @@ class _ScreeningPreparationScreenState
           child: SafeArea(
             child: Column(children: [
               Expanded(
-                  child: ListView(
-                padding: const EdgeInsets.fromLTRB(AppSpace.page,
-                    AppSpace.small, AppSpace.page, AppSpace.section),
+                  child: PageList(
+                maxWidth: 540,
                 children: [
                   const _PreparationHero(),
                   const SizedBox(height: AppSpace.section),
@@ -306,76 +306,78 @@ class _CaptureScreenState extends State<CaptureScreen> {
     final type = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Add an oral photo')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpace.page, AppSpace.small, AppSpace.page, AppSpace.section),
-          children: [
-            const AppHeader(
-              title: 'Add a photo of the area',
-              subtitle:
-                  'Use your camera or choose a clear photo from your gallery.',
-            ),
-            const SizedBox(height: AppSpace.section),
-            CustomPaint(
-              foregroundPainter: const _UploadOutline(),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.illustrationWash,
-                  borderRadius: BorderRadius.circular(AppRadius.feature),
+      body: PageList(
+        maxWidth: 540,
+        children: [
+          const PageIntro(
+            icon: Icons.add_a_photo_outlined,
+            title: 'Add a photo of the area',
+            description:
+                'Use your camera or choose a clear photo from your gallery.',
+          ),
+          const SizedBox(height: AppSpace.section),
+          CustomPaint(
+            foregroundPainter: const _UploadOutline(),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.surface, AppColors.accentTint],
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.medium),
-                  child: Column(
-                    children: [
-                      const ArtworkStage(asset: AppArtwork.camera, size: 150),
-                      const SizedBox(height: AppSpace.small),
-                      Text(
-                          _opening
-                              ? 'Opening your photo source…'
-                              : 'Keep the area in focus',
-                          textAlign: TextAlign.center,
-                          style: type.titleMedium),
-                      const SizedBox(height: AppSpace.micro),
-                      Text('Use bright, even light and hold the phone steady.',
-                          textAlign: TextAlign.center, style: type.bodySmall),
-                      if (_opening) ...[
-                        const SizedBox(height: AppSpace.gap),
-                        const LinearProgressIndicator(),
-                      ],
+                borderRadius: BorderRadius.circular(AppRadius.feature),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.medium),
+                child: Column(
+                  children: [
+                    const ArtworkStage(asset: AppArtwork.camera, size: 150),
+                    const SizedBox(height: AppSpace.small),
+                    Text(
+                        _opening
+                            ? 'Opening your photo source…'
+                            : 'Keep the area in focus',
+                        textAlign: TextAlign.center,
+                        style: type.titleMedium),
+                    const SizedBox(height: AppSpace.micro),
+                    Text('Use bright, even light and hold the phone steady.',
+                        textAlign: TextAlign.center, style: type.bodySmall),
+                    if (_opening) ...[
+                      const SizedBox(height: AppSpace.gap),
+                      const LinearProgressIndicator(),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
-            if (_message case final String message) ...[
-              const SizedBox(height: AppSpace.medium),
-              Semantics(
-                liveRegion: true,
-                child: Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.info_outline_rounded,
-                        color: AppColors.primaryDark),
-                    title: Text(message, style: type.bodyMedium),
-                  ),
+          ),
+          if (_message case final String message) ...[
+            const SizedBox(height: AppSpace.medium),
+            Semantics(
+              liveRegion: true,
+              child: Card(
+                child: ListTile(
+                  leading: const Icon(Icons.info_outline_rounded,
+                      color: AppColors.primaryDark),
+                  title: Text(message, style: type.bodyMedium),
                 ),
               ),
-            ],
-            const SizedBox(height: AppSpace.section),
-            PrimaryButton(
-                label: 'Take photo',
-                icon: Icons.camera_alt_outlined,
-                onPressed: _opening ? null : () => _pick(ImageSource.camera)),
-            const SizedBox(height: AppSpace.small),
-            SizedBox(
-                width: double.infinity,
-                child: SecondaryButton(
-                  label: 'Choose from gallery',
-                  icon: Icons.photo_library_outlined,
-                  onPressed: _opening ? null : () => _pick(ImageSource.gallery),
-                )),
+            ),
           ],
-        ),
+          const SizedBox(height: AppSpace.section),
+          PrimaryButton(
+              label: 'Take photo',
+              icon: Icons.camera_alt_outlined,
+              onPressed: _opening ? null : () => _pick(ImageSource.camera)),
+          const SizedBox(height: AppSpace.small),
+          SizedBox(
+              width: double.infinity,
+              child: SecondaryButton(
+                label: 'Choose from gallery',
+                icon: Icons.photo_library_outlined,
+                onPressed: _opening ? null : () => _pick(ImageSource.gallery),
+              )),
+        ],
       ),
     );
   }
@@ -413,54 +415,50 @@ class ImagePreviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Review photo')),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-                AppSpace.page, AppSpace.small, AppSpace.page, AppSpace.section),
-            children: [
-              const AppHeader(
-                  title: 'Review your oral photo',
-                  subtitle:
-                      'Check that the area is sharp, centered, and fully visible.'),
-              const SizedBox(height: AppSpace.section),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.feature),
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: ColoredBox(
-                    color: AppColors.illustrationWash,
-                    child: photo == null
-                        ? const AppImagePlaceholder(
-                            height: 260,
-                            label: 'No photo selected',
-                            icon: Icons.photo_outlined)
-                        : Image.memory(photo!.bytes,
-                            fit: BoxFit.contain,
-                            gaplessPlayback: true,
-                            semanticLabel: 'Selected oral screening photo'),
-                  ),
-                ),
+        body: PageList(
+          maxWidth: 540,
+          children: [
+            const PageIntro(
+                icon: Icons.photo_outlined,
+                title: 'Review your oral photo',
+                description:
+                    'Check that the area is sharp, centered, and fully visible.'),
+            const SizedBox(height: AppSpace.section),
+            Card(
+              color: AppColors.illustrationWash,
+              clipBehavior: Clip.antiAlias,
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: photo == null
+                    ? const AppImagePlaceholder(
+                        height: 260,
+                        label: 'No photo selected',
+                        icon: Icons.photo_outlined)
+                    : Image.memory(photo!.bytes,
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                        semanticLabel: 'Selected oral screening photo'),
               ),
-              const SizedBox(height: AppSpace.section),
-              PrimaryButton(
-                  label: 'Use photo',
-                  icon: Icons.check_rounded,
-                  onPressed: photo == null
-                      ? null
-                      : () => Navigator.pushNamed(context, AppRoutes.quality,
-                          arguments: photo)),
-              const SizedBox(height: AppSpace.small),
-              SecondaryButton(
-                  label: 'Choose another photo',
-                  icon: Icons.refresh_rounded,
-                  onPressed: () => Navigator.pop(context)),
-              if (photo != null)
-                TextButton.icon(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    label: const Text('Remove photo')),
-            ],
-          ),
+            ),
+            const SizedBox(height: AppSpace.section),
+            PrimaryButton(
+                label: 'Use photo',
+                icon: Icons.check_rounded,
+                onPressed: photo == null
+                    ? null
+                    : () => Navigator.pushNamed(context, AppRoutes.quality,
+                        arguments: photo)),
+            const SizedBox(height: AppSpace.small),
+            SecondaryButton(
+                label: 'Choose another photo',
+                icon: Icons.refresh_rounded,
+                onPressed: () => Navigator.pop(context)),
+            if (photo != null)
+              TextButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Remove photo')),
+          ],
         ),
       );
 }
@@ -475,70 +473,66 @@ class QualityCheckScreen extends StatelessWidget {
     final warning = selected?.qualityWarning ?? false;
     return Scaffold(
       appBar: AppBar(title: const Text('Photo quality')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpace.page, AppSpace.small, AppSpace.page, AppSpace.section),
-          children: [
-            AppHeader(
-              title: selected == null
-                  ? 'No photo selected'
-                  : warning
-                      ? 'A clearer photo may help'
-                      : 'Ready to screen',
-              subtitle: selected == null
-                  ? 'Go back and choose an oral photo to continue.'
-                  : warning
-                      ? 'This file is small, so it may show less detail. You can choose another photo or continue.'
-                      : 'Check the photo below before sending it for AI-assisted screening.',
+      body: PageList(
+        maxWidth: 540,
+        children: [
+          PageIntro(
+            icon: Icons.center_focus_strong_rounded,
+            title: selected == null
+                ? 'No photo selected'
+                : warning
+                    ? 'A clearer photo may help'
+                    : 'Ready to screen',
+            description: selected == null
+                ? 'Go back and choose an oral photo to continue.'
+                : warning
+                    ? 'This file is small, so it may show less detail. You can choose another photo or continue.'
+                    : 'Check the photo below before sending it for AI-assisted screening.',
+          ),
+          if (selected != null) ...[
+            const SizedBox(height: AppSpace.section),
+            Card(
+              color: AppColors.illustrationWash,
+              clipBehavior: Clip.antiAlias,
+              child: AspectRatio(
+                aspectRatio: 1.35,
+                child: Image.memory(selected.bytes,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Oral photo ready for screening'),
+              ),
             ),
-            if (selected != null) ...[
-              const SizedBox(height: AppSpace.section),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.feature),
-                child: AspectRatio(
-                  aspectRatio: 1.35,
-                  child: ColoredBox(
-                    color: AppColors.illustrationWash,
-                    child: Image.memory(selected.bytes,
-                        fit: BoxFit.contain,
-                        semanticLabel: 'Oral photo ready for screening'),
-                  ),
-                ),
+            const SizedBox(height: AppSpace.medium),
+            Card(
+              child: ListTile(
+                leading: Icon(
+                    warning
+                        ? Icons.info_outline_rounded
+                        : Icons.check_circle_outline_rounded,
+                    color: warning ? AppColors.warning : AppColors.success),
+                title:
+                    Text(warning ? 'Low file detail' : 'Photo file accepted'),
+                subtitle: const Text(
+                    'Check that the area is clear, well lit, and fully visible.'),
               ),
-              const SizedBox(height: AppSpace.medium),
-              Card(
-                child: ListTile(
-                  leading: Icon(
-                      warning
-                          ? Icons.info_outline_rounded
-                          : Icons.check_circle_outline_rounded,
-                      color: warning ? AppColors.warning : AppColors.success),
-                  title:
-                      Text(warning ? 'Low file detail' : 'Photo file accepted'),
-                  subtitle: const Text(
-                      'Check that the area is clear, well lit, and fully visible.'),
-                ),
-              ),
-              const SizedBox(height: AppSpace.section),
-              PrimaryButton(
-                  label: 'Start Screening',
-                  icon: Icons.center_focus_strong_rounded,
-                  onPressed: () => Navigator.pushNamed(
-                      context, AppRoutes.analysis,
-                      arguments: selected)),
-            ],
-            const SizedBox(height: AppSpace.small),
-            SecondaryButton(
-                label: 'Choose another photo',
-                icon: Icons.photo_library_outlined,
-                onPressed: () => Navigator.popUntil(
-                    context,
-                    (route) =>
-                        route.isFirst ||
-                        route.settings.name == AppRoutes.capture)),
+            ),
+            const SizedBox(height: AppSpace.section),
+            PrimaryButton(
+                label: 'Start Screening',
+                icon: Icons.center_focus_strong_rounded,
+                onPressed: () => Navigator.pushNamed(
+                    context, AppRoutes.analysis,
+                    arguments: selected)),
           ],
-        ),
+          const SizedBox(height: AppSpace.small),
+          SecondaryButton(
+              label: 'Choose another photo',
+              icon: Icons.photo_library_outlined,
+              onPressed: () => Navigator.popUntil(
+                  context,
+                  (route) =>
+                      route.isFirst ||
+                      route.settings.name == AppRoutes.capture)),
+        ],
       ),
     );
   }
@@ -674,52 +668,49 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         appBar: AppBar(
             title: const Text('AI screening'),
             automaticallyImplyLeading: error != null),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpace.section),
-            children: [
-              if (error != null)
-                _AnalysisErrorView(
-                  message: error,
-                  onRetry: _analyze,
-                  onUpdateServer: _updateServerUrl,
-                  onChooseAnother: () => Navigator.pop(context),
-                )
-              else ...[
-                const SizedBox(height: AppSpace.large),
-                const Center(child: _ScanningArtwork()),
-                const SizedBox(height: AppSpace.section),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                      _saving
-                          ? 'Saving to your private History'
-                          : 'Reviewing your oral photo',
-                      textAlign: TextAlign.center,
-                      style: type.headlineMedium),
-                ),
-                const SizedBox(height: AppSpace.small),
-                Text(
+        body: PageList(
+          maxWidth: 540,
+          children: [
+            if (error != null)
+              _AnalysisErrorView(
+                message: error,
+                onRetry: _analyze,
+                onUpdateServer: _updateServerUrl,
+                onChooseAnother: () => Navigator.pop(context),
+              )
+            else ...[
+              const SizedBox(height: AppSpace.large),
+              const Center(child: _ScanningArtwork()),
+              const SizedBox(height: AppSpace.section),
+              Semantics(
+                liveRegion: true,
+                child: Text(
                     _saving
-                        ? 'Your review is complete. We’re saving the photo and result to your account.'
-                        : 'The screening service is analyzing your photo. This usually takes a moment.',
+                        ? 'Saving to your private History'
+                        : 'Reviewing your oral photo',
                     textAlign: TextAlign.center,
-                    style: type.bodyMedium
-                        ?.copyWith(color: AppColors.secondaryText)),
-                const SizedBox(height: AppSpace.section),
-                const Center(
-                  child: SizedBox(
-                      width: 144,
-                      child: LinearProgressIndicator(
-                          minHeight: 4,
-                          semanticsLabel: 'Screening in progress')),
-                ),
-                const SizedBox(height: AppSpace.large),
-                Text('AI-assisted screening is not a medical diagnosis.',
-                    textAlign: TextAlign.center, style: type.bodySmall),
-              ],
+                    style: type.headlineMedium),
+              ),
+              const SizedBox(height: AppSpace.small),
+              Text(
+                  _saving
+                      ? 'Your review is complete. We’re saving the photo and result to your account.'
+                      : 'The screening service is analyzing your photo. This usually takes a moment.',
+                  textAlign: TextAlign.center,
+                  style: type.bodyMedium
+                      ?.copyWith(color: AppColors.secondaryText)),
+              const SizedBox(height: AppSpace.section),
+              const Center(
+                child: SizedBox(
+                    width: 144,
+                    child: LinearProgressIndicator(
+                        minHeight: 4, semanticsLabel: 'Screening in progress')),
+              ),
+              const SizedBox(height: AppSpace.large),
+              Text('AI-assisted screening is not a medical diagnosis.',
+                  textAlign: TextAlign.center, style: type.bodySmall),
             ],
-          ),
+          ],
         ),
       ),
     );

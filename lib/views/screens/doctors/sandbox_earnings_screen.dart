@@ -4,6 +4,10 @@ import 'package:flutter/services.dart';
 import '../../../core/utils/request_id.dart';
 import '../../../services/care_service.dart';
 import '../../widgets/sandbox_checkout.dart';
+import '../../widgets/common/page_layout.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../widgets/common/app_components.dart';
 
 class SandboxEarningsScreen extends StatefulWidget {
   const SandboxEarningsScreen({super.key});
@@ -92,22 +96,38 @@ class _SandboxEarningsScreenState extends State<SandboxEarningsScreen> {
             final available = data['available_minor'] as int;
             final requests = (data['requests'] as List<dynamic>)
                 .cast<Map<String, dynamic>>();
-            return ListView(
-              padding: const EdgeInsets.all(20),
+            return PageList(
+              maxWidth: 520,
               children: [
-                const Text('Use test credits to try the withdrawal process.'),
-                const SizedBox(height: 16),
-                for (final item in const {
-                  'earned_minor': 'Total earned',
-                  'available_minor': 'Available',
-                  'pending_minor': 'Pending',
-                  'approved_minor': 'Approved in sandbox',
-                }.entries)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(item.value),
-                    trailing: Text(sandboxPrice(data[item.key] as int)),
+                Card(
+                  color: AppColors.illustrationWash,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpace.medium),
+                    child: PageIntro(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: sandboxPrice(available),
+                      description:
+                          'Available sandbox balance. Use test credits to try the withdrawal process.',
+                    ),
                   ),
+                ),
+                const SizedBox(height: AppSpace.section),
+                const SectionHeader(title: 'Balance detail'),
+                const SizedBox(height: AppSpace.small),
+                Card(
+                    child: Column(children: [
+                  for (final item in const {
+                    'earned_minor': 'Total earned',
+                    'available_minor': 'Available',
+                    'pending_minor': 'Pending',
+                    'approved_minor': 'Approved in sandbox',
+                  }.entries)
+                    ListTile(
+                      title: Text(item.value),
+                      trailing: Text(sandboxPrice(data[item.key] as int)),
+                    ),
+                ])),
+                const SizedBox(height: AppSpace.section),
                 if (available >= 1000) ...[
                   TextField(
                     controller: _amount,
@@ -127,9 +147,13 @@ class _SandboxEarningsScreenState extends State<SandboxEarningsScreen> {
                 if (_error != null || _message != null)
                   Semantics(liveRegion: true, child: Text(_error ?? _message!)),
                 const SizedBox(height: 20),
-                Text('Recent requests',
-                    style: Theme.of(context).textTheme.titleMedium),
-                if (requests.isEmpty) const Text('No withdrawal requests yet.'),
+                const SectionHeader(title: 'Recent requests'),
+                const SizedBox(height: AppSpace.small),
+                if (requests.isEmpty)
+                  const PageStateCard(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'No withdrawal requests yet.',
+                  ),
                 for (final request in requests)
                   ListTile(
                     contentPadding: EdgeInsets.zero,

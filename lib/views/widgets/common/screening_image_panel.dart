@@ -104,20 +104,21 @@ class _UnavailableImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppSpace.section),
+        padding: const EdgeInsets.all(AppSpace.gap),
         decoration: BoxDecoration(
-          color: AppColors.illustrationWash,
+          color: AppColors.tintedSurface,
           borderRadius: BorderRadius.circular(AppRadius.control),
         ),
-        child: Column(
+        child: Row(
           children: [
             const Icon(Icons.image_not_supported_outlined,
-                color: AppColors.primaryDark),
-            const SizedBox(height: AppSpace.small),
-            Text(message,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall),
+                color: AppColors.primaryDark, size: 20),
+            const SizedBox(width: AppSpace.small),
+            Expanded(
+                child: Text(message,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.primaryDark,
+                        ))),
           ],
         ),
       );

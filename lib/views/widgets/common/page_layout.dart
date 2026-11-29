@@ -103,7 +103,7 @@ class PageGlyph extends StatelessWidget {
         ),
         child: SizedBox.square(
           dimension: size,
-          child: Icon(icon, size: size / 2, color: AppColors.accent),
+          child: Icon(icon, size: size / 2, color: AppColors.primaryDark),
         ),
       );
 }

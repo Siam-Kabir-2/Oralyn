@@ -94,6 +94,7 @@ class _SandboxEarningsScreenState extends State<SandboxEarningsScreen> {
               );
             }
             final available = data['available_minor'] as int;
+            final type = Theme.of(context).textTheme;
             final requests = (data['requests'] as List<dynamic>)
                 .cast<Map<String, dynamic>>();
             return PageList(
@@ -103,11 +104,32 @@ class _SandboxEarningsScreenState extends State<SandboxEarningsScreen> {
                   color: AppColors.illustrationWash,
                   child: Padding(
                     padding: const EdgeInsets.all(AppSpace.medium),
-                    child: PageIntro(
-                      icon: Icons.account_balance_wallet_outlined,
-                      title: sandboxPrice(available),
-                      description:
-                          'Available sandbox balance. Use test credits to try the withdrawal process.',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          const PageGlyph(
+                              icon: Icons.account_balance_wallet_outlined,
+                              size: 36),
+                          const SizedBox(width: AppSpace.small),
+                          Expanded(
+                              child: Text('Available sandbox balance',
+                                  style: type.titleMedium?.copyWith(
+                                      color: AppColors.primaryDark))),
+                        ]),
+                        const SizedBox(height: AppSpace.gap),
+                        Text(sandboxPrice(available),
+                            style: type.headlineMedium?.copyWith(
+                              color: AppColors.brandNavy,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            )),
+                        const SizedBox(height: AppSpace.micro),
+                        Text('Use test credits to try the withdrawal process.',
+                            style: type.bodySmall
+                                ?.copyWith(color: AppColors.primaryDark)),
+                      ],
                     ),
                   ),
                 ),
@@ -116,16 +138,33 @@ class _SandboxEarningsScreenState extends State<SandboxEarningsScreen> {
                 const SizedBox(height: AppSpace.small),
                 Card(
                     child: Column(children: [
-                  for (final item in const {
+                  for (final (index, item) in const {
                     'earned_minor': 'Total earned',
                     'available_minor': 'Available',
                     'pending_minor': 'Pending',
                     'approved_minor': 'Approved in sandbox',
-                  }.entries)
-                    ListTile(
-                      title: Text(item.value),
-                      trailing: Text(sandboxPrice(data[item.key] as int)),
+                  }.entries.indexed) ...[
+                    if (index > 0)
+                      const Divider(
+                          height: 1,
+                          indent: AppSpace.medium,
+                          endIndent: AppSpace.medium),
+                    Padding(
+                      padding: const EdgeInsets.all(AppSpace.medium),
+                      child: Row(children: [
+                        Expanded(
+                            child: Text(item.value, style: type.bodyMedium)),
+                        const SizedBox(width: AppSpace.small),
+                        Flexible(
+                            child: Text(sandboxPrice(data[item.key] as int),
+                                textAlign: TextAlign.end,
+                                style: type.labelLarge?.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ]))),
+                      ]),
                     ),
+                  ],
                 ])),
                 const SizedBox(height: AppSpace.section),
                 if (available >= 1000) ...[
@@ -156,8 +195,8 @@ class _SandboxEarningsScreenState extends State<SandboxEarningsScreen> {
                   ),
                 for (final request in requests)
                   ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(sandboxPrice(request['amount_minor'] as int)),
+                    title: Text(sandboxPrice(request['amount_minor'] as int),
+                        style: type.labelLarge),
                     subtitle: Text([
                       switch (request['state']) {
                         'approved' => 'Approved in sandbox',

@@ -9,8 +9,6 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 
-const _signInBlue = Color(0xFF2353C1);
-
 class PasswordSignInForm extends StatefulWidget {
   const PasswordSignInForm({super.key});
 
@@ -265,22 +263,7 @@ class _SignInField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
 
   @override
-  Widget build(BuildContext context) {
-    const border = OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(20)),
-      borderSide: BorderSide(color: AppColors.controlOutline),
-    );
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        borderRadius: BorderRadius.all(Radius.circular(20)),
-        boxShadow: [
-          BoxShadow(
-              color: Color(0xC9FFFFFF), blurRadius: 9, offset: Offset(-2, -3)),
-          BoxShadow(
-              color: Color(0x294379D1), blurRadius: 14, offset: Offset(3, 6)),
-        ],
-      ),
-      child: TextFormField(
+  Widget build(BuildContext context) => TextFormField(
         controller: controller,
         enabled: enabled,
         obscureText: obscureText,
@@ -292,29 +275,11 @@ class _SignInField extends StatelessWidget {
         validator: validator,
         onFieldSubmitted: onSubmitted,
         decoration: InputDecoration(
-          filled: true,
-          fillColor: const Color(0xFFF3F7FF),
           labelText: label,
           prefixIcon: Icon(icon),
           suffixIcon: suffix,
-          prefixIconColor: AppColors.secondaryText,
-          suffixIconColor: AppColors.secondaryText,
-          contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 18),
-          border: border,
-          enabledBorder: border,
-          focusedBorder: border.copyWith(
-            borderSide: const BorderSide(color: _signInBlue, width: 1.5),
-          ),
-          errorBorder: border.copyWith(
-            borderSide: const BorderSide(color: AppColors.danger),
-          ),
-          focusedErrorBorder: border.copyWith(
-            borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
-          ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _SignInButton extends StatelessWidget {
@@ -326,14 +291,8 @@ class _SignInButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: const BoxDecoration(
-          borderRadius: BorderRadius.all(Radius.circular(32)),
-          gradient: LinearGradient(
-            colors: [Color(0xFF185DC4), Color(0xFF193CBA)],
-          ),
-          boxShadow: [
-            BoxShadow(
-                color: Color(0x77416FE5), blurRadius: 20, offset: Offset(0, 8)),
-          ],
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.control)),
+          gradient: AppColors.primaryGradient,
         ),
         child: FilledButton(
           onPressed: onPressed,
@@ -343,8 +302,11 @@ class _SignInButton extends StatelessWidget {
             foregroundColor: Colors.white,
             disabledForegroundColor: Colors.white,
             shadowColor: Colors.transparent,
-            shape: const StadiumBorder(),
-            minimumSize: const Size.fromHeight(56),
+            shape: const RoundedRectangleBorder(
+              borderRadius:
+                  BorderRadius.all(Radius.circular(AppRadius.control)),
+            ),
+            minimumSize: const Size.fromHeight(52),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

@@ -14,13 +14,13 @@ abstract final class AppSpace {
 
 abstract final class AppRadius {
   static const control = 14.0;
-  static const card = 16.0;
+  static const card = 20.0;
   static const feature = 20.0;
 }
 
 abstract final class AppShadows {
   static const card = [
-    BoxShadow(color: Color(0x09143059), blurRadius: 20, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x0B023E8A), blurRadius: 20, offset: Offset(0, 6)),
   ];
 }
 

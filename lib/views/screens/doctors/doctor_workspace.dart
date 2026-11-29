@@ -4,14 +4,13 @@ import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
-import '../../../core/theme/app_artwork.dart';
+import '../../widgets/common/app_components.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../services/doctor_case_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/case_message_service.dart';
 import '../../widgets/case_documents_panel.dart';
-import '../../widgets/common/illustrated_panel.dart';
 import '../../widgets/common/tab_transition.dart';
 import '../home/main_shell.dart';
 import '../messages/case_chat_screen.dart';
@@ -97,6 +96,7 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
           if (role == 'admin') {
             return const _WebAccessScreen(
               title: 'Admin access',
+              icon: Icons.admin_panel_settings_outlined,
               message:
                   'Open the Oralyn web portal and sign in as Admin to manage accounts and consultation fees.',
             );
@@ -104,6 +104,7 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
           if (role == 'lab_staff') {
             return const _WebAccessScreen(
               title: 'Lab access',
+              icon: Icons.science_outlined,
               message:
                   'Sign in to the Oralyn Lab workspace on the web to process orders and publish reports.',
             );
@@ -342,53 +343,65 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                 description: 'Manage assigned screenings and follow-up.',
               ),
               const SizedBox(height: 16),
-              IllustratedPanel(
-                asset: AppArtwork.workspace,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(doctor?['display_name'] as String? ?? 'Doctor',
-                        style: Theme.of(context).textTheme.headlineSmall),
-                    Text(
-                        doctor?['specialization'] as String? ??
-                            'Care professional',
-                        style: const TextStyle(color: AppColors.secondaryText)),
-                    const SizedBox(height: 8),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: verified
-                            ? AppColors.successSoft
-                            : AppColors.warningSoft,
-                        border: Border.all(color: AppColors.divider),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 9, vertical: 5),
-                        child: Text(
-                          verified
-                              ? 'Verification active'
-                              : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
-                          style: TextStyle(
-                              color: verified
-                                  ? AppColors.success
-                                  : AppColors.warning,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.medium),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const PageGlyph(icon: Icons.badge_outlined),
+                      const SizedBox(width: AppSpace.gap),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(doctor?['display_name'] as String? ?? 'Doctor',
+                                style:
+                                    Theme.of(context).textTheme.headlineSmall),
+                            Text(
+                                doctor?['specialization'] as String? ??
+                                    'Care professional',
+                                style: const TextStyle(
+                                    color: AppColors.secondaryText)),
+                            const SizedBox(height: 8),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: verified
+                                    ? AppColors.successSoft
+                                    : AppColors.warningSoft,
+                                border: Border.all(color: AppColors.divider),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 5),
+                                child: Text(
+                                  verified
+                                      ? 'Verification active'
+                                      : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
+                                  style: TextStyle(
+                                      color: verified
+                                          ? AppColors.success
+                                          : AppColors.warning,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpace.gap),
               Row(children: [
                 Expanded(
                   child: _WorkspaceAction(
                     icon: Icons.folder_open_outlined,
                     label: 'Cases',
-                    color: AppColors.surface,
+                    color: AppColors.tintedSurface,
                     onTap: () => setState(() {
                       cases = service.cases();
                       tab = 1;
@@ -400,7 +413,7 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                   child: _WorkspaceAction(
                     icon: Icons.chat_bubble_outline,
                     label: 'Messages',
-                    color: AppColors.illustrationWash,
+                    color: AppColors.surface,
                     onTap: () => setState(() => tab = 3),
                   ),
                 ),
@@ -461,7 +474,7 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                                   contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 14, vertical: 2),
                                   leading: const CircleAvatar(
-                                    backgroundColor: AppColors.successSoft,
+                                    backgroundColor: AppColors.tintedSurface,
                                     child: Icon(Icons.assignment_outlined,
                                         color: AppColors.accent),
                                   ),
@@ -601,7 +614,7 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         onTap: id == null
             ? null
             : () async {
@@ -619,8 +632,8 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: AppColors.successSoft,
-                borderRadius: BorderRadius.circular(13),
+                color: AppColors.tintedSurface,
+                borderRadius: BorderRadius.circular(AppRadius.control),
               ),
               child: const Icon(Icons.folder_shared_outlined,
                   color: AppColors.accent),
@@ -636,8 +649,7 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 3),
                 Text('$state · ${_caseDate(row['assigned_at'])}',
-                    style: const TextStyle(
-                        color: AppColors.secondaryText, fontSize: 12)),
+                    style: Theme.of(context).textTheme.bodySmall),
               ],
             )),
             const Icon(Icons.chevron_right_rounded,
@@ -684,7 +696,7 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
             ),
             const SizedBox(height: 12),
             Wrap(
-              spacing: AppSpace.small,
+              spacing: AppSpace.micro,
               runSpacing: AppSpace.micro,
               children: [
                 for (final value in [
@@ -695,6 +707,10 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
                 ])
                   ChoiceChip(
                     label: Text(value.replaceAll('_', ' ')),
+                    labelPadding:
+                        const EdgeInsets.symmetric(horizontal: AppSpace.micro),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: AppSpace.small),
                     selected: status == value,
                     showCheckmark: false,
                     onSelected: (_) => setState(() => status = value),
@@ -792,15 +808,15 @@ class _WorkspaceAction extends StatelessWidget {
   Widget build(BuildContext context) => Material(
         color: color,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             side: const BorderSide(color: AppColors.surfaceOutline)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 72),
+            constraints: const BoxConstraints(minHeight: 64),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(AppSpace.gap),
               child: Row(
                 children: [
                   PageGlyph(icon: icon, size: 34),
@@ -892,29 +908,51 @@ class _DoctorStatusScreen extends StatelessWidget {
 }
 
 class _WebAccessScreen extends StatelessWidget {
-  const _WebAccessScreen({required this.title, required this.message});
+  const _WebAccessScreen({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
 
   final String title;
   final String message;
+  final IconData icon;
+
+  Future<void> _signOut(BuildContext context) async {
+    await ClerkAuth.of(context, listen: false).signOut();
+    if (context.mounted) {
+      Navigator.pushNamedAndRemoveUntil(
+          context, AppRoutes.authChoice, (_) => false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title), actions: [
-          IconButton(
-              tooltip: 'Sign out',
-              icon: const Icon(Icons.logout),
-              onPressed: () async {
-                await ClerkAuth.of(context, listen: false).signOut();
-                if (context.mounted)
-                  Navigator.pushNamedAndRemoveUntil(
-                      context, AppRoutes.authChoice, (_) => false);
-              }),
-        ]),
+        appBar: AppBar(title: Text(title)),
         body: PageList(maxWidth: 520, children: [
-          PageStateCard(
-              icon: Icons.open_in_browser_outlined,
-              title: title,
-              description: message),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.section),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PageIntro(
+                    icon: icon,
+                    title: 'Continue on the web',
+                    description: message,
+                  ),
+                  const SizedBox(height: AppSpace.medium),
+                  const Divider(),
+                  const SizedBox(height: AppSpace.small),
+                  OutlinedButton.icon(
+                    onPressed: () => _signOut(context),
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('Sign out'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ]),
       );
 }
@@ -1208,16 +1246,15 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
                     screeningId: screening['id'] as String,
                     assignmentId: widget.assignmentId,
                   ),
-                  const SizedBox(height: 22),
-                  Text('Professional review',
-                      style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: AppSpace.large),
+                  const SectionHeader(title: 'Professional review'),
                   const SizedBox(height: 5),
                   const Text('Your draft is private until you submit it.',
                       style: TextStyle(color: AppColors.secondaryText)),
                   const SizedBox(height: 12),
                   Card(
                       child: Padding(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(AppSpace.medium),
                     child: Column(children: [
                       for (final field in [
                         (observations, 'Clinical observations'),
@@ -1225,7 +1262,7 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
                         (followUp, 'Suggested follow up'),
                       ])
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.only(bottom: AppSpace.gap),
                           child: TextField(
                             controller: field.$1,
                             enabled: !submitted,
@@ -1236,7 +1273,6 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
                             decoration: InputDecoration(
                               labelText: field.$2,
                               alignLabelWithHint: true,
-                              isDense: true,
                               counterText: '',
                             ),
                           ),

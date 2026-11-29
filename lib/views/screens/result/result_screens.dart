@@ -522,7 +522,7 @@ class _ModelSummary extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFFEAF2F6),
+          color: AppColors.tintedSurface,
           borderRadius: BorderRadius.circular(13),
         ),
         child: Row(
@@ -759,7 +759,7 @@ class _Recommendations extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE7F2F0),
+                            color: AppColors.tintedSurface,
                             borderRadius: BorderRadius.circular(11),
                           ),
                           child:
@@ -910,7 +910,7 @@ class _NextStep extends StatelessWidget {
           const Text(
             'Recommended next step',
             style: TextStyle(
-              color: Color(0xFFB9C8D4),
+              color: AppColors.controlOutline,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -927,7 +927,7 @@ class _NextStep extends StatelessWidget {
           const Text(
             'A dentist or oral medicine specialist can perform a complete clinical assessment.',
             style: TextStyle(
-              color: Color(0xFFC8D4DE),
+              color: AppColors.divider,
               fontSize: 13.5,
               height: 1.45,
             ),

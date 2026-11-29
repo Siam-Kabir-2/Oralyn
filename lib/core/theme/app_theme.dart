@@ -14,6 +14,8 @@ abstract final class AppTheme {
       primaryContainer: AppColors.accentTint,
       onPrimaryContainer: AppColors.primaryDark,
       secondary: AppColors.primaryDark,
+      tertiary: AppColors.cyan,
+      onTertiary: AppColors.text,
       onSecondary: Colors.white,
       secondaryContainer: AppColors.accentTint,
       onSecondaryContainer: AppColors.primaryDark,
@@ -36,6 +38,7 @@ abstract final class AppTheme {
       visualDensity: VisualDensity.standard,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
+      disabledColor: AppColors.disabled,
       extensions: [
         ClerkThemeExtension(
           stylesBuilder: _AuthTextStyles.new,
@@ -47,7 +50,7 @@ abstract final class AppTheme {
             icon: AppColors.ink,
             lightweightText: AppColors.secondaryText,
             error: AppColors.danger,
-            accent: Color(0xFF2353C1),
+            accent: AppColors.brandPrimary,
           ),
         ),
       ],
@@ -63,7 +66,7 @@ abstract final class AppTheme {
         ),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.paperTint,
+        backgroundColor: AppColors.surface,
         foregroundColor: AppColors.text,
         shape: Border(bottom: BorderSide(color: AppColors.divider)),
         elevation: 0,
@@ -79,8 +82,10 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 52),
-          backgroundColor: AppColors.ink,
+          backgroundColor: AppColors.brandPrimary,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: AppColors.divider,
+          disabledForegroundColor: AppColors.secondaryText,
           textStyle: const TextStyle(
             fontFamily: AppTypography.family,
             fontSize: 15,
@@ -100,13 +105,45 @@ abstract final class AppTheme {
               borderRadius: BorderRadius.circular(AppRadius.control)),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primaryDark,
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.control),
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
+        titleTextStyle: AppTypography.text.titleLarge?.copyWith(
+          fontFamily: AppTypography.family,
+          fontFamilyFallback: AppTypography.fallback,
+        ),
+        contentTextStyle: AppTypography.text.bodyMedium?.copyWith(
+          fontFamily: AppTypography.family,
+          fontFamilyFallback: AppTypography.fallback,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
+        ),
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.accentTint,
         elevation: 0,
         iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
               color: states.contains(WidgetState.selected)
-                  ? AppColors.accent
+                  ? AppColors.primaryDark
                   : AppColors.secondaryText,
               size: 23,
             )),
@@ -115,13 +152,18 @@ abstract final class AppTheme {
           return TextStyle(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.accent : AppColors.secondaryText,
+            color: selected ? AppColors.primaryDark : AppColors.secondaryText,
           );
         }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
+        errorMaxLines: 3,
+        counterStyle:
+            const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+        floatingLabelStyle: const TextStyle(
+            color: AppColors.primaryDark, fontWeight: FontWeight.w700),
         hintStyle: const TextStyle(color: AppColors.secondaryText),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -140,7 +182,7 @@ abstract final class AppTheme {
           borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           borderSide: const BorderSide(color: AppColors.danger),
         ),
       ),
@@ -156,7 +198,17 @@ abstract final class AppTheme {
       dividerTheme: const DividerThemeData(color: AppColors.divider),
       chipTheme: const ChipThemeData(
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.illustrationWash,
+        selectedColor: AppColors.accentTint,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(10))),
+        labelStyle: TextStyle(
+          fontFamily: AppTypography.family,
+          fontFamilyFallback: AppTypography.fallback,
+          fontSize: 13,
+          height: 1.3,
+          color: AppColors.primaryDark,
+          fontWeight: FontWeight.w700,
+        ),
         side: BorderSide(color: AppColors.divider),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
@@ -187,7 +239,7 @@ class _AuthTextStyles extends ClerkThemeStyles {
     fontFamilyFallback: AppTypography.fallback,
     fontSize: 16,
     height: 1.7,
-    color: colors.lightweightText,
+    color: colors.text,
   );
 
   @override
@@ -199,6 +251,8 @@ class _AuthTextStyles extends ClerkThemeStyles {
       text.copyWith(fontSize: 12.5, color: colors.accent);
 
   @override
-  late final button =
-      text.copyWith(fontSize: 13, overflow: TextOverflow.ellipsis);
+  late final button = text.copyWith(
+      fontSize: 14,
+      fontWeight: FontWeight.w800,
+      overflow: TextOverflow.ellipsis);
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oralyn/core/theme/app_colors.dart';
+import 'package:oralyn/core/theme/app_theme.dart';
 import 'package:oralyn/views/widgets/common/tab_transition.dart';
 
 double _contrast(Color foreground, Color background) {
@@ -13,7 +14,9 @@ void main() {
   test('small text and form outlines retain contrast on their surfaces', () {
     const textPairs = [
       (AppColors.text, AppColors.background),
-      (AppColors.secondaryText, AppColors.paperTint),
+      (AppColors.secondaryText, AppColors.background),
+      (AppColors.secondaryText, AppColors.surface),
+      (AppColors.primaryDark, AppColors.tintedSurface),
       (AppColors.accent, AppColors.background),
       (Colors.white, AppColors.accent),
       (AppColors.primaryDark, AppColors.accentTint),
@@ -28,6 +31,25 @@ void main() {
     }
     expect(_contrast(AppColors.controlOutline, AppColors.surface),
         greaterThanOrEqualTo(3));
+  });
+
+  test('light theme resolves the Ocean Blue tokens', () {
+    final theme = AppTheme.light;
+    expect(theme.textTheme.bodyMedium?.fontFamily, 'Manrope');
+    expect(theme.colorScheme.primary, const Color(0xFF0077B6));
+    expect(theme.colorScheme.secondary, const Color(0xFF023E8A));
+    expect(theme.colorScheme.tertiary, const Color(0xFF00B4D8));
+    expect(theme.colorScheme.primaryContainer, const Color(0xFFCAF0F8));
+    expect(theme.colorScheme.surface, const Color(0xFFFFFFFF));
+    expect(theme.colorScheme.onSurface, const Color(0xFF0F172A));
+    expect(theme.colorScheme.onSurfaceVariant, const Color(0xFF64748B));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFFF8FAFC));
+    expect(theme.colorScheme.outlineVariant, const Color(0xFFE2E8F0));
+    expect(
+      theme.filledButtonTheme.style!.backgroundColor!.resolve({}),
+      const Color(0xFF0077B6),
+    );
+    expect(AppColors.clinicalVariation, const Color(0xFF1D4ED8));
   });
 
   testWidgets('tab motion respects reduced motion and keeps form state',

@@ -315,13 +315,12 @@ class _ScreeningHero extends StatelessWidget {
                 ?.copyWith(height: 1.2, fontWeight: FontWeight.w700)),
         const SizedBox(height: AppSpace.small),
         Text('Check a change inside your mouth.',
-            style: type.bodyMedium?.copyWith(color: AppColors.secondaryText)),
+            style: type.bodyMedium?.copyWith(color: AppColors.primaryDark)),
         const SizedBox(height: AppSpace.gap),
         FilledButton.icon(
           onPressed: onTap,
           style: FilledButton.styleFrom(
             minimumSize: const Size(0, 48),
-            shape: const StadiumBorder(),
             padding: const EdgeInsets.symmetric(
                 horizontal: AppSpace.gap, vertical: 10),
             textStyle: const TextStyle(
@@ -337,11 +336,7 @@ class _ScreeningHero extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFE9EDF8), Color(0xFFDDE8F8)],
-        ),
+        gradient: AppColors.lightGradient,
         borderRadius: BorderRadius.circular(AppRadius.feature),
         border: Border.all(color: AppColors.surfaceOutline),
       ),

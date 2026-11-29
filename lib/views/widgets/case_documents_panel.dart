@@ -6,6 +6,8 @@ import '../../services/care_service.dart';
 import 'sandbox_checkout.dart';
 import 'common/page_layout.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/theme/app_colors.dart';
+import 'common/app_components.dart';
 
 class CaseDocumentsPanel extends StatefulWidget {
   const CaseDocumentsPanel({
@@ -75,9 +77,10 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
 
   Widget downloadButton(CarePdfKind kind, String id, String label) => Align(
         alignment: Alignment.centerLeft,
-        child: OutlinedButton(
+        child: OutlinedButton.icon(
+          icon: const Icon(Icons.download_outlined, size: 18),
           onPressed: downloading == null ? () => download(kind, id) : null,
-          child: Text(downloading == id ? 'Preparing PDF…' : label),
+          label: Text(downloading == id ? 'Preparing PDF…' : label),
         ),
       );
 
@@ -109,52 +112,44 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
       'reported' => 'Report ready',
       _ => 'Status unavailable',
     };
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(order['facility_name'] as String,
-              style: Theme.of(context).textTheme.titleMedium),
-          Text(paymentDue ? 'Awaiting payment' : status),
-          for (final test in order['tests'] as List)
-            Text(test['name'] as String),
-          if (paymentDue && widget.assignmentId == null)
-            OutlinedButton(
-              onPressed: checkingOut
-                  ? null
-                  : () => payForLabOrder(order['id'] as String, price),
-              child: Text('Sandbox checkout · ${sandboxPrice(price)}'),
-            ),
-          if (order['status'] == 'reported') ...[
-            const SizedBox(height: 8),
-            Text('Findings\n${order['report_findings']}'),
-            Text('Summary\n${order['report_summary']}'),
-            downloadButton(CarePdfKind.labReport, order['id'] as String,
-                'Save report PDF'),
-          ],
-        ]),
-      ),
+    return _CareDocumentCard(
+      icon: Icons.science_outlined,
+      title: order['facility_name'] as String,
+      metadata: paymentDue ? 'Awaiting payment' : status,
+      children: [
+        for (final test in order['tests'] as List) Text(test['name'] as String),
+        if (paymentDue && widget.assignmentId == null)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.payment_outlined, size: 18),
+            onPressed: checkingOut
+                ? null
+                : () => payForLabOrder(order['id'] as String, price),
+            label: Text('Sandbox checkout · ${sandboxPrice(price)}'),
+          ),
+        if (order['status'] == 'reported') ...[
+          Text('Findings\n${order['report_findings']}'),
+          Text('Summary\n${order['report_summary']}'),
+          downloadButton(
+              CarePdfKind.labReport, order['id'] as String, 'Save report PDF'),
+        ],
+      ],
     );
   }
 
-  Widget prescriptionCard(Map<String, dynamic> item) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Prescription',
-                style: Theme.of(context).textTheme.titleMedium),
-            Text(item['doctor_name'] as String),
-            Text(item['diagnosis'] as String),
-            for (final medicine in item['medications'] as List)
-              Text('${medicine['name']}\n${medicine['directions']}'),
-            if (item['advice'] != null) Text('Care advice\n${item['advice']}'),
-            if (item['follow_up'] != null)
-              Text('Follow-up\n${item['follow_up']}'),
-            downloadButton(CarePdfKind.prescription, item['id'] as String,
-                'Save prescription PDF'),
-          ]),
-        ),
+  Widget prescriptionCard(Map<String, dynamic> item) => _CareDocumentCard(
+        icon: Icons.description_outlined,
+        title: 'Prescription',
+        metadata: item['doctor_name'] as String,
+        children: [
+          Text(item['diagnosis'] as String),
+          for (final medicine in item['medications'] as List)
+            Text('${medicine['name']}\n${medicine['directions']}'),
+          if (item['advice'] != null) Text('Care advice\n${item['advice']}'),
+          if (item['follow_up'] != null)
+            Text('Follow-up\n${item['follow_up']}'),
+          downloadButton(CarePdfKind.prescription, item['id'] as String,
+              'Save prescription PDF'),
+        ],
       );
 
   @override
@@ -167,6 +162,7 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const SizedBox(height: AppSpace.gap),
           const Divider(),
           Row(children: [
             Expanded(
@@ -178,19 +174,24 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
                 onPressed: refresh),
           ]),
           if (error != null)
-            Text(error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Semantics(
+                liveRegion: true,
+                child: Text(error!,
+                    style: const TextStyle(color: AppColors.danger))),
           FutureBuilder<Map<String, dynamic>>(
             future: documents,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
-                return const LinearProgressIndicator();
+                return const ListSkeleton(label: 'Loading care documents');
               }
               if (!snapshot.hasData) {
                 final failure = snapshot.error;
-                return Text(failure is CareException
-                    ? failure.message
-                    : 'Care documents are unavailable.');
+                return PageStateCard(
+                  icon: Icons.folder_off_outlined,
+                  title: 'Care documents unavailable',
+                  description:
+                      failure is CareException ? failure.message : null,
+                );
               }
               final records = snapshot.data!;
               final orders = records['orders'] as List;
@@ -199,17 +200,27 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (widget.assignmentId != null)
-                      Wrap(spacing: 8, children: [
-                        OutlinedButton(
-                            onPressed: () => openForm(false),
-                            child: const Text('Order lab tests')),
-                        OutlinedButton(
-                            onPressed: () => openForm(true),
-                            child: const Text('Write prescription')),
-                      ]),
+                      Wrap(
+                          spacing: AppSpace.small,
+                          runSpacing: AppSpace.small,
+                          children: [
+                            OutlinedButton(
+                                onPressed: () => openForm(false),
+                                child: const Text('Order lab tests')),
+                            OutlinedButton(
+                                onPressed: () => openForm(true),
+                                child: const Text('Write prescription')),
+                          ]),
                     if (orders.isEmpty && prescriptions.isEmpty)
-                      const Text(
-                          'Lab orders and issued prescriptions will appear here.'),
+                      const Padding(
+                        padding: EdgeInsets.only(top: AppSpace.small),
+                        child: PageStateCard(
+                          icon: Icons.folder_open_outlined,
+                          title: 'No care documents yet',
+                          description:
+                              'Lab orders and issued prescriptions will appear here.',
+                        ),
+                      ),
                     for (final item in orders)
                       orderCard(item as Map<String, dynamic>),
                     for (final item in prescriptions)
@@ -219,6 +230,57 @@ class _CaseDocumentsPanelState extends State<CaseDocumentsPanel> {
           ),
         ],
       );
+}
+
+class _CareDocumentCard extends StatelessWidget {
+  const _CareDocumentCard({
+    required this.icon,
+    required this.title,
+    required this.metadata,
+    required this.children,
+  });
+
+  final IconData icon;
+  final String title;
+  final String metadata;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Card(
+      margin: const EdgeInsets.only(top: AppSpace.gap),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.medium),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              PageGlyph(icon: icon, size: 36),
+              const SizedBox(width: AppSpace.gap),
+              Expanded(
+                  child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: type.titleMedium),
+                  Text(metadata,
+                      style: type.bodySmall?.copyWith(
+                          color: AppColors.primaryDark,
+                          fontWeight: FontWeight.w700)),
+                ],
+              )),
+            ]),
+            const SizedBox(height: AppSpace.small),
+            for (final child in children)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpace.micro),
+                child: child,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _MedicationFields {
@@ -309,7 +371,7 @@ class _CareFormScreenState extends State<_CareFormScreen> {
           {bool requiredField = false}) =>
       TextFormField(
         controller: controller,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: label, alignLabelWithHint: true),
         maxLength: limit,
         maxLines: 2,
         enabled: !saving,
@@ -354,22 +416,30 @@ class _CareFormScreenState extends State<_CareFormScreen> {
                       ? null
                       : (value) => setState(() => facility = value),
                 ),
-                for (final test in availableTests)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(test['name'] as String),
-                    value: tests.contains(test['code']),
-                    onChanged: saving
-                        ? null
-                        : (checked) => setState(() {
-                              final code = test['code'] as String;
-                              if (checked == true) {
-                                tests.add(code);
-                              } else {
-                                tests.remove(code);
-                              }
-                            }),
-                  ),
+                const SizedBox(height: AppSpace.medium),
+                const SectionHeader(title: 'Requested tests'),
+                const SizedBox(height: AppSpace.small),
+                Card(
+                    child: Column(children: [
+                  for (final test in availableTests)
+                    CheckboxListTile(
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: AppSpace.gap),
+                      title: Text(test['name'] as String),
+                      value: tests.contains(test['code']),
+                      onChanged: saving
+                          ? null
+                          : (checked) => setState(() {
+                                final code = test['code'] as String;
+                                if (checked == true) {
+                                  tests.add(code);
+                                } else {
+                                  tests.remove(code);
+                                }
+                              }),
+                    ),
+                ])),
+                const SizedBox(height: AppSpace.medium),
                 field(notes, 'Notes for the lab', 2000),
               ]);
         },
@@ -412,6 +482,9 @@ class _CareFormScreenState extends State<_CareFormScreen> {
               if (widget.prescription) ...[
                 field(diagnosis, 'Clinical diagnosis', 1000,
                     requiredField: true),
+                const SizedBox(height: AppSpace.medium),
+                const SectionHeader(title: 'Medications'),
+                const SizedBox(height: AppSpace.small),
                 for (final item in medications)
                   Padding(
                       key: ObjectKey(item),
@@ -450,7 +523,11 @@ class _CareFormScreenState extends State<_CareFormScreen> {
                           setState(() => medications.add(_MedicationFields())),
                   child: const Text('Add medication'),
                 ),
+                const SizedBox(height: AppSpace.section),
+                const SectionHeader(title: 'Patient instructions'),
+                const SizedBox(height: AppSpace.small),
                 field(advice, 'Care advice', 2000),
+                const SizedBox(height: AppSpace.small),
                 field(followUp, 'Follow-up', 1000),
               ] else
                 labFields(),
@@ -458,6 +535,7 @@ class _CareFormScreenState extends State<_CareFormScreen> {
                 Text(error!,
                     style:
                         TextStyle(color: Theme.of(context).colorScheme.error)),
+              const SizedBox(height: AppSpace.medium),
               FilledButton(
                 onPressed: saving ||
                         (!widget.prescription &&

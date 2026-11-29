@@ -81,11 +81,12 @@ class PrimaryButton extends StatelessWidget {
       child: FilledButton.icon(
         onPressed: loading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.ink,
+          backgroundColor: AppColors.brandPrimary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.ink.withValues(alpha: .40),
+          disabledBackgroundColor:
+              loading ? AppColors.brandPrimary : AppColors.divider,
           elevation: 0,
-          minimumSize: const Size(0, 56),
+          minimumSize: const Size(0, 52),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.control),
@@ -207,7 +208,7 @@ class SectionHeader extends StatelessWidget {
                   .labelLarge
                   ?.copyWith(fontSize: 13),
               padding: const EdgeInsetsDirectional.only(start: AppSpace.gap),
-              minimumSize: const Size(0, 44),
+              minimumSize: const Size(0, 48),
             ),
             child: Text(action!),
           ),
@@ -392,8 +393,8 @@ class ClassificationBadge extends StatelessWidget {
         ),
       LesionCategory.benign => (
           'Variation from normal',
-          const Color(0xFF1D4ED8),
-          const Color(0xFFEFF6FF),
+          AppColors.clinicalVariation,
+          AppColors.clinicalVariationSoft,
           Icons.info_outline_rounded
         ),
       LesionCategory.opmd => (

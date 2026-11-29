@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/care_service.dart';
 import 'common/page_layout.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/theme/app_colors.dart';
 
 String sandboxPrice(int minor) =>
     'BDT ${minor ~/ 100}.${(minor % 100).toString().padLeft(2, '0')}';
@@ -194,6 +195,8 @@ class _SandboxCheckoutScreenState extends State<SandboxCheckoutScreen>
       SandboxCheckoutState.reviewRequired =>
         'Payment received for manual review. The request is on hold.',
     };
+    final paid = _receipt.state == SandboxCheckoutState.paid;
+    final type = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Sandbox payment')),
       body: PageList(
@@ -201,14 +204,35 @@ class _SandboxCheckoutScreenState extends State<SandboxCheckoutScreen>
         children: [
           if (!_receiptUnavailable) ...[
             Card(
+              color: paid ? AppColors.successSoft : AppColors.surface,
               child: Padding(
                 padding: const EdgeInsets.all(AppSpace.medium),
                 child: Semantics(
                   liveRegion: true,
-                  child: PageIntro(
-                    icon: Icons.receipt_long_outlined,
-                    title: sandboxPrice(_receipt.amountMinor),
-                    description: status,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Icon(
+                            paid
+                                ? Icons.task_alt_rounded
+                                : Icons.receipt_long_outlined,
+                            color: paid
+                                ? AppColors.success
+                                : AppColors.primaryDark,
+                            size: 24),
+                        const SizedBox(width: AppSpace.small),
+                        Expanded(
+                            child: Text(status,
+                                style: type.titleMedium?.copyWith(
+                                    color: paid
+                                        ? AppColors.success
+                                        : AppColors.primaryDark))),
+                      ]),
+                      const SizedBox(height: AppSpace.gap),
+                      Text(sandboxPrice(_receipt.amountMinor),
+                          style: type.headlineMedium),
+                    ],
                   ),
                 ),
               ),
@@ -216,13 +240,16 @@ class _SandboxCheckoutScreenState extends State<SandboxCheckoutScreen>
             const SizedBox(height: AppSpace.gap),
             if (_receipt.state == SandboxCheckoutState.open &&
                 _receipt.checkoutUri != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.small),
               FilledButton(
                 onPressed: _opening ? null : _openGateway,
                 child:
                     Text(_opening ? 'Opening SSLCommerz…' : 'Open SSLCommerz'),
               ),
-              const Text('Return to Oralyn to see the verified status.'),
+              const SizedBox(height: AppSpace.small),
+              Text('Return to Oralyn to see the verified status.',
+                  textAlign: TextAlign.center, style: type.bodySmall),
+              const SizedBox(height: AppSpace.gap),
             ],
             if (_receipt.awaitingVerification ||
                 _receipt.state == SandboxCheckoutState.reviewRequired)
@@ -234,10 +261,20 @@ class _SandboxCheckoutScreenState extends State<SandboxCheckoutScreen>
           if (_statusError != null ||
               (!_receiptUnavailable && _launchError != null))
             Semantics(
-                liveRegion: true, child: Text(_statusError ?? _launchError!)),
-          TextButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            child: const Text('Back to case'),
+                liveRegion: true,
+                child: Text(_statusError ?? _launchError!,
+                    style: const TextStyle(color: AppColors.danger))),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.small),
+            child: paid
+                ? FilledButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: const Text('Back to case'),
+                  )
+                : TextButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: const Text('Back to case'),
+                  ),
           ),
         ],
       ),

@@ -198,7 +198,7 @@ class _PatientNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+        minimum: const EdgeInsets.fromLTRB(16, 6, 16, 8),
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
@@ -208,18 +208,20 @@ class _PatientNavigation extends StatelessWidget {
                 Expanded(
                   child: DecoratedBox(
                     decoration: const BoxDecoration(
-                      borderRadius: BorderRadius.all(Radius.circular(24)),
+                      borderRadius:
+                          BorderRadius.all(Radius.circular(AppRadius.card)),
                       boxShadow: AppShadows.card,
                     ),
                     child: Material(
                       color: AppColors.surface,
                       shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(24)),
+                        borderRadius:
+                            BorderRadius.all(Radius.circular(AppRadius.card)),
                         side: BorderSide(color: AppColors.surfaceOutline),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Padding(
-                        padding: const EdgeInsets.all(5),
+                        padding: const EdgeInsets.all(AppSpace.micro),
                         child: Row(
                           children: [
                             for (final (index, (icon, selectedIcon, label))
@@ -242,12 +244,13 @@ class _PatientNavigation extends StatelessWidget {
                   IconButton.filled(
                     tooltip: 'Start a screening',
                     style: IconButton.styleFrom(
-                      backgroundColor: AppColors.ink,
+                      backgroundColor: AppColors.brandPrimary,
                       foregroundColor: Colors.white,
-                      fixedSize: const Size.square(58),
+                      fixedSize: const Size.square(50),
                       side: const BorderSide(color: AppColors.inkLight),
                       shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(20)),
+                        borderRadius: BorderRadius.all(
+                            Radius.circular(AppRadius.control)),
                       ),
                     ),
                     onPressed: onScreening,
@@ -286,7 +289,7 @@ class _NavItem extends StatelessWidget {
         button: true,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           splashFactory: animate ? null : NoSplash.splashFactory,
           child: animate
               ? TweenAnimationBuilder<double>(
@@ -302,13 +305,13 @@ class _NavItem extends StatelessWidget {
   }
 
   Widget _face(double progress) => Ink(
-        height: 54,
+        height: 48,
         decoration: BoxDecoration(
           color: AppColors.accentTint.withValues(alpha: progress),
           border: Border.all(
             color: AppColors.surfaceOutline.withValues(alpha: progress),
           ),
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.control),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -328,7 +331,8 @@ class _NavItem extends StatelessWidget {
                     if (progress > 0)
                       Icon(selectedIcon,
                           size: 21,
-                          color: AppColors.ink.withValues(alpha: progress)),
+                          color: AppColors.primaryDark
+                              .withValues(alpha: progress)),
                   ],
                 ),
               ),
@@ -344,8 +348,8 @@ class _NavItem extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.lerp(
                         FontWeight.w500, FontWeight.w700, progress),
-                    color: Color.lerp(
-                        AppColors.secondaryText, AppColors.ink, progress),
+                    color: Color.lerp(AppColors.secondaryText,
+                        AppColors.primaryDark, progress),
                   ),
                 ),
               ),

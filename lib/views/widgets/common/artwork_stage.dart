@@ -27,7 +27,7 @@ class ArtworkStage extends StatelessWidget {
           const DecoratedBox(
               decoration: BoxDecoration(
             gradient: RadialGradient(
-              colors: [AppColors.illustrationHalo, Color(0x00DDE8F8)],
+              colors: [AppColors.illustrationHalo, Color(0x00CAF0F8)],
               stops: [.16, .92],
             ),
           )),

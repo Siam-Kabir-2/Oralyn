@@ -731,9 +731,9 @@ class _ScanningArtwork extends StatelessWidget {
                     decoration: BoxDecoration(
               gradient: RadialGradient(
                 colors: [
-                  Color(0xFFCCDDF8),
-                  Color(0xFFE5ECF9),
-                  Color(0x00F8F9FC)
+                  AppColors.softAccent,
+                  AppColors.tintedSurface,
+                  AppColors.background,
                 ],
                 stops: [.18, .66, 1],
               ),
@@ -743,11 +743,7 @@ class _ScanningArtwork extends StatelessWidget {
               height: 154,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFFAFCFF), Color(0xFFB5C9E9)],
-                ),
+                gradient: AppColors.lightGradient,
                 border: Border.all(color: Colors.white.withValues(alpha: .85)),
               ),
               child: const Center(

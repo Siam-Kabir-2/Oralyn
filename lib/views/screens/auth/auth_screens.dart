@@ -166,11 +166,13 @@ class ForgotPasswordScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _AuthScaffold(
         title: 'Reset password',
-        message: 'Enter your email to receive a recovery code.',
+        message:
+            'Enter the email associated with your Oralyn account to request a recovery code.',
         child: FilledButton(
           onPressed: () => ClerkForgottenPasswordPanel.show(context),
-          child: const Text('Continue'),
+          child: const Text('Enter recovery email'),
         ),
+        frameChild: false,
         footer: TextButton(
           onPressed: () =>
               Navigator.pushReplacementNamed(context, AppRoutes.login),
@@ -209,11 +211,9 @@ class ExpiredSessionScreen extends StatelessWidget {
       );
 }
 
-const _authTop = Color(0xFFE7EFFC);
-
 AppBar _authAppBar({Widget? leading}) => AppBar(
       leading: leading,
-      backgroundColor: _authTop,
+      backgroundColor: AppColors.surface,
       shape: const Border(),
     );
 
@@ -250,72 +250,20 @@ class _AuthBackdrop extends StatelessWidget {
   const _AuthBackdrop();
 
   @override
-  Widget build(BuildContext context) => const ExcludeSemantics(
-        child: IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_authTop, Color(0xFFDCE8FD), Color(0xFFF2F6FF)],
-                stops: [0, .55, 1],
-              ),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: -110,
-                  top: -98,
-                  child: _AuthOrb(size: 270),
-                ),
-                Positioned(
-                  right: -67,
-                  top: 132,
-                  child: _AuthOrb(size: 136),
-                ),
-                Positioned(
-                  right: -136,
-                  bottom: -153,
-                  child: _AuthOrb(size: 310),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
-class _AuthOrb extends StatelessWidget {
-  const _AuthOrb({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0x99FFFFFF), Color(0x78A6C0F3)],
-            ),
-            border: Border.all(color: const Color(0xC9FFFFFF), width: 1.4),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x2A4878CF),
-                blurRadius: 29,
-                offset: Offset(9, 12),
-              ),
-            ],
+  Widget build(BuildContext context) => const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.tintedSurface, AppColors.background],
+            stops: [0, 0.45],
           ),
         ),
       );
 }
 
 class _RaisedAuthSurface extends StatelessWidget {
-  const _RaisedAuthSurface({required this.child, this.radius = 24});
+  const _RaisedAuthSurface({required this.child, this.radius = AppRadius.card});
 
   final Widget child;
   final double radius;
@@ -326,24 +274,9 @@ class _RaisedAuthSurface extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: corners,
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFFCFDFF), Color(0xFFEDF3FF)],
-        ),
-        border: Border.all(color: const Color(0xFFE7EFFF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0xBDFFFFFF),
-            blurRadius: 15,
-            offset: Offset(-5, -5),
-          ),
-          BoxShadow(
-            color: Color(0x224475B9),
-            blurRadius: 23,
-            offset: Offset(6, 10),
-          ),
-        ],
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.divider),
+        boxShadow: AppShadows.card,
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -370,10 +303,10 @@ class _AuthHeading extends StatelessWidget {
     return Column(
       children: [
         const _RaisedAuthSurface(
-          radius: 31,
+          radius: AppRadius.card,
           child: Padding(
             padding: EdgeInsets.all(AppSpace.medium),
-            child: OralynLogo(size: 62),
+            child: OralynLogo(size: 48),
           ),
         ),
         const SizedBox(height: AppSpace.section),
@@ -386,7 +319,7 @@ class _AuthHeading extends StatelessWidget {
           Text(message!,
               textAlign: TextAlign.center,
               style: type.bodyMedium?.copyWith(
-                color: AppColors.secondaryText,
+                color: AppColors.primaryDark,
               )),
         ],
       ],
@@ -432,7 +365,7 @@ class _AuthScaffold extends StatelessWidget {
             _RaisedAuthSurface(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(AppSpace.medium,
-                    AppSpace.medium, AppSpace.medium, AppSpace.gap),
+                    AppSpace.medium, AppSpace.medium, AppSpace.medium),
                 child: child,
               ),
             )

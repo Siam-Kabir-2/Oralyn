@@ -9,18 +9,7 @@ class PaperSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.paperTint,
-              AppColors.background,
-              AppColors.background
-            ],
-            stops: [0, .46, 1],
-          ),
-        ),
+        decoration: const BoxDecoration(color: AppColors.background),
         child: child,
       );
 }

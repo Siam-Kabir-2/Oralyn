@@ -1,6 +1,5 @@
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:clerk_flutter/src/widgets/authentication/clerk_forgotten_password_panel.dart';
-import 'package:clerk_flutter/src/widgets/authentication/clerk_sign_in_panel.dart';
 import 'package:clerk_flutter/src/widgets/authentication/clerk_sign_up_panel.dart';
 import 'package:flutter/material.dart';
 
@@ -9,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/page_layout.dart';
+import 'password_sign_in_form.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen(
@@ -27,7 +27,8 @@ class LoginScreen extends StatelessWidget {
         message: sessionExpired
             ? 'Your session has ended. Sign in to continue.'
             : null,
-        child: const ClerkErrorListener(child: ClerkSignInPanel()),
+        frameChild: false,
+        child: const PasswordSignInForm(),
         footer: role == 'admin'
             ? null
             : TextButton(
@@ -400,6 +401,7 @@ class _AuthScaffold extends StatelessWidget {
     this.message,
     this.footer,
     this.showBackButton = true,
+    this.frameChild = true,
   });
 
   final String title;
@@ -407,6 +409,7 @@ class _AuthScaffold extends StatelessWidget {
   final Widget child;
   final Widget? footer;
   final bool showBackButton;
+  final bool frameChild;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -425,13 +428,16 @@ class _AuthScaffold extends StatelessWidget {
         body: _AuthPage(children: [
           _AuthHeading(title: title, message: message),
           const SizedBox(height: AppSpace.section),
-          _RaisedAuthSurface(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.medium,
-                  AppSpace.medium, AppSpace.medium, AppSpace.gap),
-              child: child,
-            ),
-          ),
+          if (frameChild)
+            _RaisedAuthSurface(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpace.medium,
+                    AppSpace.medium, AppSpace.medium, AppSpace.gap),
+                child: child,
+              ),
+            )
+          else
+            child,
           if (footer != null) ...[
             const SizedBox(height: AppSpace.small),
             Center(child: footer!),

@@ -15,6 +15,7 @@ dependencies:
   url_launcher: ^6.3.3
   image_picker: ^1.2.3
   shared_preferences: ^2.3.0
+  clerk_auth: 0.0.18-beta
   clerk_flutter: 0.0.18-beta
   flutter_secure_storage: ^11.2.0
 

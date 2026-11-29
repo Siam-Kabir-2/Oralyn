@@ -6,14 +6,21 @@ import '../../../controllers/history_controller.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../models/screening_result.dart';
+import '../../../services/care_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../../services/review_request_service.dart';
 import '../../../services/case_message_service.dart';
 import '../doctors/verified_doctor_screens.dart';
 import '../messages/case_chat_screen.dart';
+import '../../widgets/case_documents_panel.dart';
+import '../../widgets/sandbox_checkout.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/screening_image_panel.dart';
+import '../../widgets/common/page_layout.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, this.standalone = false, this.repository});
@@ -55,72 +62,86 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final content = SafeArea(
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(22, widget.standalone ? 6 : 22, 22, 30),
-        children: [
-          if (!widget.standalone)
-            const AppHeader(
-              title: 'Screening History',
-              subtitle: 'Review saved screening guidance and next steps.',
-            ),
-          if (!widget.standalone) const SizedBox(height: 20),
-          Wrap(
-            spacing: 8,
-            children: ['All', 'Low concern', 'Review recommended']
-                .map(
-                  (value) => ChoiceChip(
-                    label: Text(value),
-                    selected: filter == value,
-                    onSelected: (_) => setState(() => filter = value),
-                    showCheckmark: false,
-                    selectedColor: const Color(0xFFDCEFEB),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: AppColors.divider),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                )
-                .toList(),
+    final records = controller.filtered(filter).toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final content = PageList(
+      onRefresh: controller.load,
+      children: [
+        if (!widget.standalone) ...[
+          const PageIntro(
+            icon: Icons.history_rounded,
+            title: 'Screening history',
+            description: 'Review your saved results and follow-up guidance.',
           ),
-          const SizedBox(height: 18),
-          if (controller.loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (controller.error != null)
-            _HistoryMessage(
-              icon: Icons.cloud_off_outlined,
-              message: controller.error!,
-              actionLabel: 'Try again',
-              onAction: controller.load,
-            )
-          else if (controller.filtered(filter).isEmpty)
-            const _HistoryMessage(
-              icon: Icons.history_rounded,
-              message: 'No saved screenings yet.',
-            )
-          else
-            ...controller.filtered(filter).map(
-                  (result) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ScreeningCard(
-                      result: result,
-                      onTap: () async {
-                        final deleted = await Navigator.pushNamed(
-                          context,
-                          AppRoutes.historyDetail,
-                          arguments: result,
-                        );
-                        if (deleted == true) controller.load();
-                      },
-                    ),
-                  ),
-                ),
+          const SizedBox(height: AppSpace.section),
         ],
-      ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: ['All', 'Low concern', 'Review recommended']
+              .map(
+                (value) => ChoiceChip(
+                  label: Text(value),
+                  selected: filter == value,
+                  onSelected: (_) => setState(() => filter = value),
+                  showCheckmark: false,
+                  selectedColor: AppColors.accentTint,
+                  backgroundColor: AppColors.surface,
+                  labelStyle: TextStyle(
+                      color: filter == value
+                          ? AppColors.accent
+                          : AppColors.secondaryText),
+                  side: const BorderSide(color: AppColors.surfaceOutline),
+                  shape: const StadiumBorder(),
+                ),
+              )
+              .toList(),
+        ),
+        const SizedBox(height: 18),
+        if (controller.loading)
+          const ListSkeleton(label: 'Loading screenings')
+        else if (controller.error != null)
+          _HistoryMessage(
+            icon: Icons.cloud_off_outlined,
+            message: controller.error!,
+            actionLabel: 'Try again',
+            onAction: controller.load,
+          )
+        else if (records.isEmpty)
+          _HistoryMessage(
+            icon: Icons.history_rounded,
+            message: filter == 'All'
+                ? 'No saved screenings yet.'
+                : 'No screenings match this filter.',
+            actionLabel: filter == 'All' ? 'Start screening' : 'Show all',
+            onAction: filter == 'All'
+                ? () => Navigator.pushNamed(context, AppRoutes.preparation)
+                : () => setState(() => filter = 'All'),
+          )
+        else
+          ...records.map(
+            (result) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.gap),
+              child: ScreeningCard(
+                result: result,
+                thumbnail: result.imagePath == null || result.imagePath!.isEmpty
+                    ? null
+                    : _HistoryThumbnail(
+                        key: ValueKey(result.imagePath),
+                        repository: repository,
+                        path: result.imagePath!),
+                onTap: () async {
+                  final deleted = await Navigator.pushNamed(
+                    context,
+                    AppRoutes.historyDetail,
+                    arguments: result,
+                  );
+                  if (deleted == true) controller.load();
+                },
+              ),
+            ),
+          ),
+      ],
     );
     if (!widget.standalone) return content;
     return Scaffold(
@@ -153,6 +174,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
   String? preferredDoctorName;
   CaseConversation? conversation;
   final reviewService = ReviewRequestService();
+  final careService = CareService();
   final messageService = CaseMessageService();
   late final ScreeningHistoryRepository repository =
       widget.repository ?? ScreeningHistoryApiRepository();
@@ -232,7 +254,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Assign this Doctor?'),
         content: Text(
-          '$doctorName will immediately receive access to this saved oral image, AI screening result, and visual explanation. You can message the Doctor about this case. Only choose this if you consent to share the case.',
+          'Once assigned, $doctorName can access this saved oral image, AI screening result and visual explanation. You can then message the Doctor about this case.',
         ),
         actions: [
           TextButton(
@@ -257,12 +279,41 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
         });
       await _loadReviewStatus();
     } on ReviewRequestException catch (error) {
-      if (mounted) setState(() => reviewError = error.message);
+      if (!mounted) return;
+      if (error.statusCode == 402) {
+        await _openConsultationCheckout(directoryId);
+      } else {
+        setState(() => reviewError = error.message);
+      }
     } catch (_) {
       if (mounted)
         setState(() => reviewError = 'Review request failed. Try again.');
     } finally {
       if (mounted) setState(() => requestingReview = false);
+    }
+  }
+
+  Future<void> _openConsultationCheckout(String directoryId) async {
+    try {
+      final amount =
+          await careService.consultationQuote(widget.result.id, directoryId);
+      if (!mounted) return;
+      final opened = await openSandboxCheckout(
+        context,
+        careService,
+        targetId: widget.result.id,
+        doctorDirectoryId: directoryId,
+        amountMinor: amount,
+      );
+      if (mounted && opened) {
+        setState(() => reviewError = null);
+        await _loadReviewStatus();
+      }
+    } on CareException catch (failure) {
+      if (mounted) setState(() => reviewError = failure.message);
+    } catch (_) {
+      if (mounted)
+        setState(() => reviewError = 'Unable to open sandbox checkout.');
     }
   }
 
@@ -274,6 +325,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
   @override
   void dispose() {
     reviewService.close();
+    careService.close();
     messageService.close();
     if (widget.repository == null) repository.close();
     super.dispose();
@@ -320,63 +372,82 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
         '${result.date.day}/${result.date.month}/${result.date.year} at ${result.date.hour.toString().padLeft(2, '0')}:${result.date.minute.toString().padLeft(2, '0')}';
     return Scaffold(
       appBar: AppBar(title: const Text('Saved Screening')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 6, 22, 32),
+      body: PageList(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpace.page, AppSpace.gap, AppSpace.page, AppSpace.large),
         children: [
-          _PrivateImage(future: image, height: 220),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              StatusBadge(risk: result.risk),
-              const Spacer(),
-              Text(date, style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Text(
-            result.status,
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            result.summary,
-            style: Theme.of(context)
-                .textTheme
-                .bodyLarge
-                ?.copyWith(color: AppColors.secondaryText),
-          ),
-          const SizedBox(height: 24),
-          _SavedData(label: 'Classification', value: result.categoryLabel),
-          _SavedData(
-            label: 'Model score',
-            value: '${(result.confidence * 100).round()}%',
-          ),
-          _SavedData(label: 'Recommendation', value: result.recommendation),
-          const SizedBox(height: 22),
-          InkWell(
-            onTap: () => setState(() => explanation = !explanation),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Visual explanation',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.medium),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PageIntro(
+                    icon: Icons.assignment_outlined,
+                    title: result.status,
+                    description: date,
                   ),
-                ),
-                Icon(explanation ? Icons.expand_less : Icons.expand_more),
-              ],
+                  const SizedBox(height: AppSpace.medium),
+                  Wrap(
+                    spacing: AppSpace.small,
+                    runSpacing: AppSpace.small,
+                    children: [
+                      StatusBadge(risk: result.risk),
+                      ClassificationBadge(category: result.category),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.gap),
+                  Text(result.summary,
+                      style: Theme.of(context).textTheme.bodyMedium),
+                  const SizedBox(height: AppSpace.small),
+                  const Divider(),
+                  _SavedData(
+                    label: 'Model score',
+                    value: '${(result.confidence * 100).round()}%',
+                  ),
+                  _SavedData(
+                      label: 'Recommendation', value: result.recommendation),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.section),
+          const SectionHeader(title: 'Original oral photo'),
+          const SizedBox(height: AppSpace.small),
+          _PrivateImage(
+              future: image, height: 220, label: 'Original oral photo'),
+          const SizedBox(height: AppSpace.section),
+          Card(
+            child: ListTile(
+              onTap: () => setState(() => explanation = !explanation),
+              leading: const Icon(Icons.layers_outlined,
+                  color: AppColors.primaryDark),
+              title: const Text('Visual explanation'),
+              trailing:
+                  Icon(explanation ? Icons.expand_less : Icons.expand_more),
             ),
           ),
           const SizedBox(height: 12),
           AnimatedCrossFade(
-            duration: const Duration(milliseconds: 220),
+            duration: AppMotion.durationOf(context, AppMotion.transition),
             crossFadeState: explanation
                 ? CrossFadeState.showSecond
                 : CrossFadeState.showFirst,
             firstChild: const SizedBox.shrink(),
             secondChild: widget.result.gradCamAssetPath == null
-                ? const GradCamPlaceholder()
-                : _PrivateImage(future: gradCam, height: 220),
+                ? const Text('No AI heatmap was saved for this screening.')
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _PrivateImage(
+                          future: gradCam,
+                          height: 220,
+                          label: 'AI attention overlay'),
+                      const SizedBox(height: AppSpace.small),
+                      const Text(
+                          'The heatmap highlights image regions that influenced the model’s prediction.'),
+                    ],
+                  ),
           ),
           const SizedBox(height: 24),
           if (reviewRequest != null)
@@ -436,6 +507,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
                 label: 'Follow up',
                 value: doctorFeedback!['follow_up'] as String? ?? ''),
           ],
+          CaseDocumentsPanel(screeningId: widget.result.id),
           const SizedBox(height: 20),
           Card(
               child: Padding(
@@ -504,29 +576,67 @@ class _SavedData extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.small),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 110,
-              child: Text(label, style: Theme.of(context).textTheme.bodySmall),
-            ),
-            Expanded(
-              child: Text(
-                value,
-                style: const TextStyle(fontWeight: FontWeight.w500),
-              ),
-            ),
+            Text(label, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: AppSpace.micro),
+            Text(value,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600)),
           ],
         ),
       );
 }
 
+class _HistoryThumbnail extends StatefulWidget {
+  const _HistoryThumbnail({
+    super.key,
+    required this.path,
+    required this.repository,
+  });
+
+  final String path;
+  final ScreeningHistoryRepository repository;
+
+  @override
+  State<_HistoryThumbnail> createState() => _HistoryThumbnailState();
+}
+
+class _HistoryThumbnailState extends State<_HistoryThumbnail> {
+  late final _photo = widget.repository.loadAsset(widget.path);
+
+  static const _fallback = ColoredBox(
+    color: AppColors.illustrationWash,
+    child:
+        Icon(Icons.center_focus_strong_rounded, color: AppColors.primaryDark),
+  );
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
+        future: _photo,
+        builder: (context, snapshot) {
+          final data = snapshot.data;
+          return data == null
+              ? _fallback
+              : Image.memory(data,
+                  cacheWidth: 180,
+                  fit: BoxFit.cover,
+                  semanticLabel: 'Saved oral photo thumbnail',
+                  errorBuilder: (_, __, ___) => _fallback);
+        },
+      );
+}
+
 class _PrivateImage extends StatelessWidget {
-  const _PrivateImage({required this.future, required this.height});
+  const _PrivateImage(
+      {required this.future, required this.height, required this.label});
   final Future<Uint8List?> future;
   final double height;
+  final String label;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
@@ -539,14 +649,34 @@ class _PrivateImage extends StatelessWidget {
             );
           }
           if (snapshot.hasData && snapshot.data != null) {
+            final data = snapshot.data!;
             return ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: Image.memory(
-                snapshot.data!,
-                height: height,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              child: Material(
+                color: AppColors.illustrationWash,
+                child: InkWell(
+                  onTap: () => showScreeningImage(context, data, label),
+                  child: Stack(
+                    alignment: AlignmentDirectional.topEnd,
+                    children: [
+                      Image.memory(data,
+                          height: height,
+                          width: double.infinity,
+                          fit: BoxFit.contain,
+                          semanticLabel: label,
+                          errorBuilder: (_, __, ___) => AppImagePlaceholder(
+                              height: height,
+                              label: 'Private image unavailable')),
+                      const Padding(
+                        padding: EdgeInsets.all(AppSpace.small),
+                        child: CircleAvatar(
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.primaryDark,
+                            child: Icon(Icons.open_in_full_rounded, size: 18)),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             );
           }
@@ -571,18 +701,11 @@ class _HistoryMessage extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48),
-        child: Column(
-          children: [
-            Icon(icon, size: 34, color: AppColors.secondaryText),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            if (onAction != null) ...[
-              const SizedBox(height: 10),
-              TextButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
-          ],
-        ),
+  Widget build(BuildContext context) => PageStateCard(
+        icon: icon,
+        title: message,
+        action: onAction == null
+            ? null
+            : OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
       );
 }

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/page_layout.dart';
+import '../../widgets/common/illustrated_panel.dart';
 
 class EducationScreen extends StatelessWidget {
   const EducationScreen({super.key});
@@ -32,17 +36,26 @@ class EducationScreen extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Oral Health Guide')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 8, 22, 34),
+      body: PageList(
         children: [
-          const AppHeader(
-            title: 'Understanding Oral Lesions',
-            subtitle:
-                'A short guide to common changes and when professional assessment matters.',
+          const IllustratedPanel(
+            asset: AppArtwork.habits,
+            child: AppHeader(
+              title: 'Changes inside your mouth',
+              subtitle:
+                  'Common changes and when professional assessment matters.',
+            ),
           ),
           const SizedBox(height: 24),
+          const SectionHeader(title: 'What to look for'),
+          const SizedBox(height: 8),
           ...topics.map(
-            (topic) => _Topic(icon: topic.$1, title: topic.$2, body: topic.$3),
+            (topic) => _Topic(
+              icon: topic.$1,
+              title: topic.$2,
+              body: topic.$3,
+              initiallyExpanded: topic.$1 == Icons.warning_amber_rounded,
+            ),
           ),
           const SizedBox(height: 12),
           const SectionHeader(title: 'A 60-second monthly self-check'),
@@ -58,7 +71,7 @@ class EducationScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF2F6),
+              color: AppColors.cyanSoft,
               borderRadius: BorderRadius.circular(15),
             ),
             child: const Row(
@@ -98,7 +111,7 @@ class _SelfCheckGuide extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.ink,
+          color: AppColors.illustrationWash,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
@@ -115,13 +128,13 @@ class _SelfCheckGuide extends StatelessWidget {
                     height: 28,
                     alignment: Alignment.center,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF2E6F68),
+                      color: AppColors.surface,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
                       '${entry.key + 1}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.primaryDark,
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
                       ),
@@ -135,7 +148,7 @@ class _SelfCheckGuide extends StatelessWidget {
                         Text(
                           step.$1,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.text,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -143,7 +156,7 @@ class _SelfCheckGuide extends StatelessWidget {
                         Text(
                           step.$2,
                           style: const TextStyle(
-                            color: Color(0xFFC8D4DE),
+                            color: AppColors.secondaryText,
                             height: 1.4,
                             fontSize: 13,
                           ),
@@ -190,7 +203,7 @@ class _PreventionChecklist extends StatelessWidget {
                         child: Row(
                           children: [
                             Icon(entry.value.$1,
-                                color: AppColors.teal, size: 21),
+                                color: AppColors.accent, size: 21),
                             const SizedBox(width: 12),
                             Expanded(child: Text(entry.value.$2)),
                             const Icon(Icons.check_circle_outline_rounded,
@@ -234,41 +247,47 @@ class _UrgentCareNote extends StatelessWidget {
 }
 
 class _Topic extends StatelessWidget {
-  const _Topic({required this.icon, required this.title, required this.body});
+  const _Topic(
+      {required this.icon,
+      required this.title,
+      required this.body,
+      required this.initiallyExpanded});
   final IconData icon;
   final String title;
   final String body;
+  final bool initiallyExpanded;
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          key: PageStorageKey(title),
+          initiallyExpanded: initiallyExpanded,
+          expansionAnimationStyle: AnimationStyle(
+            duration: AppMotion.durationOf(context, AppMotion.transition),
+            curve: AppMotion.curve,
+          ),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 15),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          leading: CircleAvatar(
+            backgroundColor: initiallyExpanded
+                ? AppColors.warningSoft
+                : AppColors.illustrationWash,
+            foregroundColor:
+                initiallyExpanded ? AppColors.warning : AppColors.accent,
+            child: Icon(icon, size: 19),
+          ),
+          title: Text(title, style: Theme.of(context).textTheme.titleMedium),
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE7F2F0),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: AppColors.teal, size: 21),
-            ),
-            const SizedBox(height: 14),
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 7),
-            Text(
-              body,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: AppColors.secondaryText),
-            ),
+            Text(body,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: AppColors.secondaryText))
           ],
         ),
       );

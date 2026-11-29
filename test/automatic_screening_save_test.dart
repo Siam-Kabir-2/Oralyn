@@ -149,9 +149,13 @@ void main() {
         builder: (_) => const Scaffold(body: Text('Doctor flow opened')),
       ),
     ));
-    await tester.scrollUntilVisible(
-        find.text('Send to a verified Doctor'), 200);
-    await tester.tap(find.text('Send to a verified Doctor'));
+    final send =
+        find.widgetWithText(OutlinedButton, 'Send to a verified Doctor');
+    await tester.scrollUntilVisible(send, 200);
+    await Scrollable.ensureVisible(tester.element(send), alignment: .5);
+    await tester.pumpAndSettle();
+    expect(send.hitTestable(), findsOneWidget);
+    await tester.tap(send);
     await tester.pumpAndSettle();
     expect(history.saves, 1);
     expect(find.text('Doctor flow opened'), findsOneWidget);

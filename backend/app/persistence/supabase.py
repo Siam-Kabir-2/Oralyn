@@ -21,6 +21,22 @@ class PersistenceConflict(Exception):
     pass
 
 
+class PatientRestricted(Exception):
+    pass
+
+
+class CareRequestError(Exception):
+    def __init__(self, status_code: int):
+        self.status_code = status_code
+
+
+def _check_patient_restriction(response: httpx.Response) -> None:
+    if (response.status_code == 403
+            and response.headers.get("content-type", "").startswith("application/json")
+            and response.json().get("code") == "PT403"):
+        raise PatientRestricted
+
+
 class SupabaseRepository:
     screening_select = (
         "id,created_at,patient_id,idempotency_key,"
@@ -58,6 +74,57 @@ class SupabaseRepository:
     async def close(self) -> None:
         if self._owns_client:
             await self.client.aclose()
+
+    async def care_rpc(self, token: str, function: str, payload: dict) -> Any:
+        response = await self._request(
+            "POST", f"{self.url}/rest/v1/rpc/{function}",
+            headers=self._user_headers(token), json=payload,
+        )
+        if response.status_code in (402, 403, 404, 409, 422):
+            raise CareRequestError(response.status_code)
+        if response.status_code not in (200, 204):
+            raise PersistenceUnavailable("Could not load or update care records")
+        return response.json() if response.content else None
+
+    async def sandbox_payment_rpc(self, function: str, payload: dict) -> Any:
+        response = await self._request(
+            "POST", f"{self.url}/rest/v1/rpc/{function}",
+            headers=self._admin_headers(), json=payload,
+        )
+        if response.status_code in (402, 403, 404, 409, 422):
+            raise CareRequestError(response.status_code)
+        if response.status_code not in (200, 204):
+            raise PersistenceUnavailable("Could not load or update sandbox checkout")
+        return response.json() if response.content else None
+
+    async def read_care_pdf(self, object_path: str) -> bytes | None:
+        response = await self._request(
+            "GET", f"{self.url}/storage/v1/object/authenticated/care-documents/{quote(object_path)}",
+            headers=self._admin_headers(),
+        )
+        if response.status_code == 200:
+            return response.content
+        if response.status_code == 404 or (
+            response.status_code == 400
+            and response.headers.get("content-type", "").startswith("application/json")
+            and str(response.json().get("statusCode")) == "404"
+        ):
+            return None
+        raise PersistenceUnavailable("Could not read private care document")
+
+    async def cache_care_pdf(self, object_path: str, contents: bytes) -> None:
+        response = await self._request(
+            "POST", f"{self.url}/storage/v1/object/care-documents/{quote(object_path)}",
+            headers={**self._admin_headers(), "content-type": "application/pdf", "x-upsert": "false"},
+            content=contents,
+        )
+        if response.status_code in (200, 201, 409):
+            return
+        if (response.status_code == 400
+                and response.headers.get("content-type", "").startswith("application/json")
+                and str(response.json().get("statusCode")) == "409"):
+            return
+        raise PersistenceUnavailable("Could not cache private care document")
 
     def _user_headers(self, token: str) -> dict[str, str]:
         return {
@@ -98,6 +165,46 @@ class SupabaseRepository:
         if response.status_code != 200 or not response.json():
             raise PersistenceUnavailable("Could not load profile")
         return response.json()[0]
+
+    async def patient_is_banned(self, token: str, user_id: str) -> bool:
+        response = await self._request(
+            "GET", f"{self.url}/rest/v1/profiles", headers=self._user_headers(token),
+            params={"select": "is_banned", "clerk_user_id": f"eq.{user_id}",
+                    "limit": "1"},
+        )
+        if response.status_code != 200:
+            raise PersistenceUnavailable("Could not check Patient access")
+        rows = response.json()
+        return bool(rows and rows[0]["is_banned"])
+
+    async def list_admin_rows(self, table: str, params: dict[str, str]) -> list[dict]:
+        response = await self._request(
+            "GET", f"{self.url}/rest/v1/{table}", headers=self._admin_headers(),
+            params=params,
+        )
+        if response.status_code != 200:
+            raise PersistenceUnavailable("Could not list Admin records")
+        return response.json()
+
+    async def change_admin_record(self, function: str, payload: dict) -> None:
+        await self.admin_record_rpc(function, payload)
+
+    async def admin_record_rpc(self, function: str, payload: dict) -> Any:
+        response = await self._request(
+            "POST", f"{self.url}/rest/v1/rpc/{function}",
+            headers=self._admin_headers(), json=payload,
+        )
+        if response.status_code == 403:
+            raise PermissionError
+        if response.status_code == 404:
+            raise LookupError
+        if response.status_code == 409:
+            raise PersistenceConflict
+        if response.status_code == 422:
+            raise CareRequestError(422)
+        if response.status_code not in (200, 204):
+            raise PersistenceUnavailable("Could not load or save Admin record")
+        return response.json() if response.content else None
 
     async def sync_patient_profile(self, user_id: str, identity: dict) -> None:
         """Store only fields fetched server-side from the matching Clerk user."""
@@ -219,6 +326,9 @@ class SupabaseRepository:
             headers={**self._user_headers(token), "content-type": "application/json"},
             json=payload,
         )
+        _check_patient_restriction(response)
+        if response.status_code == 402:
+            raise CareRequestError(402)
         if response.status_code == 403:
             raise PermissionError("Screening is not eligible")
         if response.status_code == 409:
@@ -497,6 +607,7 @@ class SupabaseRepository:
                 "p_assets": assets,
             },
         )
+        _check_patient_restriction(response)
         if response.status_code not in (200, 201):
             raise PersistenceUnavailable("Could not save screening metadata")
         row = response.json()[0]

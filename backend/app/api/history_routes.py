@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Resp
 
 from app.api.upload import read_valid_image_payload
 from app.core.auth import AuthenticatedUser, authenticated_user
-from app.persistence.supabase import PersistenceConflict, PersistenceUnavailable
+from app.persistence.supabase import PatientRestricted, PersistenceConflict, PersistenceUnavailable
 from app.services.history import ScreeningHistoryService, public_screening
 
 
@@ -49,6 +49,8 @@ async def save_screening(
     validated = await read_valid_image_payload(image, request.app.state.settings)
     repository = _repository(request)
     try:
+        if await repository.patient_is_banned(request.state.session_token, identity.user_id):
+            raise PatientRestricted
         history = ScreeningHistoryService(repository, screening_service)
         return await history.save(
             owner_id=identity.user_id,
@@ -56,6 +58,8 @@ async def save_screening(
             idempotency_key=idempotency_key,
             validated_image=validated,
         )
+    except PatientRestricted:
+        raise HTTPException(403, "Patient account is restricted") from None
     except PersistenceConflict:
         raise HTTPException(status_code=409, detail="Save request conflicted. Retry safely.") from None
     except PersistenceUnavailable:

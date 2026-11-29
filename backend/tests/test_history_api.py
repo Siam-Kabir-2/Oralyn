@@ -11,7 +11,7 @@ from PIL import Image
 from app.core.auth import AuthenticatedUser
 from app.core.config import Settings
 from app.main import create_app
-from app.persistence.supabase import PersistenceUnavailable
+from app.persistence.supabase import PatientRestricted, PersistenceUnavailable
 
 
 def png() -> bytes:
@@ -56,9 +56,14 @@ class MemoryRepository:
         self.records = []
         self.objects = {}
         self.fail_after_uploads = None
+        self.banned_users = set()
+        self.ban_during_save = False
 
     async def close(self):
         pass
+
+    async def patient_is_banned(self, token, user_id):
+        return self._owner(token) == user_id and user_id in self.banned_users
 
     def _owner(self, token):
         return {"token-a": "user_a", "token-b": "user_b"}[token]
@@ -92,6 +97,8 @@ class MemoryRepository:
         self.objects.pop(path, None)
 
     async def save_metadata(self, screening_id, owner_id, key, result, assets):
+        if self.ban_during_save:
+            raise PatientRestricted
         row = {
             "id": screening_id,
             "created_at": "2026-11-11T10:00:00Z",
@@ -185,6 +192,27 @@ class HistoryApiTests(unittest.IsolatedAsyncioTestCase):
 
         deleted = await self.request("DELETE", f"/screenings/{body['id']}")
         self.assertEqual(deleted.status_code, 204)
+        self.assertEqual(self.repository.records, [])
+        self.assertEqual(self.repository.objects, {})
+
+    async def test_patient_restriction_blocks_new_inference_and_keeps_owned_history_readable(self):
+        saved = await self.save()
+        self.assertEqual(saved.status_code, 200)
+        self.repository.banned_users.add("user_a")
+        denied_save = await self.save(key="another-request-0001")
+        denied_prediction = await self.request(
+            "POST", "/predict", files={"image": ("synthetic.png", png(), "image/png")},
+        )
+        self.assertEqual(denied_save.status_code, 403)
+        self.assertEqual(denied_prediction.status_code, 403)
+        self.assertEqual(self.screening.calls, 1)
+        self.assertEqual((await self.request("GET", "/screenings")).json()["items"][0]["id"],
+                         saved.json()["id"])
+        self.assertEqual((await self.save(token="token-b")).status_code, 200)
+
+    async def test_patient_restriction_during_save_compensates_uploaded_assets(self):
+        self.repository.ban_during_save = True
+        self.assertEqual((await self.save()).status_code, 403)
         self.assertEqual(self.repository.records, [])
         self.assertEqual(self.repository.objects, {})
 

@@ -333,7 +333,9 @@ class ScreeningApiService implements ScreeningAnalysisService {
     return trimmed.split(RegExp(r'[/\\]')).last;
   }
 
-  MediaType _imageMediaType(ScreeningPhoto photo) {
+  static void checkUploadFormat(ScreeningPhoto photo) => _imageMediaType(photo);
+
+  static MediaType _imageMediaType(ScreeningPhoto photo) {
     final lowerName = photo.name.toLowerCase();
     if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) {
       return MediaType('image', 'jpeg');

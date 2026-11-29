@@ -21,12 +21,14 @@ void main() {
       ),
     );
 
-    await tester.scrollUntilVisible(
-      find.textContaining('not a medical diagnosis'),
-      350,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.textContaining('not a medical diagnosis'), findsOneWidget);
-    expect(find.text('What happens next'), findsOneWidget);
+    final disclaimer = find.textContaining(
+        'AI-assisted screening results are not a medical diagnosis');
+    expect(disclaimer.hitTestable(), findsOneWidget);
+    final nextSteps = find.text('What happens next');
+    await tester.scrollUntilVisible(nextSteps, 220,
+        scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(nextSteps), alignment: .4);
+    await tester.pumpAndSettle();
+    expect(nextSteps.hitTestable(), findsOneWidget);
   });
 }

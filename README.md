@@ -7,6 +7,7 @@ Oralyn is a Flutter app and FastAPI service for AI-assisted oral image screening
 | Path | Purpose |
 | --- | --- |
 | `lib/`, `test/`, `android/` | Flutter app and tests |
+| [`oralyn-web`](https://github.com/Siam-Kabir-2/Oralyn/tree/oralyn-web/website/portal) | React patient, doctor, admin, and lab portals using the same FastAPI service |
 | `backend/` | FastAPI application, dependency lists, and backend tests |
 | `supabase/migrations/`, `supabase/tests/` | Versioned database SQL and authorization checks |
 | `docs/` | Architecture, security notes, and manual verification |

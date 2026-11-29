@@ -1,221 +1,294 @@
+import 'dart:math' as math;
+
 import 'package:clerk_flutter/clerk_flutter.dart';
-import 'package:clerk_flutter/src/widgets/authentication/clerk_forgotten_password_panel.dart';
-import 'package:clerk_flutter/src/widgets/authentication/clerk_sign_in_panel.dart';
-import 'package:clerk_flutter/src/widgets/authentication/clerk_sign_up_panel.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/app_components.dart';
+import 'auth_artwork.dart';
+import 'auth_button.dart';
+import 'auth_recovery_panel.dart';
+import 'password_sign_in_form.dart';
+import 'registration_panel.dart';
 
-class LoginScreen extends StatelessWidget {
-  const LoginScreen(
-      {super.key, this.sessionExpired = false, this.role = 'patient'});
+typedef AuthSessionGate = Widget Function(String route, Widget signedOutView);
 
-  final bool sessionExpired;
-  final String role;
+class AuthChoiceScreen extends StatefulWidget {
+  const AuthChoiceScreen({
+    super.key,
+    this.initialRoute = AppRoutes.authChoice,
+    this.sessionGate,
+  });
+
+  final String initialRoute;
+  final AuthSessionGate? sessionGate;
 
   @override
-  Widget build(BuildContext context) => _AuthScaffold(
-        eyebrow: role == 'doctor'
-            ? 'DOCTOR ACCESS'
-            : role == 'admin'
-                ? 'ADMIN ACCESS'
-                : 'PATIENT ACCESS',
-        title: role == 'admin'
-            ? 'Admin sign in'
-            : role == 'doctor'
-                ? 'Doctor sign in'
-                : 'Patient sign in',
-        subtitle: sessionExpired
-            ? 'Your session has ended. Sign in to continue.'
-            : role == 'doctor'
-                ? 'Use your Oralyn account to access your professional workspace.'
-                : role == 'admin'
-                    ? 'Authorized administrators only.'
-                    : 'Sign in to continue your oral health journey.',
-        child: const ClerkErrorListener(child: ClerkSignInPanel()),
-        footer: role == 'admin'
-            ? const SizedBox.shrink()
-            : TextButton(
-                onPressed: () => Navigator.pushNamed(
-                    context,
-                    role == 'doctor'
-                        ? AppRoutes.doctorRegister
-                        : AppRoutes.register),
-                child: Text(
-                    role == 'doctor'
-                        ? 'New Doctor? Apply for verification'
-                        : 'New to Oralyn? Create account',
-                    style: const TextStyle(color: AppColors.teal)),
-              ),
-      );
+  State<AuthChoiceScreen> createState() => _AuthChoiceScreenState();
 }
 
-class RegisterScreen extends StatelessWidget {
-  const RegisterScreen({super.key, this.role = 'patient'});
+class _AuthChoiceScreenState extends State<AuthChoiceScreen>
+    with SingleTickerProviderStateMixin {
+  static const _rolePicker = '/choose-role/professional';
+  static const _slideDuration = Duration(milliseconds: 500);
 
-  final String role;
+  late String _route = widget.initialRoute;
+  late final AnimationController _panel = AnimationController(
+    vsync: this,
+    duration: _slideDuration,
+    value: _route == AppRoutes.authChoice ? 0 : 1,
+  )..addStatusListener(_completeExit);
+  late final _panelOffset = _panel.drive(
+    Tween(begin: const Offset(0, 1), end: Offset.zero)
+        .chain(CurveTween(curve: AppMotion.curve)),
+  );
+  late final _welcomeExit = _panel.drive(
+    CurveTween(curve: const Interval(0, .66, curve: AppMotion.curve)),
+  );
+  late final _welcomeFade = ReverseAnimation(_welcomeExit);
+  late final _welcomeOffset = _welcomeExit.drive(
+    Tween(begin: Offset.zero, end: const Offset(0, -.10)),
+  );
+
+  bool _closing = false;
+  bool _fromRolePicker = false;
+
+  bool get _isWelcome => _route == AppRoutes.authChoice;
+  bool get _enteredDirectly => widget.initialRoute != AppRoutes.authChoice;
 
   @override
-  Widget build(BuildContext context) => _AuthScaffold(
-        eyebrow: role == 'doctor' ? 'DOCTOR APPLICATION' : 'JOIN ORALYN',
-        title: role == 'doctor'
-            ? 'Create a Doctor account'
-            : 'Create your account',
-        subtitle: role == 'doctor'
-            ? 'After email verification, submit your professional details for review.'
-            : 'Keep your screening guidance and care options in one place.',
-        child: const ClerkErrorListener(child: ClerkSignUpPanel()),
-        footer: TextButton(
-          onPressed: () => Navigator.pushReplacementNamed(context,
-              role == 'doctor' ? AppRoutes.doctorLogin : AppRoutes.login),
-          child: const Text('Already have an account? Sign in',
-              style: TextStyle(color: AppColors.teal)),
-        ),
-      );
-}
+  void dispose() {
+    _panel.dispose();
+    super.dispose();
+  }
 
-class AuthChoiceScreen extends StatelessWidget {
-  const AuthChoiceScreen({super.key});
+  void _completeExit(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && _closing) {
+      setState(() {
+        _route = AppRoutes.authChoice;
+        _closing = false;
+        _fromRolePicker = false;
+      });
+    }
+  }
+
+  void _open(String route) {
+    if (_closing || route == _route) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final wasWelcome = _isWelcome;
+    setState(() {
+      if (_route == _rolePicker) _fromRolePicker = true;
+      _route = route;
+    });
+    if (wasWelcome) {
+      if (AppMotion.enabledOf(context)) {
+        _panel.forward();
+      } else {
+        _panel.value = 1;
+      }
+    }
+  }
+
+  void _back({bool system = false}) {
+    if (_closing) return;
+    final navigator = Navigator.of(context);
+    if (system && MediaQuery.viewInsetsOf(context).bottom > 0) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      return;
+    }
+    if (_isWelcome || (_enteredDirectly && navigator.canPop())) {
+      navigator.maybePop();
+      return;
+    }
+    if (_fromRolePicker && _route != _rolePicker) {
+      _open(_rolePicker);
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _closing = true);
+    if (AppMotion.enabledOf(context)) {
+      _panel.reverse();
+    } else {
+      _panel.value = 0;
+    }
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
-            children: [
-              const OralynLogo(),
-              const SizedBox(height: 26),
-              Text('Welcome to Oralyn',
-                  style: Theme.of(context).textTheme.displaySmall),
-              const SizedBox(height: 10),
-              Text(
-                'Personal screening and professional review, in one secure place.',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(color: AppColors.secondaryText),
-              ),
-              const SizedBox(height: 30),
-              Text('CHOOSE YOUR SPACE',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.teal,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5)),
-              const SizedBox(height: 12),
-              _RoleEntry(
-                icon: Icons.person_outline_rounded,
-                title: 'Continue as Patient',
-                description: 'Screen, save results, and request care.',
-                onTap: () => Navigator.pushNamed(context, AppRoutes.login),
-              ),
-              TextButton(
-                onPressed: () =>
-                    Navigator.pushNamed(context, AppRoutes.register),
-                child: const Text('Register as Patient'),
-              ),
-              const SizedBox(height: 10),
-              _RoleEntry(
-                icon: Icons.medical_services_outlined,
-                title: 'Continue as Doctor',
-                description: 'Review cases assigned to your verified account.',
-                onTap: () =>
-                    Navigator.pushNamed(context, AppRoutes.doctorLogin),
-              ),
-              TextButton(
-                onPressed: () =>
-                    Navigator.pushNamed(context, AppRoutes.doctorRegister),
-                child: const Text('Apply as Doctor'),
-              ),
-              const SizedBox(height: 24),
-              const Divider(),
-              Center(
-                child: TextButton.icon(
-                  onPressed: () =>
-                      Navigator.pushNamed(context, AppRoutes.adminLogin),
-                  icon: const Icon(Icons.admin_panel_settings_outlined),
-                  label: const Text('Admin sign in'),
+  Widget build(BuildContext context) {
+    final canLeave = _isWelcome ||
+        (_enteredDirectly &&
+            Navigator.canPop(context) &&
+            MediaQuery.viewInsetsOf(context).bottom == 0);
+    final showBack = !_isWelcome || Navigator.canPop(context);
+    final frame = PopScope<Object?>(
+      canPop: canLeave && !_closing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back(system: true);
+      },
+      child: _AuthViewport(
+        welcome: ExcludeFocus(
+          excluding: !_isWelcome,
+          child: IgnorePointer(
+            ignoring: !_isWelcome,
+            child: SlideTransition(
+              position: _welcomeOffset,
+              child: FadeTransition(
+                opacity: _welcomeFade,
+                child: _Welcome(
+                  onLogin: () => _open(AppRoutes.login),
+                  onRegister: () => _open(AppRoutes.register),
+                  onProfessionalAccess: () => _open(_rolePicker),
                 ),
               ),
-            ],
+            ),
           ),
         ),
-      );
+        back: showBack
+            ? BackButton(
+                color: AppColors.primaryDark,
+                onPressed: _closing ? null : () => _back(),
+              )
+            : null,
+        panel: _isWelcome
+            ? null
+            : SlideTransition(
+                position: _panelOffset,
+                child: ExcludeFocus(
+                  excluding: _closing,
+                  child: IgnorePointer(
+                    ignoring: _closing,
+                    child: _AuthPanel(
+                      stage: _route,
+                      child: _panelContent(),
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+    final routeForSession =
+        _route == _rolePicker ? AppRoutes.authChoice : _route;
+    return widget.sessionGate?.call(routeForSession, frame) ?? frame;
+  }
+
+  Widget _panelContent() => switch (_route) {
+        _rolePicker => _PanelContent(
+            title: 'Professional access',
+            message: 'Sign in with the account you use for your workspace.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ProfessionalOption(
+                  icon: Icons.badge_outlined,
+                  label: 'Continue as Doctor',
+                  onPressed: () => _open(AppRoutes.doctorLogin),
+                ),
+                const SizedBox(height: AppSpace.small),
+                _ProfessionalOption(
+                  icon: Icons.person_add_outlined,
+                  label: 'Apply as Doctor',
+                  onPressed: () => _open(AppRoutes.doctorRegister),
+                ),
+                const SizedBox(height: AppSpace.small),
+                _ProfessionalOption(
+                  icon: Icons.admin_panel_settings_outlined,
+                  label: 'Admin sign in',
+                  onPressed: () => _open(AppRoutes.adminLogin),
+                ),
+              ],
+            ),
+          ),
+        AppRoutes.register || AppRoutes.doctorRegister => _PanelContent(
+            title: _route == AppRoutes.doctorRegister
+                ? 'Create a Doctor account'
+                : 'Create your account',
+            message: _route == AppRoutes.doctorRegister
+                ? 'Verify your email to continue to professional registration.'
+                : 'Set up your account to keep track of your screenings.',
+            footer: TextButton(
+              onPressed: () => _open(_route == AppRoutes.doctorRegister
+                  ? AppRoutes.doctorLogin
+                  : AppRoutes.login),
+              child: const Text('Already have an account? Sign in',
+                  textAlign: TextAlign.center),
+            ),
+            child: const ClerkErrorListener(child: RegistrationPanel()),
+          ),
+        AppRoutes.forgotPassword => _PanelContent(
+            title: 'Reset password',
+            message:
+                'Use your Oralyn email address to request a recovery code.',
+            footer: TextButton(
+              onPressed: () => _open(AppRoutes.login),
+              child: const Text('Back to sign in'),
+            ),
+            child: Builder(
+              builder: (context) => AuthPrimaryButton(
+                onPressed: () => AuthRecoveryPanel.show(context),
+                label: 'Enter recovery email',
+              ),
+            ),
+          ),
+        _ => _PanelContent(
+            title: switch (_route) {
+              AppRoutes.adminLogin => 'Admin sign in',
+              AppRoutes.doctorLogin => 'Doctor sign in',
+              _ => 'Welcome back',
+            },
+            message: switch (_route) {
+              AppRoutes.adminLogin =>
+                'Sign in with your authorized Admin account.',
+              AppRoutes.doctorLogin =>
+                'Access your cases and clinical reviews.',
+              _ => 'Sign in to access your screenings and care.',
+            },
+            footer: _route == AppRoutes.adminLogin
+                ? null
+                : TextButton(
+                    onPressed: () => _open(_route == AppRoutes.doctorLogin
+                        ? AppRoutes.doctorRegister
+                        : AppRoutes.register),
+                    child: Text(
+                      _route == AppRoutes.doctorLogin
+                          ? 'Apply as Doctor'
+                          : 'Create a patient account',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+            child: const PasswordSignInForm(),
+          ),
+      };
 }
 
-class _RoleEntry extends StatelessWidget {
-  const _RoleEntry({
+class _ProfessionalOption extends StatelessWidget {
+  const _ProfessionalOption({
     required this.icon,
-    required this.title,
-    required this.description,
-    required this.onTap,
+    required this.label,
+    required this.onPressed,
   });
 
   final IconData icon;
-  final String title;
-  final String description;
-  final VoidCallback onTap;
+  final String label;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.divider),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                    color: AppColors.successSoft,
-                    borderRadius: BorderRadius.circular(15)),
-                child: Icon(icon, color: AppColors.teal, size: 26),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 3),
-                    Text(description,
-                        style: Theme.of(context).textTheme.bodySmall),
-                  ],
-                ),
-              ),
-              const Icon(Icons.arrow_forward_ios_rounded,
-                  size: 16, color: AppColors.secondaryText),
-            ]),
-          ),
+  Widget build(BuildContext context) => OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primaryDark,
+          minimumSize: const Size(0, 52),
+          side: const BorderSide(color: AppColors.controlOutline),
         ),
-      );
-}
-
-class ForgotPasswordScreen extends StatelessWidget {
-  const ForgotPasswordScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => _AuthScaffold(
-        title: 'Reset password',
-        subtitle: 'Enter your email to receive a recovery code.',
-        child: FilledButton(
-          onPressed: () => ClerkForgottenPasswordPanel.show(context),
-          child: const Text('Continue'),
-        ),
-        footer: TextButton(
-          onPressed: () =>
-              Navigator.pushReplacementNamed(context, AppRoutes.login),
-          child: const Text('Back to sign in',
-              style: TextStyle(color: AppColors.teal)),
+        child: Row(
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(width: AppSpace.small),
+            Expanded(child: Text(label)),
+            const Icon(Icons.chevron_right_rounded, size: 20),
+          ],
         ),
       );
 }
@@ -224,106 +297,350 @@ class ExpiredSessionScreen extends StatelessWidget {
   const ExpiredSessionScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => _AuthScaffold(
-        title: 'Session ended',
-        subtitle: 'Sign in again to continue your screening.',
-        child: FilledButton(
-          onPressed: () async {
-            try {
-              await ClerkAuth.of(context, listen: false).signOut();
-              if (context.mounted) {
-                Navigator.pushNamedAndRemoveUntil(
-                    context, AppRoutes.authChoice, (_) => false);
-              }
-            } catch (_) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text('Could not reset the session. Please retry.'),
-                ));
-              }
-            }
-          },
-          child: const Text('Sign in again'),
-        ),
-        footer: const SizedBox.shrink(),
-      );
-}
-
-class _AuthScaffold extends StatelessWidget {
-  const _AuthScaffold({
-    this.eyebrow = 'ACCOUNT ACCESS',
-    required this.title,
-    required this.subtitle,
-    required this.child,
-    required this.footer,
-  });
-
-  final String eyebrow;
-  final String title;
-  final String subtitle;
-  final Widget child;
-  final Widget footer;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 36),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 460),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const OralynLogo(size: 48),
-                      const SizedBox(height: 28),
-                      Text(eyebrow,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelSmall
-                              ?.copyWith(
-                                  color: AppColors.teal,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.5)),
-                      const SizedBox(height: 8),
-                      Text(title,
-                          style: Theme.of(context).textTheme.displaySmall),
-                      const SizedBox(height: 10),
-                      Text(subtitle,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.copyWith(color: AppColors.secondaryText)),
-                      const SizedBox(height: 26),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: AppColors.divider),
-                        ),
-                        child: child,
-                      ),
-                      const SizedBox(height: 16),
-                      Center(child: footer),
-                      const SizedBox(height: 16),
-                      Center(
-                        child: TextButton(
-                          onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                              context, AppRoutes.authChoice, (_) => false),
-                          child: const Text('Choose another account type'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) => _AuthViewport(
+        panel: _AuthPanel(
+          stage: 'expired-session',
+          child: _PanelContent(
+            title: 'Session ended',
+            message: 'Sign in again to continue your screening.',
+            child: AuthPrimaryButton(
+              onPressed: () async {
+                try {
+                  await ClerkAuth.of(context, listen: false).signOut();
+                  if (context.mounted) {
+                    Navigator.pushNamedAndRemoveUntil(
+                        context, AppRoutes.authChoice, (_) => false);
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content:
+                          Text('Could not reset the session. Please retry.'),
+                    ));
+                  }
+                }
+              },
+              label: 'Sign in again',
+            ),
           ),
         ),
       );
+}
+
+class _AuthViewport extends StatelessWidget {
+  const _AuthViewport({this.welcome, this.panel, this.back});
+
+  final Widget? welcome;
+  final Widget? panel;
+  final Widget? back;
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const AuthBackdrop(),
+          SafeArea(
+            bottom: false,
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final header = keyboard > 0
+                    ? (back == null ? 0.0 : 52.0)
+                    : math.max(56.0, bounds.maxHeight * .13);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (welcome != null) welcome!,
+                    if (keyboard == 0)
+                      const PositionedDirectional(
+                        top: AppSpace.medium,
+                        start: 60,
+                        end: 60,
+                        child: Center(child: _AuthBrandMark()),
+                      ),
+                    if (panel != null)
+                      _PlacedAuthPanel(
+                        keyboard: keyboard,
+                        maxHeight:
+                            math.max(0, bounds.maxHeight - keyboard - header),
+                        child: panel!,
+                      ),
+                    if (back != null)
+                      PositionedDirectional(
+                        top: AppSpace.small,
+                        start: AppSpace.small,
+                        child: back!,
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuthBrandMark extends StatelessWidget {
+  const _AuthBrandMark();
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const OralynLogo(size: 36),
+          const SizedBox(width: AppSpace.small),
+          Flexible(
+            child: Text('Oralyn',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.brandNavy,
+                    )),
+          ),
+        ],
+      );
+}
+
+class _PlacedAuthPanel extends StatelessWidget {
+  const _PlacedAuthPanel({
+    required this.keyboard,
+    required this.maxHeight,
+    required this.child,
+  });
+
+  final double keyboard;
+  final double maxHeight;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 520, maxHeight: maxHeight),
+            child: child,
+          ),
+        ),
+      );
+}
+
+class _Welcome extends StatelessWidget {
+  const _Welcome({
+    required this.onLogin,
+    required this.onRegister,
+    required this.onProfessionalAccess,
+  });
+
+  final VoidCallback onLogin;
+  final VoidCallback onRegister;
+  final VoidCallback onProfessionalAccess;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, viewport) {
+        final bottom = MediaQuery.paddingOf(context).bottom;
+        final breakpoint = viewport.maxHeight < 640;
+        final artworkHeight = math.min(
+          viewport.maxWidth * .77,
+          (viewport.maxHeight * .33).clamp(128.0, 248.0),
+        );
+        return SingleChildScrollView(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 460,
+                minHeight: viewport.maxHeight,
+              ),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                    AppSpace.section,
+                    breakpoint ? 18 : 28,
+                    AppSpace.section,
+                    AppSpace.medium + bottom),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const SizedBox(height: 36),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: AppSpace.section),
+                      child: Column(
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text('Welcome to Oralyn',
+                                textAlign: TextAlign.center,
+                                style: type.displaySmall?.copyWith(
+                                  color: AppColors.brandNavy,
+                                  fontWeight: FontWeight.w800,
+                                )),
+                          ),
+                          const SizedBox(height: AppSpace.small),
+                          Text(
+                            'Screen changes inside your mouth and keep track of your oral health.',
+                            textAlign: TextAlign.center,
+                            style: type.bodyMedium
+                                ?.copyWith(color: AppColors.primaryDark),
+                          ),
+                          const SizedBox(height: AppSpace.gap),
+                          AuthScreeningIllustration(height: artworkHeight),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AuthPrimaryButton(
+                          onPressed: onRegister,
+                          label: 'Create account',
+                        ),
+                        const SizedBox(height: AppSpace.gap),
+                        OutlinedButton(
+                          onPressed: onLogin,
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.primaryDark,
+                            minimumSize: const Size.fromHeight(52),
+                            side:
+                                const BorderSide(color: AppColors.primaryDark),
+                          ),
+                          child: const Text('Log in'),
+                        ),
+                        const SizedBox(height: AppSpace.micro),
+                        TextButton(
+                          onPressed: onProfessionalAccess,
+                          child: const Text('Doctor and Admin access'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _AuthPanel extends StatefulWidget {
+  const _AuthPanel({required this.stage, required this.child});
+
+  final String stage;
+  final Widget child;
+
+  @override
+  State<_AuthPanel> createState() => _AuthPanelState();
+}
+
+class _AuthPanelState extends State<_AuthPanel> {
+  final _formKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    const corners = BorderRadius.vertical(top: Radius.circular(32));
+    final theme = Theme.of(context);
+    final animate = AppMotion.enabledOf(context);
+    final content = Theme(
+      key: _formKey,
+      data: theme.copyWith(
+        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          fillColor: AppColors.background,
+        ),
+      ),
+      child: SingleChildScrollView(
+        key: ValueKey(widget.stage),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.section,
+          AppSpace.section,
+          AppSpace.section,
+          AppSpace.section + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration:
+              AppMotion.durationOf(context, const Duration(milliseconds: 250)),
+          curve: AppMotion.curve,
+          builder: (context, opacity, content) =>
+              Opacity(opacity: opacity, child: content),
+          child: widget.child,
+        ),
+      ),
+    );
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: corners,
+        boxShadow: [
+          BoxShadow(
+              color: Color(0x16023E8A), blurRadius: 28, offset: Offset(0, -5)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: corners,
+        child: Material(
+          color: AppColors.surface,
+          child: animate
+              ? AnimatedSize(
+                  alignment: Alignment.topCenter,
+                  duration: const Duration(milliseconds: 350),
+                  curve: AppMotion.curve,
+                  child: content,
+                )
+              : content,
+        ),
+      ),
+    );
+  }
+}
+
+class _PanelContent extends StatelessWidget {
+  const _PanelContent({
+    required this.title,
+    required this.message,
+    required this.child,
+    this.footer,
+  });
+
+  final String title;
+  final String message;
+  final Widget child;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: type.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+        const SizedBox(height: AppSpace.small),
+        Text(message,
+            textAlign: TextAlign.center,
+            style: type.bodyMedium?.copyWith(color: AppColors.secondaryText)),
+        const SizedBox(height: AppSpace.section),
+        child,
+        if (footer != null) ...[
+          const SizedBox(height: AppSpace.small),
+          Center(child: footer!),
+        ],
+      ],
+    );
+  }
 }

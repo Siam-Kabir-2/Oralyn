@@ -17,6 +17,7 @@ import '../../views/screens/referral/referral_screen.dart';
 import '../../views/screens/result/result_screens.dart';
 import '../../views/screens/screening/screening_flow.dart';
 import '../../views/screens/settings/api_settings_screen.dart';
+import '../theme/app_motion.dart';
 
 abstract final class AppRoutes {
   static const splash = '/';
@@ -54,16 +55,17 @@ abstract final class AppRoutes {
     final page = switch (settings.name) {
       splash => const SplashScreen(),
       onboarding => const OnboardingScreen(),
-      authChoice => const AuthChoiceScreen(),
-      login => const LoginScreen(),
-      register => const RegisterScreen(),
-      doctorLogin => const LoginScreen(role: 'doctor'),
-      doctorRegister => const RegisterScreen(role: 'doctor'),
+      authChoice ||
+      login ||
+      register ||
+      doctorLogin ||
+      doctorRegister ||
+      adminLogin ||
+      forgotPassword =>
+        null,
       doctorApply => const DoctorApplicationScreen(),
       doctorProfile => const DoctorProfileScreen(),
       doctorMessages => const DoctorMessagesScreen(),
-      adminLogin => const LoginScreen(role: 'admin'),
-      forgotPassword => const ForgotPasswordScreen(),
       home => RoleHomeScreen(
           preferredRole: settings.arguments is String
               ? settings.arguments! as String
@@ -123,23 +125,39 @@ abstract final class AppRoutes {
       apiSettings => const ApiSettingsScreen(),
       _ => const _NotFoundScreen(),
     };
+    final authEntry = page == null;
     return PageRouteBuilder<dynamic>(
       settings: settings,
-      transitionDuration: const Duration(milliseconds: 220),
-      reverseTransitionDuration: const Duration(milliseconds: 180),
-      pageBuilder: (_, animation, __) => _AuthRoute(
-        routeName: settings.name,
-        child: page,
-      ),
-      transitionsBuilder: (_, animation, __, child) {
+      transitionDuration: AppMotion.transition,
+      reverseTransitionDuration: AppMotion.exit,
+      pageBuilder: (_, animation, __) {
+        if (settings.name == splash || settings.name == onboarding) {
+          return page!;
+        }
+        return AuthChoiceScreen(
+          initialRoute: authEntry ? settings.name! : authChoice,
+          sessionGate: (selection, signedOutView) => _AuthRoute(
+            routeName: authEntry || selection != authChoice
+                ? selection
+                : settings.name,
+            child: page,
+            signedOutView: signedOutView,
+            localDoctorRegistration:
+                selection == doctorRegister && settings.name != doctorRegister,
+          ),
+        );
+      },
+      transitionsBuilder: (context, animation, _, child) {
+        if (!AppMotion.enabledOf(context)) return child;
+        final progress = animation.drive(CurveTween(curve: AppMotion.curve));
         final offset = Tween(
-          begin: const Offset(.035, 0),
+          begin: const Offset(0, .022),
           end: Offset.zero,
-        ).chain(CurveTween(curve: Curves.easeOutCubic));
+        );
         return FadeTransition(
-          opacity: animation,
+          opacity: progress,
           child: SlideTransition(
-            position: animation.drive(offset),
+            position: progress.drive(offset),
             child: child,
           ),
         );
@@ -149,16 +167,20 @@ abstract final class AppRoutes {
 }
 
 class _AuthRoute extends StatelessWidget {
-  const _AuthRoute({required this.routeName, required this.child});
+  const _AuthRoute({
+    required this.routeName,
+    required this.child,
+    required this.signedOutView,
+    required this.localDoctorRegistration,
+  });
 
   final String? routeName;
-  final Widget child;
+  final Widget? child;
+  final Widget signedOutView;
+  final bool localDoctorRegistration;
 
   @override
   Widget build(BuildContext context) {
-    if (routeName == AppRoutes.splash || routeName == AppRoutes.onboarding) {
-      return child;
-    }
     final isAuthRoute = routeName == AppRoutes.authChoice ||
         routeName == AppRoutes.doctorLogin ||
         routeName == AppRoutes.doctorRegister ||
@@ -177,7 +199,16 @@ class _AuthRoute extends StatelessWidget {
         }
         if (routeName == AppRoutes.doctorRegister ||
             routeName == AppRoutes.doctorApply) {
-          return const DoctorApplicationScreen();
+          if (!localDoctorRegistration) return const DoctorApplicationScreen();
+          void leaveApplication() => Navigator.of(context, rootNavigator: true)
+              .pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+          return PopScope<Object?>(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) leaveApplication();
+            },
+            child: DoctorApplicationScreen(onBack: leaveApplication),
+          );
         }
         if (isAuthRoute) {
           return _SignedInHomeRedirect(
@@ -189,10 +220,9 @@ class _AuthRoute extends StatelessWidget {
             },
           );
         }
-        return child;
+        return child!;
       },
-      signedOutBuilder: (_, __) =>
-          isAuthRoute ? child : const AuthChoiceScreen(),
+      signedOutBuilder: (_, __) => signedOutView,
     );
   }
 }

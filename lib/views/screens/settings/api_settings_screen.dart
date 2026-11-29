@@ -4,6 +4,8 @@ import '../../../core/config/api_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../services/api_settings_service.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/paper_surface.dart';
+import '../../widgets/common/page_layout.dart';
 
 class ApiSettingsScreen extends StatefulWidget {
   const ApiSettingsScreen({super.key});
@@ -82,75 +84,76 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Screening Server')),
-        body: SafeArea(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : Form(
-                  key: _formKey,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
-                    children: [
-                      const AppHeader(
-                        title: 'Update the API URL',
-                        subtitle:
-                            'Paste the new Cloudflare URL here whenever your Quick Tunnel changes.',
+        body: _loading
+            ? const PaperSurface(
+                child: Center(child: CircularProgressIndicator()))
+            : Form(
+                key: _formKey,
+                child: PageList(
+                  maxWidth: 520,
+                  children: [
+                    const PageIntro(
+                      icon: Icons.cloud_outlined,
+                      title: 'Update the API URL',
+                      description:
+                          'Paste the new Cloudflare URL here whenever your Quick Tunnel changes.',
+                    ),
+                    const SizedBox(height: 24),
+                    TextFormField(
+                      controller: _controller,
+                      validator: _validate,
+                      keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.done,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: const InputDecoration(
+                        labelText: 'Prediction endpoint URL',
+                        hintText: 'https://example.trycloudflare.com/predict',
+                        prefixIcon: Icon(Icons.cloud_outlined),
                       ),
-                      const SizedBox(height: 24),
-                      TextFormField(
-                        controller: _controller,
-                        validator: _validate,
-                        keyboardType: TextInputType.url,
-                        textInputAction: TextInputAction.done,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Prediction endpoint URL',
-                          hintText: 'https://example.trycloudflare.com/predict',
-                          prefixIcon: Icon(Icons.cloud_outlined),
-                        ),
-                        onFieldSubmitted: (_) => _save(),
+                      onFieldSubmitted: (_) => _save(),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.illustrationWash,
+                        border: Border.all(color: AppColors.surfaceOutline),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEAF2F6),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: const Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.info_outline_rounded,
-                              color: AppColors.blue,
-                              size: 20,
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            color: AppColors.blue,
+                            size: 20,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Paste the tunnel base URL or the full endpoint. Oralyn uses /predict and automatically corrects Swagger links containing /docs or /docs/predict.',
+                              style: TextStyle(fontSize: 13, height: 1.45),
                             ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Paste the tunnel base URL or the full endpoint. Oralyn uses /predict and automatically corrects Swagger links containing /docs or /docs/predict.',
-                                style: TextStyle(fontSize: 13, height: 1.45),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 24),
-                      PrimaryButton(
-                        label: 'Save Server URL',
-                        onPressed: _save,
-                        loading: _saving,
-                        icon: Icons.save_outlined,
-                      ),
-                      const SizedBox(height: 10),
-                      SecondaryButton(
-                        label: 'Restore Default URL',
-                        onPressed: _saving ? null : _reset,
-                        icon: Icons.restore_rounded,
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 24),
+                    PrimaryButton(
+                      label: 'Save Server URL',
+                      onPressed: _save,
+                      loading: _saving,
+                      icon: Icons.save_outlined,
+                    ),
+                    const SizedBox(height: 10),
+                    SecondaryButton(
+                      label: 'Restore Default URL',
+                      onPressed: _saving ? null : _reset,
+                      icon: Icons.restore_rounded,
+                    ),
+                  ],
                 ),
-        ),
+              ),
       );
 }

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../widgets/common/tab_transition.dart';
 import '../doctors/doctor_screens.dart';
 import '../history/history_screens.dart';
 import '../profile/profile_screens.dart';
@@ -37,11 +40,11 @@ class _MainShellState extends State<MainShell> {
               if (mounted) setState(() {});
             });
           }));
-  static const pages = [
-    HomeScreen(),
-    HistoryScreen(),
-    DoctorsScreen(),
-    ProfileScreen(),
+  late final pages = [
+    HomeScreen(onProfileTap: () => select(3)),
+    const HistoryScreen(),
+    const DoctorsScreen(),
+    const ProfileScreen(),
   ];
 
   @override
@@ -137,90 +140,24 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
           Expanded(
-            child: IndexedStack(
+            child: TabTransition(
               index: index,
-              children: List.generate(4,
-                  (tabIndex) => _tabNavigators[tabIndex] ?? const SizedBox()),
+              child: IndexedStack(
+                index: index,
+                children: List.generate(4,
+                    (tabIndex) => _tabNavigators[tabIndex] ?? const SizedBox()),
+              ),
             ),
           ),
         ]),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: SizedBox(
-            height: 66,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .94),
-                      borderRadius: BorderRadius.circular(27),
-                      border: Border.all(color: Colors.white),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.ink.withValues(alpha: .1),
-                          blurRadius: 28,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        _NavItem(
-                          icon: Icons.home_outlined,
-                          selectedIcon: Icons.home_rounded,
-                          label: 'Home',
-                          selected: index == 0,
-                          onTap: () => select(0),
-                        ),
-                        _NavItem(
-                          icon: Icons.history_outlined,
-                          selectedIcon: Icons.history_rounded,
-                          label: 'History',
-                          selected: index == 1,
-                          onTap: () => select(1),
-                        ),
-                        _NavItem(
-                          icon: Icons.medical_services_outlined,
-                          selectedIcon: Icons.medical_services_rounded,
-                          label: 'Care',
-                          selected: index == 2,
-                          onTap: () => select(2),
-                        ),
-                        _NavItem(
-                          icon: Icons.person_outline_rounded,
-                          selectedIcon: Icons.person_rounded,
-                          label: 'Profile',
-                          selected: index == 3,
-                          onTap: () => select(3),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Material(
-                  color: AppColors.coral,
-                  shape: const CircleBorder(),
-                  elevation: 5,
-                  shadowColor: AppColors.coral,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => _navigatorKeys[index]
-                        .currentState
-                        ?.pushNamed(AppRoutes.preparation),
-                    child: const SizedBox(
-                      width: 62,
-                      height: 62,
-                      child: Icon(Icons.add_rounded,
-                          color: Colors.white, size: 29),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        bottomNavigationBar: _PatientNavigation(
+          selectedIndex: index,
+          onSelect: select,
+          onScreening: hasDetail
+              ? null
+              : () => _navigatorKeys[index]
+                  .currentState
+                  ?.pushNamed(AppRoutes.preparation),
         ),
       ),
     );
@@ -240,6 +177,93 @@ class _TabRouteObserver extends NavigatorObserver {
       onChanged();
 }
 
+class _PatientNavigation extends StatelessWidget {
+  const _PatientNavigation({
+    required this.selectedIndex,
+    required this.onSelect,
+    this.onScreening,
+  });
+
+  static const _destinations = [
+    (Icons.home_outlined, Icons.home_rounded, 'Home'),
+    (Icons.history_outlined, Icons.history_rounded, 'History'),
+    (Icons.medical_services_outlined, Icons.medical_services_rounded, 'Care'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+  ];
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final VoidCallback? onScreening;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Row(
+              children: [
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      borderRadius:
+                          BorderRadius.all(Radius.circular(AppRadius.card)),
+                      boxShadow: AppShadows.card,
+                    ),
+                    child: Material(
+                      color: AppColors.surface,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.all(Radius.circular(AppRadius.card)),
+                        side: BorderSide(color: AppColors.surfaceOutline),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpace.micro),
+                        child: Row(
+                          children: [
+                            for (final (index, (icon, selectedIcon, label))
+                                in _destinations.indexed)
+                              _NavItem(
+                                icon: icon,
+                                selectedIcon: selectedIcon,
+                                label: label,
+                                selected: selectedIndex == index,
+                                onTap: () => onSelect(index),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (onScreening != null) ...[
+                  const SizedBox(width: 10),
+                  IconButton.filled(
+                    tooltip: 'Start a screening',
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.brandPrimary,
+                      foregroundColor: Colors.white,
+                      fixedSize: const Size.square(50),
+                      side: const BorderSide(color: AppColors.inkLight),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(
+                            Radius.circular(AppRadius.control)),
+                      ),
+                    ),
+                    onPressed: onScreening,
+                    icon: const Icon(Icons.add_a_photo_outlined, size: 24),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
@@ -256,35 +280,81 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Expanded(
+  Widget build(BuildContext context) {
+    final animate = AppMotion.enabledOf(context);
+    final progress = selected ? 1.0 : 0.0;
+    return Expanded(
+      child: Semantics(
+        selected: selected,
+        button: true,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            height: 52,
-            decoration: BoxDecoration(
-              color: selected ? const Color(0xFFF6F6F3) : Colors.transparent,
-              borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          splashFactory: animate ? null : NoSplash.splashFactory,
+          child: animate
+              ? TweenAnimationBuilder<double>(
+                  tween: Tween(end: progress),
+                  duration: AppMotion.transition,
+                  curve: AppMotion.curve,
+                  builder: (_, value, __) => _face(value),
+                )
+              : _face(progress),
+        ),
+      ),
+    );
+  }
+
+  Widget _face(double progress) => Ink(
+        height: 48,
+        decoration: BoxDecoration(
+          color: AppColors.accentTint.withValues(alpha: progress),
+          border: Border.all(
+            color: AppColors.surfaceOutline.withValues(alpha: progress),
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.control),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Transform.translate(
+              offset: Offset(0, -progress),
+              child: Transform.scale(
+                scale: 1 + .06 * progress,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (progress < 1)
+                      Icon(icon,
+                          size: 21,
+                          color: AppColors.secondaryText
+                              .withValues(alpha: 1 - progress)),
+                    if (progress > 0)
+                      Icon(selectedIcon,
+                          size: 21,
+                          color: AppColors.primaryDark
+                              .withValues(alpha: progress)),
+                  ],
+                ),
+              ),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(selected ? selectedIcon : icon,
-                    size: 20,
-                    color: selected ? AppColors.ink : AppColors.secondaryText),
-                const SizedBox(height: 2),
-                Text(
+            const SizedBox(height: 3),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
                   label,
+                  maxLines: 1,
                   style: TextStyle(
-                    fontSize: 8.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? AppColors.ink : AppColors.secondaryText,
+                    fontSize: 11,
+                    fontWeight: FontWeight.lerp(
+                        FontWeight.w500, FontWeight.w700, progress),
+                    color: Color.lerp(AppColors.secondaryText,
+                        AppColors.primaryDark, progress),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       );
 }

@@ -6,9 +6,13 @@ import '../../../core/theme/app_colors.dart';
 import '../../../services/doctor_case_service.dart';
 import '../../../services/case_message_service.dart';
 import '../messages/case_chat_screen.dart';
+import '../../widgets/common/page_layout.dart';
+import '../../../core/theme/app_tokens.dart';
 
 class DoctorApplicationScreen extends StatefulWidget {
-  const DoctorApplicationScreen({super.key});
+  const DoctorApplicationScreen({super.key, this.onBack});
+
+  final VoidCallback? onBack;
 
   @override
   State<DoctorApplicationScreen> createState() =>
@@ -45,43 +49,39 @@ class _DoctorApplicationScreenState extends State<DoctorApplicationScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Doctor application')),
-        body: SafeArea(
-          child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-              children: [
-                Text('PROFESSIONAL ONBOARDING',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.teal,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.5)),
-                const SizedBox(height: 8),
-                Text('Professional verification',
-                    style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: 8),
-                const Text(
-                    'Tell us about your clinical practice. Your details will be reviewed before case access is available.'),
-                const SizedBox(height: 20),
-                const _DoctorNotice(
-                    icon: Icons.verified_user_outlined,
-                    text:
-                        'Your application stays pending until an authorized administrator verifies it. No patient cases are shared while pending.'),
-                const SizedBox(height: 26),
-                Text('Professional details',
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: DoctorDetailsForm(
-                        onSave: submit,
-                        saving: saving,
-                        error: error,
-                        buttonLabel: 'Submit application'),
-                  ),
-                ),
-              ]),
+        appBar: AppBar(
+          title: const Text('Doctor application'),
+          leading: widget.onBack == null
+              ? null
+              : BackButton(onPressed: widget.onBack),
         ),
+        body: PageList(children: [
+          const PageIntro(
+            icon: Icons.verified_user_outlined,
+            title: 'Professional verification',
+            description:
+                'Tell us about your clinical practice. Your details will be reviewed before case access is available.',
+          ),
+          const SizedBox(height: AppSpace.section),
+          const _DoctorNotice(
+              icon: Icons.verified_user_outlined,
+              text:
+                  'Your application stays pending until an authorized administrator verifies it. No patient cases are shared while pending.'),
+          const SizedBox(height: 26),
+          Text('Professional details',
+              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: DoctorDetailsForm(
+                  onSave: submit,
+                  saving: saving,
+                  error: error,
+                  buttonLabel: 'Submit application'),
+            ),
+          ),
+        ]),
       );
 }
 
@@ -136,75 +136,65 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
       future: profile,
       builder: (context, snapshot) {
         if (snapshot.hasError)
-          return Center(
-              child: TextButton(
-            onPressed: () => setState(() {
-              profile = service.myDoctorProfile();
-            }),
-            child: const Text('Profile unavailable. Try again'),
-          ));
+          return PageList(children: [
+            PageStateCard(
+              icon: Icons.cloud_off_outlined,
+              title: 'Doctor profile unavailable',
+              action: OutlinedButton(
+                onPressed: () =>
+                    setState(() => profile = service.myDoctorProfile()),
+                child: const Text('Try again'),
+              ),
+            ),
+          ]);
         if (!snapshot.hasData)
           return const Center(child: CircularProgressIndicator());
         final value = snapshot.data!;
         final state = value['verification_state'] as String? ?? 'pending';
-        return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-            children: [
-              Card(
+        final hasAccount =
+            context.findAncestorWidgetOfExactType<ClerkAuth>() != null;
+        final email = hasAccount ? ClerkAuth.userOf(context)?.email : null;
+        return PageList(children: [
+          Card(
+            color: AppColors.illustrationWash,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.medium),
+              child: PageIntro(
+                icon: Icons.medical_services_outlined,
+                title: value['display_name'] as String? ?? 'Doctor',
+                description: email ??
+                    value['specialization'] as String? ??
+                    'Professional profile',
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.gap),
+          _DoctorNotice(
+            icon: state == 'verified'
+                ? Icons.verified_rounded
+                : Icons.hourglass_top_rounded,
+            text:
+                'Verification: $state. Changing professional details requires a new review and pauses case access until approval.',
+          ),
+          const SizedBox(height: 26),
+          Text('Professional details',
+              style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          if (state == 'pending' || state == 'verified')
+            Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Row(children: [
-                    const CircleAvatar(
-                      radius: 26,
-                      backgroundColor: AppColors.successSoft,
-                      child: Icon(Icons.medical_services_outlined,
-                          color: AppColors.teal),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(value['display_name'] as String? ?? 'Doctor',
-                              style: Theme.of(context).textTheme.titleLarge),
-                          const SizedBox(height: 3),
-                          Text(ClerkAuth.userOf(context)?.email ?? '',
-                              style: const TextStyle(
-                                  color: AppColors.secondaryText,
-                                  fontSize: 12.5)),
-                        ],
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: 14),
-              _DoctorNotice(
-                icon: state == 'verified'
-                    ? Icons.verified_rounded
-                    : Icons.hourglass_top_rounded,
-                text:
-                    'Verification: $state. Changing professional details requires a new review and pauses case access until approval.',
-              ),
-              const SizedBox(height: 26),
-              Text('Professional details',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              if (state == 'pending' || state == 'verified')
-                Card(
-                    child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: DoctorDetailsForm(
-                      initial: value,
-                      onSave: save,
-                      saving: saving,
-                      error: error,
-                      buttonLabel: 'Save professional details'),
-                ))
-              else
-                const Text(
-                    'This account cannot edit its professional profile. Contact an administrator.'),
-            ]);
+              padding: const EdgeInsets.all(18),
+              child: DoctorDetailsForm(
+                  initial: value,
+                  onSave: save,
+                  saving: saving,
+                  error: error,
+                  buttonLabel: 'Save professional details'),
+            ))
+          else
+            const Text(
+                'This account cannot edit its professional profile. Contact an administrator.'),
+        ]);
       },
     );
     return widget.embedded
@@ -226,12 +216,13 @@ class _DoctorNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.successSoft,
-          borderRadius: BorderRadius.circular(18),
+          color: AppColors.illustrationWash,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: AppColors.surfaceOutline),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: AppColors.teal, size: 22),
-          const SizedBox(width: 12),
+          PageGlyph(icon: icon, size: 36),
+          const SizedBox(width: AppSpace.gap),
           Expanded(
               child: Text(text,
                   style: const TextStyle(fontSize: 13, height: 1.4))),

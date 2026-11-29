@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/mock/mock_data.dart';
 import '../../../models/screening_result.dart';
 import '../../widgets/common/app_components.dart';
+import '../../widgets/common/page_layout.dart';
 
 class ReferralScreen extends StatelessWidget {
   const ReferralScreen({super.key, required this.result});
@@ -25,43 +26,29 @@ class ReferralScreen extends StatelessWidget {
         .toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Referral Guidance')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
+      body: PageList(
         children: [
-          Text(
-            'Your recommended next step',
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: AppColors.secondaryText),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            result.risk == RiskLevel.promptSpecialistReview
+          PageIntro(
+            icon: Icons.route_outlined,
+            title: result.risk == RiskLevel.promptSpecialistReview
                 ? 'Consult an oral health specialist promptly.'
                 : 'Consult an oral medicine specialist.',
-            style: Theme.of(context).textTheme.headlineMedium,
+            description:
+                'A focused professional examination can assess the area directly and determine whether follow-up is needed.',
           ),
-          const SizedBox(height: 12),
-          Text(
-            'A focused professional examination can assess the area directly and determine whether follow-up is needed.',
-            style: Theme.of(context)
-                .textTheme
-                .bodyLarge
-                ?.copyWith(color: AppColors.secondaryText),
-          ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 24),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0xFFE7F2F0),
+              color: AppColors.illustrationWash,
+              border: Border.all(color: AppColors.surfaceOutline),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
                 const Icon(
                   Icons.medical_services_outlined,
-                  color: AppColors.teal,
+                  color: AppColors.accent,
                   size: 27,
                 ),
                 const SizedBox(width: 14),

@@ -2,62 +2,60 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_artwork.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../models/doctor.dart';
 import '../../../models/screening_result.dart';
 
 class OralynLogo extends StatelessWidget {
-  const OralynLogo({super.key, this.size = 52, this.onDark = false});
+  const OralynLogo({super.key, this.size = 52});
+
   final double size;
-  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        AppArtwork.icon,
+        width: size,
+        height: size,
+        excludeFromSemantics: true,
+      );
+}
+
+class BrandLaunch extends StatelessWidget {
+  const BrandLaunch({super.key, this.loading = false});
+
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: onDark
-            ? const LinearGradient(colors: [Colors.white, Color(0xFFE3FFF8)])
-            : const LinearGradient(
-                colors: [AppColors.inkLight, AppColors.ink],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-        borderRadius: BorderRadius.circular(size * .34),
-        boxShadow: onDark
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.ink.withValues(alpha: .16),
-                  blurRadius: 16,
-                  offset: const Offset(0, 7),
-                ),
+    final type = Theme.of(context).textTheme;
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpace.section),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const OralynLogo(size: 68),
+              const SizedBox(height: AppSpace.medium),
+              Text('Oralyn',
+                  style:
+                      type.displaySmall?.copyWith(color: AppColors.brandNavy)),
+              const SizedBox(height: AppSpace.small),
+              Text('Oral health screening',
+                  textAlign: TextAlign.center, style: type.bodyMedium),
+              if (loading) ...[
+                const SizedBox(height: AppSpace.section),
+                const SizedBox(
+                    width: 64,
+                    child: LinearProgressIndicator(
+                        semanticsLabel: 'Connecting to sign-in')),
               ],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: size * .52,
-            height: size * .38,
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: onDark ? AppColors.ink : AppColors.tealBright,
-                width: 2,
-              ),
-              borderRadius: BorderRadius.circular(size),
-            ),
+            ],
           ),
-          Container(
-            width: size * .13,
-            height: size * .13,
-            decoration: BoxDecoration(
-              color: onDark ? AppColors.teal : Colors.white,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -80,16 +78,18 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 56,
       child: FilledButton.icon(
         onPressed: loading ? null : onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.ink,
+          backgroundColor: AppColors.brandPrimary,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.ink.withValues(alpha: .55),
+          disabledBackgroundColor:
+              loading ? AppColors.brandPrimary : AppColors.divider,
           elevation: 0,
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(17),
+            borderRadius: BorderRadius.circular(AppRadius.control),
           ),
         ),
         icon: loading
@@ -121,20 +121,19 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          side: const BorderSide(color: AppColors.divider),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.accent,
+        side: const BorderSide(color: AppColors.surfaceOutline),
+        minimumSize: const Size(0, 52),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.control),
         ),
-        icon: Icon(icon ?? Icons.arrow_back_rounded, size: 19),
-        label: Text(label),
       ),
+      icon: Icon(icon ?? Icons.arrow_back_rounded, size: 19),
+      label: Text(label),
     );
   }
 }
@@ -154,7 +153,11 @@ class AppHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: Theme.of(context).textTheme.headlineMedium),
+              Semantics(
+                header: true,
+                child: Text(title,
+                    style: Theme.of(context).textTheme.headlineMedium),
+              ),
               if (subtitle != null) ...[
                 const SizedBox(height: 6),
                 Text(
@@ -190,12 +193,24 @@ class SectionHeader extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+          child: Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+          ),
         ),
         if (action != null)
           TextButton(
             onPressed: onTap,
-            child: Text(action!, style: const TextStyle(color: AppColors.teal)),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.accent,
+              textStyle: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(fontSize: 13),
+              padding: const EdgeInsetsDirectional.only(start: AppSpace.gap),
+              minimumSize: const Size(0, 48),
+            ),
+            child: Text(action!),
           ),
       ],
     );
@@ -278,44 +293,31 @@ class AppImagePlaceholder extends StatelessWidget {
         height: height,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: const Color(0xFFEAF0F2),
-          borderRadius: BorderRadius.circular(compact ? 12 : 18),
+          color: AppColors.illustrationWash,
+          borderRadius:
+              BorderRadius.circular(compact ? AppSpace.gap : AppRadius.card),
         ),
-        child: CustomPaint(
-          painter: _PlaceholderPainter(),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: compact ? 24 : 36, color: AppColors.blue),
-                if (!compact) ...[
-                  const SizedBox(height: 8),
-                  Text(label, style: Theme.of(context).textTheme.bodySmall),
-                ],
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: compact ? 22 : 30, color: AppColors.primaryDark),
+              if (!compact) ...[
+                const SizedBox(height: AppSpace.small),
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpace.small),
+                  child: Text(label,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall),
+                ),
               ],
-            ),
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-class _PlaceholderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = AppColors.blue.withValues(alpha: .08);
-    for (double x = -size.height; x < size.width; x += 28) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height, 0),
-        paint..strokeWidth = 1,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class StatusBadge extends StatelessWidget {
@@ -369,6 +371,60 @@ class StatusBadge extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class ClassificationBadge extends StatelessWidget {
+  const ClassificationBadge({super.key, required this.category});
+
+  final LesionCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, foreground, background, icon) = switch (category) {
+      LesionCategory.healthy => (
+          'Normal',
+          AppColors.success,
+          AppColors.successSoft,
+          Icons.check_circle_outline_rounded
+        ),
+      LesionCategory.benign => (
+          'Variation from normal',
+          AppColors.clinicalVariation,
+          AppColors.clinicalVariationSoft,
+          Icons.info_outline_rounded
+        ),
+      LesionCategory.opmd => (
+          'OPMD-related pattern',
+          AppColors.warning,
+          AppColors.warningSoft,
+          Icons.info_outline_rounded
+        ),
+      LesionCategory.oralCancer => (
+          'Suspected oral cancer pattern',
+          AppColors.danger,
+          AppColors.dangerSoft,
+          Icons.priority_high_rounded
+        ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.gap, vertical: AppSpace.small),
+      decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(AppRadius.control)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: foreground, size: 17),
+          const SizedBox(width: AppSpace.small),
+          Flexible(
+              child: Text(label,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: foreground, fontWeight: FontWeight.w700))),
         ],
       ),
     );
@@ -431,11 +487,11 @@ class ConfidenceBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: value),
-            duration: const Duration(milliseconds: 650),
+            duration: AppMotion.durationOf(context, AppMotion.transition),
             builder: (_, progress, __) => LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              color: AppColors.teal,
+              color: AppColors.accent,
               backgroundColor: AppColors.divider,
             ),
           ),
@@ -493,7 +549,7 @@ class DoctorCard extends StatelessWidget {
                         if (doctor.verified)
                           const Icon(
                             Icons.verified_rounded,
-                            color: AppColors.teal,
+                            color: AppColors.accent,
                             size: 18,
                           ),
                       ],
@@ -559,79 +615,115 @@ class _Meta extends StatelessWidget {
 }
 
 class ScreeningCard extends StatelessWidget {
-  const ScreeningCard({super.key, required this.result, required this.onTap});
+  const ScreeningCard(
+      {super.key, required this.result, required this.onTap, this.thumbnail});
   final ScreeningResult result;
   final VoidCallback onTap;
+  final Widget? thumbnail;
 
   @override
   Widget build(BuildContext context) {
     final date =
-        '${result.date.day.toString().padLeft(2, '0')} ${_month(result.date.month)} ${result.date.year}';
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
+        MaterialLocalizations.of(context).formatMediumDate(result.date);
+    final type = Theme.of(context).textTheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpace.gap),
           child: Row(
             children: [
-              const SizedBox(
-                width: 58,
-                child: AppImagePlaceholder(
-                  height: 58,
-                  compact: true,
-                  label: 'Screening thumbnail',
+              SizedBox.square(
+                dimension: 52,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSpace.gap),
+                  child: thumbnail ??
+                      const ColoredBox(
+                        color: AppColors.illustrationWash,
+                        child: Icon(Icons.center_focus_strong_rounded,
+                            color: AppColors.primaryDark),
+                      ),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpace.gap),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(date, style: Theme.of(context).textTheme.bodySmall),
-                    const SizedBox(height: 3),
-                    Text(
-                      result.status,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      result.categoryLabel,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                    Text(result.status, style: type.labelLarge),
+                    const SizedBox(height: AppSpace.micro),
+                    Text(date, style: type.bodySmall),
+                    const SizedBox(height: AppSpace.small),
+                    ClassificationBadge(category: result.category),
+                    const SizedBox(height: AppSpace.micro),
+                    Text('Model score ${(result.confidence * 100).round()}%',
+                        style: type.bodySmall),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              SizedBox(width: 76, child: RiskIndicator(risk: result.risk)),
-              const SizedBox(width: 4),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.secondaryText,
-              ),
+              const SizedBox(width: AppSpace.small),
+              const ExcludeSemantics(
+                  child: Icon(Icons.chevron_right_rounded,
+                      size: 18, color: AppColors.accent)),
             ],
           ),
         ),
       ),
     );
   }
+}
 
-  static String _month(int value) => const [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ][value - 1];
+class ListSkeleton extends StatelessWidget {
+  const ListSkeleton({super.key, required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: label,
+        child: ExcludeSemantics(
+          child: Column(
+            children: List.generate(
+              3,
+              (_) => const Padding(
+                padding: EdgeInsets.only(bottom: AppSpace.gap),
+                child: Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpace.medium),
+                    child: Row(children: [
+                      _SkeletonBar(width: 48, height: 48),
+                      SizedBox(width: AppSpace.gap),
+                      Expanded(
+                          child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _SkeletonBar(width: 124, height: 12),
+                          SizedBox(height: AppSpace.small),
+                          _SkeletonBar(width: 90, height: 10),
+                        ],
+                      )),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _SkeletonBar extends StatelessWidget {
+  const _SkeletonBar({required this.width, required this.height});
+  final double width;
+  final double height;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: BorderRadius.circular(AppSpace.small)),
+      );
 }
 
 class EmptyState extends StatelessWidget {
@@ -658,10 +750,10 @@ class EmptyState extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: const BoxDecoration(
-              color: Color(0xFFEAF2F1),
+              color: AppColors.surfaceMuted,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.teal, size: 30),
+            child: Icon(icon, color: AppColors.accent, size: 30),
           ),
           const SizedBox(height: 18),
           Text(
@@ -771,7 +863,7 @@ class _HeatmapPainter extends CustomPainter {
       colors: [
         AppColors.danger.withValues(alpha: .58),
         AppColors.warning.withValues(alpha: .34),
-        AppColors.teal.withValues(alpha: 0),
+        AppColors.accent.withValues(alpha: 0),
       ],
     );
     canvas.drawCircle(

@@ -9,3 +9,4 @@ numpy
 torch
 torchvision
 grad-cam==1.5.7
+reportlab[shaping]>=4.4,<5

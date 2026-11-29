@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../widgets/common/paper_surface.dart';
 import '../../../services/case_message_service.dart';
+import '../../widgets/common/page_layout.dart';
+import '../../../core/theme/app_tokens.dart';
 
 void _showConversationInfo(BuildContext context, {String? caseCode}) {
   showModalBottomSheet<void>(
@@ -14,7 +17,7 @@ void _showConversationInfo(BuildContext context, {String? caseCode}) {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
-            const Icon(Icons.lock_outline_rounded, color: AppColors.teal),
+            const Icon(Icons.lock_outline_rounded, color: AppColors.accent),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -30,14 +33,15 @@ void _showConversationInfo(BuildContext context, {String? caseCode}) {
           const SizedBox(height: 12),
           const ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.verified_user_outlined, color: AppColors.teal),
+            leading:
+                Icon(Icons.verified_user_outlined, color: AppColors.accent),
             title: Text('Assigned case only'),
             subtitle: Text(
                 'Only the Patient and assigned verified Doctor can read these messages.'),
           ),
           const ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.schedule_outlined, color: AppColors.teal),
+            leading: Icon(Icons.schedule_outlined, color: AppColors.accent),
             title: Text('Not continuously monitored'),
             subtitle: Text('For urgent symptoms, seek in-person care.'),
           ),
@@ -80,7 +84,8 @@ class _CaseConversationsScreenState extends State<CaseConversationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final content = SafeArea(
+    final content = PaperSurface(
+        child: SafeArea(
       child: FutureBuilder<List<CaseConversation>>(
         future: conversations,
         builder: (context, snapshot) {
@@ -88,103 +93,83 @@ class _CaseConversationsScreenState extends State<CaseConversationsScreen> {
             return Center(
               child: snapshot.hasError
                   ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.wifi_off_rounded,
-                            color: AppColors.teal, size: 38),
-                        const SizedBox(height: 14),
-                        const Text('Conversations are unavailable.'),
-                        const SizedBox(height: 10),
-                        OutlinedButton.icon(
+                      padding: const EdgeInsets.all(AppSpace.page),
+                      child: PageStateCard(
+                        icon: Icons.wifi_off_rounded,
+                        title: 'Conversations are unavailable.',
+                        action: OutlinedButton.icon(
                           onPressed: _refresh,
                           icon: const Icon(Icons.refresh_rounded),
                           label: const Text('Try again'),
                         ),
-                      ]),
+                      ),
                     )
                   : const CircularProgressIndicator(),
             );
           }
           final rows = snapshot.data!;
-          return RefreshIndicator(
+          return PageList(
             onRefresh: () async {
               _refresh();
               await conversations;
             },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              children: [
-                Row(children: [
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Expanded(
-                    child: Text(
+                      child: PageIntro(
+                    icon: Icons.forum_outlined,
+                    title:
                         widget.isDoctor ? 'Patient conversations' : 'Messages',
-                        style: Theme.of(context).textTheme.headlineMedium),
-                  ),
+                    description:
+                        'Private case messages · not an emergency service',
+                  )),
                   IconButton(
                     onPressed: () => _showConversationInfo(context),
                     icon: const Icon(Icons.info_outline_rounded),
                     tooltip: 'Message details',
                   ),
-                ]),
-                const Text(
-                  'Private case messages · not an emergency service',
-                  style:
-                      TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
-                ),
-                const SizedBox(height: 16),
-                if (rows.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
-                      child: Column(children: [
-                        const Icon(Icons.forum_outlined,
-                            color: AppColors.teal, size: 40),
-                        const SizedBox(height: 14),
-                        Text('No conversations yet',
-                            style: Theme.of(context).textTheme.titleLarge),
-                        const SizedBox(height: 6),
-                        Text(
-                          widget.isDoctor
-                              ? 'A conversation appears when a Patient assigns a screening to your verified account.'
-                              : 'Select a verified Doctor from a screening result to start a private case conversation.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              color: AppColors.secondaryText, height: 1.4),
-                        ),
-                      ]),
-                    ),
-                  ),
-                for (final conversation in rows) ...[
-                  _ConversationCard(
-                    conversation: conversation,
-                    isDoctor: widget.isDoctor,
-                    onTap: () async {
-                      final open = widget.onOpen;
-                      if (open != null) {
-                        open(conversation);
-                      } else {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => CaseThreadScreen(
-                              conversation: conversation,
-                              isDoctor: widget.isDoctor,
-                            ),
-                          ),
-                        );
-                        if (mounted) _refresh();
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 8),
                 ],
+              ),
+              const SizedBox(height: AppSpace.section),
+              if (rows.isEmpty)
+                PageStateCard(
+                  icon: Icons.mark_chat_unread_outlined,
+                  title: 'No conversations yet',
+                  description: widget.isDoctor
+                      ? 'A conversation appears when a Patient assigns a screening to your verified account.'
+                      : 'Select a verified Doctor from a screening result to start a private case conversation.',
+                ),
+              for (final conversation in rows) ...[
+                _ConversationCard(
+                  conversation: conversation,
+                  isDoctor: widget.isDoctor,
+                  onTap: () async {
+                    final open = widget.onOpen;
+                    if (open != null) {
+                      open(conversation);
+                    } else {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => CaseThreadScreen(
+                            conversation: conversation,
+                            isDoctor: widget.isDoctor,
+                          ),
+                        ),
+                      );
+                      if (mounted) _refresh();
+                    }
+                  },
+                ),
+                const SizedBox(height: 8),
               ],
-            ),
+            ],
           );
         },
       ),
-    );
+    ));
     return widget.embedded
         ? content
         : Scaffold(
@@ -216,19 +201,10 @@ class _ConversationCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Row(children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppColors.successSoft,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(
-                  isDoctor
-                      ? Icons.folder_shared_outlined
-                      : Icons.medical_services_outlined,
-                  color: AppColors.teal),
-            ),
+            PageGlyph(
+                icon: isDoctor
+                    ? Icons.folder_shared_outlined
+                    : Icons.medical_services_outlined),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -249,7 +225,7 @@ class _ConversationCard extends StatelessWidget {
                   Text(conversation.isActive ? 'Active' : 'Closed',
                       style: TextStyle(
                           color: conversation.isActive
-                              ? AppColors.teal
+                              ? AppColors.accent
                               : AppColors.secondaryText,
                           fontWeight: FontWeight.w700,
                           fontSize: 12)),
@@ -428,17 +404,19 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
     final shortCase =
         (screeningId.length >= 8 ? screeningId.substring(0, 8) : screeningId)
             .toUpperCase();
-    final content = SafeArea(
+    final content = PaperSurface(
+        child: SafeArea(
       child: Column(children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          color: AppColors.surface,
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.medium, vertical: AppSpace.gap),
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            border: Border(bottom: BorderSide(color: AppColors.surfaceOutline)),
+          ),
           child: Row(children: [
-            const CircleAvatar(
-              backgroundColor: AppColors.successSoft,
-              child: Icon(Icons.shield_outlined, color: AppColors.teal),
-            ),
+            const PageGlyph(icon: Icons.shield_outlined, size: 38),
             const SizedBox(width: 10),
             Expanded(
                 child: Column(
@@ -470,41 +448,29 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
         Expanded(
           child: loading
               ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
+              : PageList(
                   onRefresh: _refresh,
-                  child: ListView(
-                    controller: scroll,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-                    children: [
-                      if (hasEarlier)
-                        Center(
-                            child: TextButton(
-                                onPressed: loadingEarlier ? null : _loadEarlier,
-                                child: Text(loadingEarlier
-                                    ? 'Loading…'
-                                    : 'Load earlier messages'))),
-                      if (messages.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 60),
-                          child: Column(children: [
-                            const Icon(Icons.mark_chat_unread_outlined,
-                                size: 38, color: AppColors.teal),
-                            const SizedBox(height: 14),
-                            Text('Start the conversation',
-                                style: Theme.of(context).textTheme.titleLarge),
-                            const SizedBox(height: 7),
-                            const Text(
-                              'Only the Patient and assigned verified Doctor can read case messages.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.secondaryText),
-                            ),
-                          ]),
-                        ),
-                      for (final message in messages)
-                        _MessageBubble(message: message),
-                    ],
-                  ),
+                  controller: scroll,
+                  padding: const EdgeInsets.fromLTRB(AppSpace.medium,
+                      AppSpace.medium, AppSpace.medium, AppSpace.page),
+                  children: [
+                    if (hasEarlier)
+                      Center(
+                          child: TextButton(
+                              onPressed: loadingEarlier ? null : _loadEarlier,
+                              child: Text(loadingEarlier
+                                  ? 'Loading…'
+                                  : 'Load earlier messages'))),
+                    if (messages.isEmpty)
+                      const PageStateCard(
+                        icon: Icons.mark_chat_unread_outlined,
+                        title: 'Start the conversation',
+                        description:
+                            'Only the Patient and assigned verified Doctor can read case messages.',
+                      ),
+                    for (final message in messages)
+                      _MessageBubble(message: message),
+                  ],
                 ),
         ),
         if (error != null)
@@ -517,7 +483,7 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
           decoration: const BoxDecoration(
             color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.divider)),
+            border: Border(top: BorderSide(color: AppColors.surfaceOutline)),
           ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(
@@ -547,7 +513,7 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
           ]),
         ),
       ]),
-    );
+    ));
     return widget.embedded
         ? content
         : Scaffold(
@@ -572,7 +538,8 @@ class _MessageBubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.fromLTRB(15, 12, 15, 10),
         decoration: BoxDecoration(
-          color: message.senderIsSelf ? AppColors.ink : AppColors.surface,
+          color:
+              message.senderIsSelf ? AppColors.accentTint : AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           border: message.senderIsSelf
               ? null
@@ -580,16 +547,11 @@ class _MessageBubble extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(message.body,
-              style: TextStyle(
-                  color: message.senderIsSelf ? Colors.white : AppColors.text,
-                  height: 1.4)),
+              style: const TextStyle(color: AppColors.text, height: 1.4)),
           const SizedBox(height: 5),
           Text(time,
-              style: TextStyle(
-                  fontSize: 11,
-                  color: message.senderIsSelf
-                      ? Colors.white70
-                      : AppColors.secondaryText)),
+              style: const TextStyle(
+                  fontSize: 11, color: AppColors.secondaryText)),
         ]),
       ),
     );

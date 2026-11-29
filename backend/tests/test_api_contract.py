@@ -1,6 +1,7 @@
 """Public API checks with generated images and no model checkpoints."""
 
 import io
+import os
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -227,6 +228,33 @@ class ApiContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("private patient detail", response.text)
         self.assertNotIn("private patient detail", " ".join(logs.output))
+
+    async def test_preflight_allows_configured_web_origins_only(self):
+        with patch.dict(os.environ, {
+            "ORALYN_WEB_ORIGINS": "http://localhost:5173, https://portal.example.test/",
+        }):
+            settings = Settings.from_environment()
+        app = create_app(settings=settings, screening_service=object(),
+                         token_verifier=FakeTokenVerifier())
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+        ) as client:
+            for origin, status_code in (
+                ("http://localhost:5173", 200),
+                ("https://portal.example.test", 200),
+                ("https://other.example.test", 400),
+            ):
+                with self.subTest(origin=origin):
+                    preflight = await client.options(
+                        "/doctor/cases", headers={
+                            "Origin": origin,
+                            "Access-Control-Request-Method": "PUT",
+                            "Access-Control-Request-Headers": "Authorization, Content-Type",
+                        }
+                    )
+                    self.assertEqual(preflight.status_code, status_code)
+                    self.assertEqual(preflight.headers.get("access-control-allow-origin"),
+                                     origin if status_code == 200 else None)
 
     async def test_health_reflects_readiness(self):
         async with httpx.AsyncClient(

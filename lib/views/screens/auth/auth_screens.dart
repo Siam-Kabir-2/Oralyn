@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:clerk_flutter/src/widgets/authentication/clerk_forgotten_password_panel.dart';
-import 'package:clerk_flutter/src/widgets/authentication/clerk_sign_up_panel.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
@@ -13,6 +12,7 @@ import '../../widgets/common/app_components.dart';
 import 'auth_artwork.dart';
 import 'auth_button.dart';
 import 'password_sign_in_form.dart';
+import 'registration_panel.dart';
 
 typedef AuthSessionGate = Widget Function(String route, Widget signedOutView);
 
@@ -217,7 +217,7 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
               child: const Text('Already have an account? Sign in',
                   textAlign: TextAlign.center),
             ),
-            child: const ClerkErrorListener(child: ClerkSignUpPanel()),
+            child: const ClerkErrorListener(child: RegistrationPanel()),
           ),
         AppRoutes.forgotPassword => _PanelContent(
             title: 'Reset password',
@@ -230,7 +230,7 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
             child: Builder(
               builder: (context) => AuthPrimaryButton(
                 onPressed: () => ClerkForgottenPasswordPanel.show(context),
-                child: const Text('Enter recovery email'),
+                label: 'Enter recovery email',
               ),
             ),
           ),
@@ -292,7 +292,7 @@ class ExpiredSessionScreen extends StatelessWidget {
                   }
                 }
               },
-              child: const Text('Sign in again'),
+              label: 'Sign in again',
             ),
           ),
         ),
@@ -472,7 +472,7 @@ class _Welcome extends StatelessWidget {
                       children: [
                         AuthPrimaryButton(
                           onPressed: onRegister,
-                          child: const Text('Create account'),
+                          label: 'Create account',
                         ),
                         const SizedBox(height: AppSpace.gap),
                         OutlinedButton(

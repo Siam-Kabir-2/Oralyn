@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import 'auth_button.dart';
+import 'auth_form_controls.dart';
 
 class PasswordSignInForm extends StatefulWidget {
   const PasswordSignInForm({super.key});
@@ -154,7 +155,9 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
             children: [
               _SignInField(
                 label: identifierLabel,
-                icon: Icons.person_outline_rounded,
+                icon: allowsEmail && !allowsUsername
+                    ? Icons.mail_outline_rounded
+                    : Icons.person_outline_rounded,
                 controller: _identifier,
                 keyboardType: allowsUsername
                     ? TextInputType.text
@@ -182,13 +185,10 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
                 onSubmitted: (_) => _submit(auth),
                 validator: (value) =>
                     (value ?? '').isEmpty ? 'Enter your password.' : null,
-                suffix: IconButton(
-                  tooltip: _hidePassword ? 'Show password' : 'Hide password',
+                suffix: AuthPasswordVisibility(
+                  obscured: _hidePassword,
                   onPressed: () =>
                       setState(() => _hidePassword = !_hidePassword),
-                  icon: Icon(_hidePassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined),
                 ),
               ),
               if (canReset)
@@ -215,7 +215,9 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
                 ),
                 const SizedBox(height: AppSpace.gap),
               ],
-              _SignInButton(
+              AuthPrimaryButton(
+                label: _submitting ? 'Signing in…' : 'Sign in',
+                showArrow: true,
                 busy: _submitting,
                 onPressed: _submitting ? null : () => _submit(auth),
               ),
@@ -275,37 +277,10 @@ class _SignInField extends StatelessWidget {
         autocorrect: false,
         validator: validator,
         onFieldSubmitted: onSubmitted,
-        decoration: InputDecoration(
-          labelText: label,
-          prefixIcon: Icon(icon),
-          suffixIcon: suffix,
-        ),
-      );
-}
-
-class _SignInButton extends StatelessWidget {
-  const _SignInButton({required this.busy, required this.onPressed});
-
-  final bool busy;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) => AuthPrimaryButton(
-        onPressed: onPressed,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(child: Text(busy ? 'Signing in…' : 'Sign in')),
-            const SizedBox(width: AppSpace.small),
-            if (busy)
-              const SizedBox.square(
-                dimension: 17,
-                child: CircularProgressIndicator(
-                    color: Colors.white, strokeWidth: 2),
-              )
-            else
-              const Icon(Icons.arrow_forward_rounded, size: 21),
-          ],
+        decoration: authInputDecoration(
+          label: label,
+          icon: icon,
+          suffix: suffix,
         ),
       );
 }

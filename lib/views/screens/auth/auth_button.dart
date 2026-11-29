@@ -8,11 +8,15 @@ class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({
     super.key,
     required this.onPressed,
-    required this.child,
+    required this.label,
+    this.showArrow = false,
+    this.busy = false,
   });
 
   final VoidCallback? onPressed;
-  final Widget child;
+  final String label;
+  final bool showArrow;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -32,7 +36,25 @@ class AuthPrimaryButton extends StatelessWidget {
                 context, const Duration(milliseconds: 130)),
             minimumSize: const Size.fromHeight(52),
           ),
-          child: child,
+          child: showArrow || busy
+              ? Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(child: Text(label, textAlign: TextAlign.center)),
+                    const SizedBox(width: AppSpace.small),
+                    if (busy)
+                      const SizedBox.square(
+                        dimension: 17,
+                        child: CircularProgressIndicator(
+                          color: AppColors.surface,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    else
+                      const Icon(Icons.arrow_forward_rounded, size: 21),
+                  ],
+                )
+              : Text(label, textAlign: TextAlign.center),
         ),
       );
 }

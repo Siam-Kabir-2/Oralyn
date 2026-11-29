@@ -11,6 +11,7 @@ import 'package:oralyn/core/config/clerk_config.dart';
 import 'package:oralyn/core/routes/app_routes.dart';
 import 'package:oralyn/core/theme/app_theme.dart';
 import 'package:oralyn/views/screens/auth/auth_artwork.dart';
+import 'package:oralyn/views/screens/auth/auth_button.dart';
 
 void main() {
   testWidgets('password sign-in submits both fields and hands off verification',
@@ -80,6 +81,10 @@ void main() {
     expect(inMotion, greaterThan(0));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(login).dy, lessThan(inMotion));
+    final loginInputHeight =
+        tester.getSize(find.byType(TextFormField).first).height;
+    final loginButtonHeight =
+        tester.getSize(find.byType(AuthPrimaryButton).last).height;
     expect(tester.element(find.byType(AuthBackdrop)), same(backdrop));
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
@@ -90,6 +95,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Create your account'), findsOneWidget);
     expect(find.byType(TextFormField), findsNWidgets(3));
+    expect(tester.getSize(find.byType(TextFormField).first).height,
+        loginInputHeight);
+    final registerButton = find.ancestor(
+        of: find.text('Continue'), matching: find.byType(AuthPrimaryButton));
+    expect(tester.getSize(registerButton).height, loginButtonHeight);
+    expect(find.byIcon(Icons.mail_outline_rounded), findsOneWidget);
     final returnToLogin = find.text('Already have an account? Sign in');
     await tester.ensureVisible(returnToLogin);
     await tester.tap(returnToLogin);

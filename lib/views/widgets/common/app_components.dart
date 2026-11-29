@@ -200,8 +200,16 @@ class SectionHeader extends StatelessWidget {
         if (action != null)
           TextButton(
             onPressed: onTap,
-            child:
-                Text(action!, style: const TextStyle(color: AppColors.accent)),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.accent,
+              textStyle: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(fontSize: 13),
+              padding: const EdgeInsetsDirectional.only(start: AppSpace.gap),
+              minimumSize: const Size(0, 44),
+            ),
+            child: Text(action!),
           ),
       ],
     );
@@ -624,7 +632,6 @@ class ScreeningCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.gap),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox.square(
                 dimension: 52,
@@ -643,9 +650,9 @@ class ScreeningCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(date, style: type.bodySmall),
+                    Text(result.status, style: type.labelLarge),
                     const SizedBox(height: AppSpace.micro),
-                    Text(result.status, style: type.titleMedium),
+                    Text(date, style: type.bodySmall),
                     const SizedBox(height: AppSpace.small),
                     ClassificationBadge(category: result.category),
                     const SizedBox(height: AppSpace.micro),
@@ -654,10 +661,10 @@ class ScreeningCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpace.micro),
+              const SizedBox(width: AppSpace.small),
               const ExcludeSemantics(
                   child: Icon(Icons.chevron_right_rounded,
-                      color: AppColors.secondaryText)),
+                      size: 18, color: AppColors.accent)),
             ],
           ),
         ),

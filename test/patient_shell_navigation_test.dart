@@ -83,6 +83,35 @@ void main() {
     }
   });
 
+  testWidgets('home care cards share a grid and text alignment',
+      (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: const MainShell(),
+    ));
+    await tester.pumpAndSettle();
+
+    Finder cardFor(String title) => find.ancestor(
+          of: find.text(title),
+          matching: find.byType(Card),
+        );
+    final guide = tester.getRect(cardFor('Oral health'));
+    final care = tester.getRect(cardFor('Find care'));
+    expect(guide.size, care.size);
+    expect(guide.top, care.top);
+    expect(guide.right, lessThan(care.left));
+
+    final guideTitle = tester.getTopLeft(find.text('Oral health'));
+    final careTitle = tester.getTopLeft(find.text('Find care'));
+    expect(guideTitle.dy, careTitle.dy);
+    expect(tester.getTopLeft(find.text('Care guides')).dx, guideTitle.dx);
+    expect(tester.getTopLeft(find.text('Verified doctors')).dx, careTitle.dx);
+  });
+
   testWidgets('Patient bottom navigation stays visible on detail routes',
       (tester) async {
     await tester.pumpWidget(MaterialApp(

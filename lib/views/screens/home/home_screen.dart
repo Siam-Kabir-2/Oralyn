@@ -92,14 +92,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SectionHeader(title: 'Explore oral care'),
                   const SizedBox(height: AppSpace.gap),
                   const _CareShortcuts(),
-                  const SizedBox(height: 17),
+                  const SizedBox(height: AppSpace.medium),
                   SectionHeader(
                     title: 'Recent screening',
                     action: 'View all',
                     onTap: () =>
                         Navigator.pushNamed(context, AppRoutes.history),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.micro),
                   FutureBuilder<List<ScreeningResult>>(
                     future: history,
                     builder: (context, snapshot) {
@@ -112,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (snapshot.hasError) {
                         return _ActivityMessage(
                           icon: Icons.history_rounded,
-                          title: 'Recent screening unavailable',
+                          title: 'History unavailable',
                           description: 'Open History to try again.',
                           onTap: () =>
                               Navigator.pushNamed(context, AppRoutes.history),
@@ -139,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     },
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpace.gap),
                   FutureBuilder<List<ReviewRequestStatus>>(
                     future: reviews,
                     builder: (context, snapshot) {
@@ -171,17 +171,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       return Semantics(
                         label:
                             '$pending pending Doctor reviews, $completed completed Doctor reviews',
-                        child: Card(
-                          child: ListTile(
-                            leading: const Icon(Icons.rate_review_outlined,
-                                color: AppColors.accent),
-                            title: const Text('Doctor reviews'),
-                            subtitle:
-                                Text('$pending pending · $completed completed'),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () =>
-                                Navigator.pushNamed(context, AppRoutes.history),
-                          ),
+                        child: _ActivityMessage(
+                          icon: Icons.rate_review_outlined,
+                          title: 'Doctor reviews',
+                          description:
+                              '$pending pending · $completed completed',
+                          onTap: () =>
+                              Navigator.pushNamed(context, AppRoutes.history),
                         ),
                       );
                     },
@@ -199,11 +195,12 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _ActivityMessage extends StatelessWidget {
-  const _ActivityMessage(
-      {required this.icon,
-      required this.title,
-      required this.description,
-      this.onTap});
+  const _ActivityMessage({
+    required this.icon,
+    required this.title,
+    required this.description,
+    this.onTap,
+  });
 
   final IconData icon;
   final String title;
@@ -213,20 +210,35 @@ class _ActivityMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
-          leading: CircleAvatar(
-            backgroundColor: AppColors.illustrationWash,
-            foregroundColor: AppColors.accent,
-            child: Icon(icon, size: 20),
-          ),
-          title: Text(title, style: Theme.of(context).textTheme.titleMedium),
-          subtitle:
-              Text(description, style: Theme.of(context).textTheme.bodySmall),
-          trailing:
-              onTap == null ? null : const Icon(Icons.chevron_right_rounded),
+        child: InkWell(
           onTap: onTap,
+          splashFactory:
+              AppMotion.enabledOf(context) ? null : NoSplash.splashFactory,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.gap),
+            child: Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.illustrationWash,
+                    borderRadius: BorderRadius.circular(AppSpace.gap),
+                  ),
+                  child: SizedBox.square(
+                    dimension: 40,
+                    child: Icon(icon, size: 20, color: AppColors.accent),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.gap),
+                Expanded(
+                  child: _CardCopy(
+                    title: title,
+                    caption: description,
+                    showChevron: onTap != null,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       );
 }
@@ -373,25 +385,38 @@ class _CareShortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
-          final twoColumns = constraints.maxWidth >= 300 &&
+          final twoColumns = constraints.maxWidth >= 304 &&
               MediaQuery.textScalerOf(context).scale(16) <= 20;
-          final tileWidth = twoColumns
-              ? (constraints.maxWidth - 12) / 2
-              : constraints.maxWidth;
-          return Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          final cards = [
+            for (final (title, caption, asset, route) in _shortcuts)
+              _CareCard(
+                title: title,
+                caption: caption,
+                asset: asset,
+                horizontal: !twoColumns,
+                onTap: () => Navigator.pushNamed(context, route),
+              ),
+          ];
+
+          if (twoColumns) {
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: cards.first),
+                  const SizedBox(width: AppSpace.gap),
+                  Expanded(child: cards.last),
+                ],
+              ),
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (title, caption, asset, route) in _shortcuts)
-                SizedBox(
-                  width: tileWidth,
-                  child: _CareCard(
-                    title: title,
-                    caption: caption,
-                    asset: asset,
-                    onTap: () => Navigator.pushNamed(context, route),
-                  ),
-                ),
+              cards.first,
+              const SizedBox(height: AppSpace.gap),
+              cards.last,
             ],
           );
         },
@@ -403,47 +428,94 @@ class _CareCard extends StatelessWidget {
     required this.title,
     required this.caption,
     required this.asset,
+    required this.horizontal,
     required this.onTap,
   });
 
   final String title;
   final String caption;
   final String asset;
+  final bool horizontal;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final type = Theme.of(context).textTheme;
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        side: const BorderSide(color: AppColors.surfaceOutline),
+    final artwork = DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.paperTint,
+        borderRadius: BorderRadius.circular(AppSpace.gap),
       ),
+      child: SizedBox(
+        width: horizontal ? 64 : double.infinity,
+        height: horizontal ? 64 : 84,
+        child: Center(
+          child: ArtworkStage(asset: asset, size: horizontal ? 58 : 92),
+        ),
+      ),
+    );
+    final copy = _CardCopy(title: title, caption: caption, showChevron: true);
+    return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         splashFactory:
             AppMotion.enabledOf(context) ? null : NoSplash.splashFactory,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          padding: const EdgeInsets.all(AppSpace.gap),
+          child: horizontal
+              ? Row(
+                  children: [
+                    artwork,
+                    const SizedBox(width: AppSpace.gap),
+                    Expanded(child: copy),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    artwork,
+                    const SizedBox(height: AppSpace.small),
+                    copy,
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CardCopy extends StatelessWidget {
+  const _CardCopy({
+    required this.title,
+    required this.caption,
+    required this.showChevron,
+  });
+
+  final String title;
+  final String caption;
+  final bool showChevron;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(child: ArtworkStage(asset: asset, size: 97)),
-              const SizedBox(height: AppSpace.small),
-              Row(children: [
-                Expanded(child: Text(title, style: type.titleMedium)),
-                const SizedBox(width: AppSpace.micro),
-                const Icon(Icons.chevron_right_rounded,
-                    size: 18, color: AppColors.accent),
-              ]),
+              Text(title, style: type.labelLarge),
               const SizedBox(height: AppSpace.micro),
               Text(caption, style: type.bodySmall),
             ],
           ),
         ),
-      ),
+        if (showChevron) ...[
+          const SizedBox(width: AppSpace.small),
+          const Icon(Icons.chevron_right_rounded,
+              size: 18, color: AppColors.accent),
+        ],
+      ],
     );
   }
 }

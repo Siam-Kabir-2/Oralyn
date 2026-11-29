@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/tab_transition.dart';
 import '../doctors/doctor_screens.dart';
 import '../history/history_screens.dart';
@@ -149,72 +150,14 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
         ]),
-        bottomNavigationBar: Material(
-          color: AppColors.surface,
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.divider)),
-            ),
-            child: SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(12, 5, 12, 8),
-              child: Center(
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 540),
-                  child: Row(
-                    children: [
-                      _NavItem(
-                        icon: Icons.home_outlined,
-                        selectedIcon: Icons.home_rounded,
-                        label: 'Home',
-                        selected: index == 0,
-                        onTap: () => select(0),
-                      ),
-                      _NavItem(
-                        icon: Icons.history_outlined,
-                        selectedIcon: Icons.history_rounded,
-                        label: 'History',
-                        selected: index == 1,
-                        onTap: () => select(1),
-                      ),
-                      if (!hasDetail)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: IconButton.filled(
-                            tooltip: 'Start a screening',
-                            style: IconButton.styleFrom(
-                              backgroundColor: AppColors.ink,
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(52, 52),
-                            ),
-                            onPressed: () => _navigatorKeys[index]
-                                .currentState
-                                ?.pushNamed(AppRoutes.preparation),
-                            icon:
-                                const Icon(Icons.camera_alt_outlined, size: 23),
-                          ),
-                        ),
-                      _NavItem(
-                        icon: Icons.medical_services_outlined,
-                        selectedIcon: Icons.medical_services_rounded,
-                        label: 'Care',
-                        selected: index == 2,
-                        onTap: () => select(2),
-                      ),
-                      _NavItem(
-                        icon: Icons.person_outline_rounded,
-                        selectedIcon: Icons.person_rounded,
-                        label: 'Profile',
-                        selected: index == 3,
-                        onTap: () => select(3),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+        bottomNavigationBar: _PatientNavigation(
+          selectedIndex: index,
+          onSelect: select,
+          onScreening: hasDetail
+              ? null
+              : () => _navigatorKeys[index]
+                  .currentState
+                  ?.pushNamed(AppRoutes.preparation),
         ),
       ),
     );
@@ -234,6 +177,90 @@ class _TabRouteObserver extends NavigatorObserver {
       onChanged();
 }
 
+class _PatientNavigation extends StatelessWidget {
+  const _PatientNavigation({
+    required this.selectedIndex,
+    required this.onSelect,
+    this.onScreening,
+  });
+
+  static const _destinations = [
+    (Icons.home_outlined, Icons.home_rounded, 'Home'),
+    (Icons.history_outlined, Icons.history_rounded, 'History'),
+    (Icons.medical_services_outlined, Icons.medical_services_rounded, 'Care'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+  ];
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final VoidCallback? onScreening;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Row(
+              children: [
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      borderRadius: BorderRadius.all(Radius.circular(24)),
+                      boxShadow: AppShadows.card,
+                    ),
+                    child: Material(
+                      color: AppColors.surface,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(24)),
+                        side: BorderSide(color: AppColors.surfaceOutline),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Padding(
+                        padding: const EdgeInsets.all(5),
+                        child: Row(
+                          children: [
+                            for (final (index, (icon, selectedIcon, label))
+                                in _destinations.indexed)
+                              _NavItem(
+                                icon: icon,
+                                selectedIcon: selectedIcon,
+                                label: label,
+                                selected: selectedIndex == index,
+                                onTap: () => onSelect(index),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (onScreening != null) ...[
+                  const SizedBox(width: 10),
+                  IconButton.filled(
+                    tooltip: 'Start a screening',
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.ink,
+                      foregroundColor: Colors.white,
+                      fixedSize: const Size.square(58),
+                      side: const BorderSide(color: AppColors.inkLight),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(20)),
+                      ),
+                    ),
+                    onPressed: onScreening,
+                    icon: const Icon(Icons.add_a_photo_outlined, size: 24),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
@@ -250,58 +277,80 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: Semantics(
-          selected: selected,
-          button: true,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(18),
-            splashFactory:
-                AppMotion.enabledOf(context) ? null : NoSplash.splashFactory,
-            child: SizedBox(
-              height: 56,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedContainer(
-                    duration: AppMotion.durationOf(context, AppMotion.feedback),
-                    curve: AppMotion.curve,
-                    width: 40,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? AppColors.illustrationWash
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(selected ? selectedIcon : icon,
-                        size: 20,
-                        color:
-                            selected ? AppColors.ink : AppColors.secondaryText),
-                  ),
-                  const SizedBox(height: 3),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color: selected
-                              ? AppColors.ink
-                              : AppColors.secondaryText,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+  Widget build(BuildContext context) {
+    final animate = AppMotion.enabledOf(context);
+    final progress = selected ? 1.0 : 0.0;
+    return Expanded(
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          splashFactory: animate ? null : NoSplash.splashFactory,
+          child: animate
+              ? TweenAnimationBuilder<double>(
+                  tween: Tween(end: progress),
+                  duration: AppMotion.transition,
+                  curve: AppMotion.curve,
+                  builder: (_, value, __) => _face(value),
+                )
+              : _face(progress),
+        ),
+      ),
+    );
+  }
+
+  Widget _face(double progress) => Ink(
+        height: 54,
+        decoration: BoxDecoration(
+          color: AppColors.accentTint.withValues(alpha: progress),
+          border: Border.all(
+            color: AppColors.surfaceOutline.withValues(alpha: progress),
+          ),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Transform.translate(
+              offset: Offset(0, -progress),
+              child: Transform.scale(
+                scale: 1 + .06 * progress,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (progress < 1)
+                      Icon(icon,
+                          size: 21,
+                          color: AppColors.secondaryText
+                              .withValues(alpha: 1 - progress)),
+                    if (progress > 0)
+                      Icon(selectedIcon,
+                          size: 21,
+                          color: AppColors.ink.withValues(alpha: progress)),
+                  ],
+                ),
               ),
             ),
-          ),
+            const SizedBox(height: 3),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.lerp(
+                        FontWeight.w500, FontWeight.w700, progress),
+                    color: Color.lerp(
+                        AppColors.secondaryText, AppColors.ink, progress),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       );
 }

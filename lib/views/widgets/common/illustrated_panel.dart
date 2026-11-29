@@ -23,6 +23,7 @@ class IllustratedPanel extends StatelessWidget {
             colors: [AppColors.illustrationWash, AppColors.accentTint],
           ),
           borderRadius: BorderRadius.circular(AppRadius.feature),
+          border: Border.all(color: AppColors.surfaceOutline),
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.medium),

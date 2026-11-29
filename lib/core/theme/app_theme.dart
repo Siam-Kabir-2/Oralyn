@@ -58,7 +58,7 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.divider),
+          side: const BorderSide(color: AppColors.surfaceOutline),
         ),
       ),
       appBarTheme: const AppBarTheme(
@@ -93,7 +93,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
           foregroundColor: AppColors.accent,
-          side: const BorderSide(color: AppColors.divider),
+          side: const BorderSide(color: AppColors.surfaceOutline),
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.control)),
         ),

@@ -43,6 +43,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Case messages'), findsOneWidget);
+    final screening = tester.getRect(find.byTooltip('Start a screening'));
+    var previousCenter = 0.0;
+    for (final label in ['Home', 'History', 'Care', 'Profile']) {
+      final tab = tester.getRect(find.text(label).last);
+      expect(tab.center.dx, greaterThan(previousCenter));
+      expect(tab.right, lessThan(screening.left));
+      previousCenter = tab.center.dx;
+    }
     expect(tester.takeException(), isNull);
     final featureAction = find.widgetWithText(FilledButton, 'Start screening');
     await tester.scrollUntilVisible(featureAction, 100);
@@ -103,7 +111,12 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
 
     await tester.tap(find.text('History').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
     await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.home_rounded), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.home_rounded), findsOneWidget);

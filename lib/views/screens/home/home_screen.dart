@@ -331,6 +331,7 @@ class _ScreeningHero extends StatelessWidget {
           colors: [Color(0xFFE9EDF8), Color(0xFFDDE8F8)],
         ),
         borderRadius: BorderRadius.circular(AppRadius.feature),
+        border: Border.all(color: AppColors.surfaceOutline),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
@@ -415,7 +416,10 @@ class _CareCard extends StatelessWidget {
     final type = Theme.of(context).textTheme;
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadius.card),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: const BorderSide(color: AppColors.surfaceOutline),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

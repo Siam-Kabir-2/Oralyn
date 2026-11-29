@@ -124,7 +124,7 @@ class SecondaryButton extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.accent,
-        side: const BorderSide(color: AppColors.divider),
+        side: const BorderSide(color: AppColors.surfaceOutline),
         minimumSize: const Size(0, 52),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         shape: RoundedRectangleBorder(

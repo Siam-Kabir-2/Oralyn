@@ -154,6 +154,7 @@ class _Instruction extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.control),
+        border: Border.all(color: AppColors.surfaceOutline),
         boxShadow: AppShadows.card,
       ),
       child: ListTile(

@@ -27,6 +27,7 @@ abstract final class AppColors {
   static const textMuted = Color(0xFF5B687D);
   static const disabled = Color(0xFF9AABBD);
   static const divider = Color(0xFFE3E8F1);
+  static const surfaceOutline = Color(0xFFCCD6E6);
   static const controlOutline = Color(0xFF77849C);
   static const success = Color(0xFF15803D);
   static const successSoft = Color(0xFFF0FDF4);

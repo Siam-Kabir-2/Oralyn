@@ -284,6 +284,7 @@ class _ResultIntroduction extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.feature),
+        border: Border.all(color: AppColors.surfaceOutline),
         boxShadow: AppShadows.card,
       ),
       child: Padding(

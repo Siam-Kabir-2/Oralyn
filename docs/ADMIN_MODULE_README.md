@@ -1,6 +1,6 @@
 # Admin module development contract
 
-For Md. Shahidur Rahman. Implement on `feature/admin-module` from the shared integration baseline. The current Flutter Admin landing is intentionally minimal; it grants no administrative operation.
+For Md. Shahidur Rahman. Implement on `feature/admin-module` from the shared integration baseline. The Flutter app directs users with a confirmed Admin role to the web portal.
 
 ## Purpose and existing architecture
 
@@ -12,7 +12,7 @@ The follow-up preference migration is `supabase/migrations/202611160001_review_d
 
 ## Trusted Admin authentication
 
-The Admin sign-in entry uses the same Clerk session as other roles. There is no public Admin registration. A trusted, separately authenticated operator must provision `profiles.application_role = 'admin'` for a known Clerk subject through a server-side administrative procedure. Do not expose the Supabase secret key, an Admin-provisioning RPC, or role updates to Flutter. The current `GET /me` returns the authoritative role and the Flutter landing recognizes `admin`, but every future Admin API must verify the Clerk identity **and** query the current database role before any privileged operation. Use a strict server-side Admin dependency, audit the resolved subject, and return 403 for non-Admins. Treat self-supplied `assigned_by`, `verified_by`, and similar fields as untrusted.
+Admins sign in through the web portal. A trusted, separately authenticated operator must provision `profiles.application_role = 'admin'` for a known Clerk subject through a server-side administrative procedure. Do not expose the Supabase secret key, an Admin-provisioning RPC, or role updates to Flutter. `GET /me` returns the authoritative role for mobile routing. Each Admin API must verify the Clerk identity **and** query the current database role before any privileged operation. Use a strict server-side Admin dependency, audit the resolved subject, and return 403 for non-Admins. Treat self-supplied `assigned_by`, `verified_by`, and similar fields as untrusted.
 
 ## Existing shared contracts
 

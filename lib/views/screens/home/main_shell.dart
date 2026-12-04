@@ -11,15 +11,9 @@ class MainShell extends StatefulWidget {
   const MainShell({
     super.key,
     this.initialIndex = 0,
-    this.connectionUnavailable = false,
-    this.connectionPending = false,
-    this.onRetryConnection,
     this.detailRouteFactory,
   });
   final int initialIndex;
-  final bool connectionUnavailable;
-  final bool connectionPending;
-  final VoidCallback? onRetryConnection;
   final RouteFactory? detailRouteFactory;
 
   @override
@@ -106,60 +100,11 @@ class _MainShellState extends State<MainShell> {
       },
       child: Scaffold(
         extendBody: false,
-        body: Column(children: [
-          if (widget.connectionUnavailable)
-            Material(
-              color: AppColors.warningSoft,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Row(children: [
-                    widget.connectionPending
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.cloud_off_outlined,
-                            color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        widget.connectionPending
-                            ? 'Connecting to the server. You can browse the app now.'
-                            : 'Server unavailable. Browse the app, then reconnect for private records and screening.',
-                        style: const TextStyle(fontSize: 12.5),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Retry connection',
-                      onPressed: widget.connectionPending
-                          ? null
-                          : widget.onRetryConnection,
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await _navigatorKeys[index]
-                            .currentState
-                            ?.pushNamed(AppRoutes.apiSettings);
-                        widget.onRetryConnection?.call();
-                      },
-                      child: const Text('Set up'),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-          Expanded(
-            child: IndexedStack(
-              index: index,
-              children: List.generate(4,
-                  (tabIndex) => _tabNavigators[tabIndex] ?? const SizedBox()),
-            ),
-          ),
-        ]),
+        body: IndexedStack(
+          index: index,
+          children: List.generate(
+              4, (tabIndex) => _tabNavigators[tabIndex] ?? const SizedBox()),
+        ),
         bottomNavigationBar: SafeArea(
           minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: SizedBox(

@@ -7,14 +7,16 @@ import 'package:oralyn/views/screens/auth/auth_screens.dart';
 import 'package:oralyn/views/screens/doctors/doctor_account_screens.dart';
 
 void main() {
-  testWidgets('role choice offers Doctor application and no Admin registration',
+  testWidgets('role choice offers only Patient and Doctor entry points',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AuthChoiceScreen()));
     expect(find.text('Continue as Patient'), findsOneWidget);
+    expect(find.text('Continue as Doctor'), findsOneWidget);
+    expect(find.text('Register as Patient'), findsOneWidget);
     expect(find.text('Apply as Doctor'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Admin sign in'), 200);
-    expect(find.text('Admin sign in'), findsOneWidget);
-    expect(find.text('Register as Admin'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Admin'), findsNothing);
   });
 
   testWidgets('Doctor messages shows a private assigned-case empty state',

@@ -61,6 +61,8 @@ flutter run --dart-define=ORALYN_API_BASE_URL=https://YOUR-CURRENT-TUNNEL.tryclo
 
 The existing Clerk development publishable key is the app default. For another Clerk application, supply the **public** key with `--dart-define=CLERK_PUBLISHABLE_KEY=...`. Do not supply a Clerk secret key.
 
+Mobile sign-in offers Patient and Doctor access. A signed-in account that `/me` identifies as an Admin is directed to the [existing web Admin Portal](https://github.com/Siam-Kabir-2/Oralyn/tree/oralyn-web/website/portal#admin-portal). To enable **Open Admin Portal** in the app, pass its deployed HTTPS URL with `--dart-define=ORALYN_ADMIN_PORTAL_URL=...` or the APK script's `-AdminPortalUrl` option. The browser authenticates separately. Builds with no portal URL show instructions to open it in a browser.
+
 On the development workstation, the repository path contains a space. Flutter's native-asset tooling has required the space-free `O:\` alias; run Flutter from `O:\` if the build fails because of the path. The local Flutter SDK is in ignored `.tooling/flutter/`. See [the manual testing guide](docs/PHASE4_MANUAL_TESTING.md) for device setup, synthetic accounts, Doctor verification, and the complete Patient-to-Doctor test sequence.
 
 ## Verification

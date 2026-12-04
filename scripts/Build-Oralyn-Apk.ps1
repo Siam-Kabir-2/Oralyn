@@ -3,7 +3,8 @@ param(
     [string]$FlutterPath,
     [switch]$NoPub,
     [switch]$VerifyOnly,
-    [string]$ApkPath
+    [string]$ApkPath,
+    [string]$AdminPortalUrl
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,6 +34,7 @@ if (-not $VerifyOnly) {
         try {
             $arguments = @('build', 'apk', '--release', '--no-tree-shake-icons')
             if ($NoPub) { $arguments += '--no-pub' }
+            if ($AdminPortalUrl) { $arguments += "--dart-define=ORALYN_ADMIN_PORTAL_URL=$AdminPortalUrl" }
             & $FlutterPath @arguments
             if ($LASTEXITCODE -ne 0) {
                 throw "Flutter APK build failed with exit code $LASTEXITCODE"

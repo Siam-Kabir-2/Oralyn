@@ -17,13 +17,11 @@ to the same project on 2026-11-14; its 13 assertions and the existing 26
 Phase 3C assertions both passed afterward. The current backend exposes the
 Doctor routes. The complete phone workflow remains for manual verification.
 
-Patient sign-in can browse general screens while the FastAPI role lookup is
-pending or unavailable. Unknown or Doctor sign-in shows connection settings
-and retry; it does not silently show a Patient workspace. Enter the current
-tunnel URL in **Screening server**, then retry. Doctor cases remain unavailable
-until the server confirms a verified Doctor role. Saved History refreshes
-without reopening the app. Sign-out returns to the Patient/Doctor/Admin
-choice screen.
+Mobile sign-in waits for FastAPI to confirm the account role. If role lookup
+fails, enter the current tunnel URL in **Screening server settings**, then
+retry. Doctor cases open after the server confirms a verified Doctor role.
+Saved History refreshes without reopening the app. Sign-out returns to the
+Patient/Doctor choice screen. An Admin account receives web portal instructions.
 
 The Doctor preference, Patient assignment, and case messaging migrations were
 applied to this development project. On 2026-11-17, all 88 rollback-only SQL
@@ -454,8 +452,9 @@ Patient A's saved screening has **Open messages** after assignment. The
 Doctor workspace has a **Messages** tab. Both can send text on an active case;
 Doctor access stops on suspension or revocation. There is no message approval,
 push notification, attachment, or emergency response workflow. Structured
-Doctor feedback remains separate from chat. Admin sign-in has no public
-registration or working Admin dashboard in this branch.
+Doctor feedback remains separate from chat. Use the web Admin Portal for
+administration. In a mobile build with `ORALYN_ADMIN_PORTAL_URL` configured,
+verify that an authenticated Admin can use **Open Admin Portal**.
 
 ## 10. Automated verification commands
 

@@ -17,38 +17,23 @@ class LoginScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _AuthScaffold(
-        eyebrow: role == 'doctor'
-            ? 'DOCTOR ACCESS'
-            : role == 'admin'
-                ? 'ADMIN ACCESS'
-                : 'PATIENT ACCESS',
-        title: role == 'admin'
-            ? 'Admin sign in'
-            : role == 'doctor'
-                ? 'Doctor sign in'
-                : 'Patient sign in',
+        eyebrow: role == 'doctor' ? 'DOCTOR ACCESS' : 'PATIENT ACCESS',
+        title: role == 'doctor' ? 'Doctor sign in' : 'Patient sign in',
         subtitle: sessionExpired
             ? 'Your session has ended. Sign in to continue.'
             : role == 'doctor'
                 ? 'Use your Oralyn account to access your professional workspace.'
-                : role == 'admin'
-                    ? 'Authorized administrators only.'
-                    : 'Sign in to continue your oral health journey.',
+                : 'Sign in to continue your oral health journey.',
         child: const ClerkErrorListener(child: ClerkSignInPanel()),
-        footer: role == 'admin'
-            ? const SizedBox.shrink()
-            : TextButton(
-                onPressed: () => Navigator.pushNamed(
-                    context,
-                    role == 'doctor'
-                        ? AppRoutes.doctorRegister
-                        : AppRoutes.register),
-                child: Text(
-                    role == 'doctor'
-                        ? 'New Doctor? Apply for verification'
-                        : 'New to Oralyn? Create account',
-                    style: const TextStyle(color: AppColors.teal)),
-              ),
+        footer: TextButton(
+          onPressed: () => Navigator.pushNamed(context,
+              role == 'doctor' ? AppRoutes.doctorRegister : AppRoutes.register),
+          child: Text(
+              role == 'doctor'
+                  ? 'New Doctor? Apply for verification'
+                  : 'New to Oralyn? Create account',
+              style: const TextStyle(color: AppColors.teal)),
+        ),
       );
 }
 
@@ -128,16 +113,6 @@ class AuthChoiceScreen extends StatelessWidget {
                 onPressed: () =>
                     Navigator.pushNamed(context, AppRoutes.doctorRegister),
                 child: const Text('Apply as Doctor'),
-              ),
-              const SizedBox(height: 24),
-              const Divider(),
-              Center(
-                child: TextButton.icon(
-                  onPressed: () =>
-                      Navigator.pushNamed(context, AppRoutes.adminLogin),
-                  icon: const Icon(Icons.admin_panel_settings_outlined),
-                  label: const Text('Admin sign in'),
-                ),
               ),
             ],
           ),

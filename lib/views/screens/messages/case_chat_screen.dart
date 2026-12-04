@@ -52,12 +52,14 @@ class CaseConversationsScreen extends StatefulWidget {
     super.key,
     required this.isDoctor,
     this.embedded = false,
+    this.active = true,
     this.service,
     this.onOpen,
   });
 
   final bool isDoctor;
   final bool embedded;
+  final bool active;
   final CaseMessageService? service;
   final ValueChanged<CaseConversation>? onOpen;
 
@@ -71,6 +73,14 @@ class _CaseConversationsScreenState extends State<CaseConversationsScreen> {
   late Future<List<CaseConversation>> conversations = service.conversations();
 
   void _refresh() => setState(() => conversations = service.conversations());
+
+  @override
+  void didUpdateWidget(covariant CaseConversationsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      conversations = service.conversations();
+    }
+  }
 
   @override
   void dispose() {
@@ -109,7 +119,8 @@ class _CaseConversationsScreenState extends State<CaseConversationsScreen> {
           return RefreshIndicator(
             onRefresh: () async {
               _refresh();
-              await conversations;
+              // The FutureBuilder presents any request error with a retry.
+              await conversations.then<void>((_) {}, onError: (Object _) {});
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),

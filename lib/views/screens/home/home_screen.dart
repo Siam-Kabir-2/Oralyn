@@ -8,6 +8,8 @@ import '../../../services/screening_history_service.dart';
 import '../../../services/screening_history_updates.dart';
 import '../../../services/review_request_service.dart';
 import '../../widgets/common/app_components.dart';
+import '../messages/patient_notifications_screen.dart';
+import '../profile/profile_screens.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.historyRepository});
@@ -34,6 +36,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() => history = repository.list());
   }
 
+  Future<ScreeningResult?> _findScreening(String id) async {
+    try {
+      return (await history).where((result) => result.id == id).firstOrNull;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   void dispose() {
     ScreeningHistoryUpdates.instance.removeListener(_refreshHistory);
@@ -48,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 112),
         children: [
-          const _HomeHeader(),
+          _HomeHeader(findScreening: _findScreening),
           const SizedBox(height: 22),
           _ScreeningHero(
             onTap: () => Navigator.pushNamed(context, AppRoutes.preparation),
@@ -196,32 +206,21 @@ class _NoRecentScreening extends StatelessWidget {
 }
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader();
+  const _HomeHeader({required this.findScreening});
+
+  final Future<ScreeningResult?> Function(String id) findScreening;
 
   @override
   Widget build(BuildContext context) {
-    final name = context.findAncestorWidgetOfExactType<ClerkAuth>() == null
+    final user = context.findAncestorWidgetOfExactType<ClerkAuth>() == null
         ? null
-        : ClerkAuth.userOf(context)?.name.trim();
+        : ClerkAuth.userOf(context);
+    final name = user?.name.trim();
     final displayName = name == null || name.isEmpty ? 'Oralyn member' : name;
     final parts = displayName.split(RegExp(r'\s+'));
     final initials = parts.take(2).map((part) => part[0]).join().toUpperCase();
     return Row(
       children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: const BoxDecoration(
-            color: AppColors.peachSoft,
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Text(initials,
-                style:
-                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-          ),
-        ),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,37 +232,34 @@ class _HomeHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ],
           ),
         ),
-        Container(
-          width: 43,
-          height: 43,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.divider),
+        const SizedBox(width: 8),
+        PatientNotificationsButton(
+          key: ValueKey(user?.id),
+          accountId: user?.id,
+          findScreening: findScreening,
+        ),
+        const SizedBox(width: 8),
+        IconButton.filledTonal(
+          tooltip: 'Profile',
+          onPressed: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(builder: (_) => const ProfileScreen()),
           ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              const Center(
-                  child: Icon(Icons.notifications_none_rounded, size: 21)),
-              Positioned(
-                right: 8,
-                top: 8,
-                child: Container(
-                  width: 6,
-                  height: 6,
-                  decoration: const BoxDecoration(
-                    color: AppColors.coral,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
+          style: IconButton.styleFrom(
+            backgroundColor: AppColors.peachSoft,
+            foregroundColor: AppColors.ink,
+            minimumSize: const Size.square(44),
+          ),
+          icon: Text(
+            initials,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ),
       ],

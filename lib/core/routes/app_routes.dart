@@ -189,6 +189,9 @@ class _AuthRoute extends StatelessWidget {
             },
           );
         }
+        if (routeName == AppRoutes.home) {
+          return KeyedSubtree(key: ValueKey(auth.user?.id), child: child);
+        }
         return child;
       },
       signedOutBuilder: (_, __) =>

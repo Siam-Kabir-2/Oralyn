@@ -4,7 +4,7 @@ import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../doctors/doctor_screens.dart';
 import '../history/history_screens.dart';
-import '../profile/profile_screens.dart';
+import '../messages/case_chat_screen.dart';
 import 'home_screen.dart';
 
 class MainShell extends StatefulWidget {
@@ -30,6 +30,7 @@ class _MainShellState extends State<MainShell> {
   late int index = widget.initialIndex.clamp(0, 3);
   final _navigatorKeys = List.generate(4, (_) => GlobalKey<NavigatorState>());
   final _tabNavigators = List<Widget?>.filled(4, null);
+  late final _chatActive = ValueNotifier(index == 3);
   late final _routeObservers = List.generate(
       4,
       (_) => _TabRouteObserver(() {
@@ -41,7 +42,6 @@ class _MainShellState extends State<MainShell> {
     HomeScreen(),
     HistoryScreen(),
     DoctorsScreen(),
-    ProfileScreen(),
   ];
 
   @override
@@ -59,6 +59,13 @@ class _MainShellState extends State<MainShell> {
         _tabNavigators[value] ??= _tabNavigator(value);
       });
     }
+    _chatActive.value = value == 3;
+  }
+
+  @override
+  void dispose() {
+    _chatActive.dispose();
+    super.dispose();
   }
 
   Widget _tabNavigator(int tabIndex) => Navigator(
@@ -68,7 +75,16 @@ class _MainShellState extends State<MainShell> {
             settings.name == Navigator.defaultRouteName
                 ? MaterialPageRoute<void>(
                     settings: settings,
-                    builder: (_) => pages[tabIndex],
+                    builder: (_) => tabIndex == 3
+                        ? ValueListenableBuilder<bool>(
+                            valueListenable: _chatActive,
+                            builder: (_, active, __) => CaseConversationsScreen(
+                              isDoctor: false,
+                              embedded: true,
+                              active: active,
+                            ),
+                          )
+                        : pages[tabIndex],
                   )
                 : widget.detailRouteFactory?.call(settings) ??
                     AppRoutes.onGenerateRoute(settings),
@@ -189,9 +205,9 @@ class _MainShellState extends State<MainShell> {
                           onTap: () => select(2),
                         ),
                         _NavItem(
-                          icon: Icons.person_outline_rounded,
-                          selectedIcon: Icons.person_rounded,
-                          label: 'Profile',
+                          icon: Icons.chat_bubble_outline_rounded,
+                          selectedIcon: Icons.chat_bubble_rounded,
+                          label: 'Chat',
                           selected: index == 3,
                           onTap: () => select(3),
                         ),

@@ -13,12 +13,11 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasClerk = context.findAncestorWidgetOfExactType<ClerkAuth>() != null;
-    return SafeArea(
-      child: ListView(
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile')),
+      body: ListView(
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 32),
         children: [
-          const AppHeader(title: 'Profile'),
-          const SizedBox(height: 20),
           Row(
             children: [
               Container(
@@ -167,11 +166,10 @@ class _ProfileSection extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w600, letterSpacing: .4),
             ),
             const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 children: items.asMap().entries.map((entry) {
                   return Column(

@@ -6,11 +6,14 @@ Oralyn is a Flutter app and FastAPI service for AI-assisted oral image screening
 
 | Path | Purpose |
 | --- | --- |
-| `lib/`, `test/`, `android/` | Flutter app and tests |
+| `lib/`, `assets/`, `test/` | Flutter source, assets, and tests |
+| `android/`, `web/` | Flutter platform targets |
+| `scripts/` | Android build and prerequisite checks |
 | [`oralyn-web`](https://github.com/Siam-Kabir-2/Oralyn/tree/oralyn-web/website/portal) | React patient, doctor, admin, and lab portals using the same FastAPI service |
 | `backend/` | FastAPI application, dependency lists, and backend tests |
 | `supabase/migrations/`, `supabase/tests/` | Versioned database SQL and authorization checks |
 | `docs/` | Architecture, security notes, and manual verification |
+| [`docs/archive/`](docs/archive/) | Historical project notes, screenshots, and static UI prototype |
 | `Start-Oralyn-Server.ps1` | Windows development launcher for FastAPI and a Cloudflare Quick Tunnel |
 
 The complete FastAPI **source** is in this repository under `backend/`. The separate `D:\oralyn-backend` directory used on the development workstation is a private runtime: it contains a Python virtual environment, model checkpoints, a local `.env`, and `cloudflared.exe`. Its older `main.py` is not the application launched by this repository. Do not commit the runtime directory, credentials, checkpoints, or patient images.
@@ -62,6 +65,8 @@ flutter run --dart-define=ORALYN_API_BASE_URL=https://YOUR-CURRENT-TUNNEL.tryclo
 
 The existing Clerk development publishable key is the app default. For another Clerk application, supply the **public** key with `--dart-define=CLERK_PUBLISHABLE_KEY=...`. Do not supply a Clerk secret key.
 
+Admins use the web portal. An account that `/me` identifies as an Admin sees web sign-in instructions in the mobile app. Set `--dart-define=ORALYN_ADMIN_PORTAL_URL=<deployed HTTPS URL>` on the Flutter build command to enable **Open Admin Portal**.
+
 On the development workstation, the repository path contains a space. Flutter's native-asset tooling has required the space-free `O:\` alias; run Flutter from `O:\` if the build fails because of the path. The local Flutter SDK is in ignored `.tooling/flutter/`. See [the manual testing guide](docs/PHASE4_MANUAL_TESTING.md) for device setup, synthetic accounts, Doctor verification, and the complete Patient-to-Doctor test sequence.
 
 ## Verification
@@ -82,9 +87,11 @@ The backend tests use synthetic images and mocked inference. The checkpoint smok
 Build and verify an Android APK with the guarded script:
 
 ```powershell
-.\scripts\Build-Oralyn-Apk.ps1 -BuildRoot O:\ -NoPub
+.\scripts\Build-Oralyn-Apk.ps1 -BuildRoot O:\ -FlutterPath 'O:\.tooling\flutter\bin\flutter.bat' -NoPub
 ```
 
-On another workstation, omit `-BuildRoot O:\` if the repository path works with Flutter and omit `-NoPub` until dependencies have been fetched. The script builds with the complete Material Icons font and rejects an APK missing `flutter_assets` or its font. It writes `build/app/outputs/flutter-apk/app-release.apk`. The current development release uses an Android debug signing certificate and is not suitable for production distribution.
+On the development workstation, `O:\` provides a space-free path to `D:\System Project`. If `O:` is available, create the alias with `subst O: 'D:\System Project'`. Run Flutter tests from `O:\` using `O:\.tooling\flutter\bin\flutter.bat test`. After leaving `O:\`, remove a temporary alias with `subst O: /d`.
+
+On another workstation, use your Flutter installation and omit `-BuildRoot O:\` if the repository path works with Flutter. Omit `-NoPub` until dependencies have been fetched. The script builds with the complete Material Icons font and rejects an APK missing `flutter_assets` or its font. It writes `build/app/outputs/flutter-apk/app-release.apk`. The current development release uses an Android debug signing certificate and is not suitable for production distribution.
 
 For architecture and security context, see [the design](docs/ARCHITECTURE_DESIGN.md), [backend report](docs/PHASE2_BACKEND.md), and [manual testing guide](docs/PHASE4_MANUAL_TESTING.md).

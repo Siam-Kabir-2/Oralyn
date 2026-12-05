@@ -230,7 +230,7 @@ The backend explicitly selects CPU inference with `torch.device("cpu")`.
 
 ### 6.3 Static web prototype
 
-`oralyn-web-prototype/dist/` contains `index.html`, `styles.css`, `app.js`, and an SVG asset. It provides eight visual states: home, capture, analyzing, result, history, saved detail, care, and profile. Its JavaScript only switches screens, updates URL hashes, injects icons, and shows toast messages. It contains no API request or persistence logic.
+[The static UI prototype](oralyn-web-prototype/dist/index.html) contains `index.html`, `styles.css`, `app.js`, and an SVG asset. It provides eight visual states: home, capture, analyzing, result, history, saved detail, care, and profile. Its JavaScript only switches screens, updates URL hashes, injects icons, and shows toast messages. It contains no API request or persistence logic.
 
 **Inferred:** The visual prototype appears to be a design reference for the later Flutter home/navigation/result redesign because its information architecture and wording closely match current Flutter changes. No surviving document explicitly confirms that design handoff.
 

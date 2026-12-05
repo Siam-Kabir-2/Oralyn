@@ -5,6 +5,8 @@ import 'package:oralyn/core/theme/app_theme.dart';
 import 'package:oralyn/data/mock/mock_data.dart';
 import 'package:oralyn/models/screening_session.dart';
 import 'package:oralyn/views/screens/home/main_shell.dart';
+import 'package:oralyn/views/screens/messages/case_chat_screen.dart';
+import 'package:oralyn/views/screens/profile/profile_screens.dart';
 import 'package:oralyn/views/screens/result/result_screens.dart';
 
 void main() {
@@ -42,10 +44,12 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Case messages'), findsOneWidget);
+    final notifications = tester.getRect(find.byTooltip('Notifications'));
+    final profile = tester.getRect(find.byTooltip('Open profile'));
+    expect(notifications.right, lessThanOrEqualTo(profile.left));
     final screening = tester.getRect(find.byTooltip('Start a screening'));
     var previousCenter = 0.0;
-    for (final label in ['Home', 'History', 'Care', 'Profile']) {
+    for (final label in ['Home', 'History', 'Care', 'Chat']) {
       final tab = tester.getRect(find.text(label).last);
       expect(tab.center.dx, greaterThan(previousCenter));
       expect(tab.right, lessThan(screening.left));
@@ -81,6 +85,41 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('patient header opens notifications and profile, tab opens chat',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: const MainShell(),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Open profile'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(find.text('Chat'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Sign in to view notifications'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    final chat = tester
+        .widget<CaseConversationsScreen>(find.byType(CaseConversationsScreen));
+    expect(chat.isDoctor, isFalse);
+    expect(chat.embedded, isTrue);
+    expect(chat.active, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Open profile'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('home care cards share a grid and text alignment',
@@ -132,7 +171,7 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Care'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Chat'), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

@@ -13,12 +13,12 @@ import '../../../services/review_request_service.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/artwork_stage.dart';
 import '../../widgets/common/paper_surface.dart';
-import '../messages/case_chat_screen.dart';
+import '../messages/patient_notifications_screen.dart';
+import '../profile/profile_screens.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.historyRepository, this.onProfileTap});
+  const HomeScreen({super.key, this.historyRepository});
   final ScreeningHistoryRepository? historyRepository;
-  final VoidCallback? onProfileTap;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -48,6 +48,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _refreshHistory() {
     if (mounted) setState(() => history = _forScrollSection(repository.list()));
+  }
+
+  Future<ScreeningResult?> _findScreening(String id) async {
+    try {
+      return (await history).where((result) => result.id == id).firstOrNull;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _refresh() async {
@@ -82,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.fromLTRB(
                     AppSpace.page, AppSpace.gap, AppSpace.page, AppSpace.large),
                 children: [
-                  _HomeHeader(onProfileTap: widget.onProfileTap),
+                  _HomeHeader(findScreening: _findScreening),
                   const SizedBox(height: AppSpace.section),
                   _ScreeningHero(
                     onTap: () =>
@@ -244,14 +252,16 @@ class _ActivityMessage extends StatelessWidget {
 }
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({this.onProfileTap});
-  final VoidCallback? onProfileTap;
+  const _HomeHeader({required this.findScreening});
+
+  final Future<ScreeningResult?> Function(String id) findScreening;
 
   @override
   Widget build(BuildContext context) {
-    final name = context.findAncestorWidgetOfExactType<ClerkAuth>() == null
+    final user = context.findAncestorWidgetOfExactType<ClerkAuth>() == null
         ? null
-        : ClerkAuth.userOf(context)?.name.trim();
+        : ClerkAuth.userOf(context);
+    final name = user?.name.trim();
     final greeting = name == null || name.isEmpty
         ? 'Welcome to Oralyn'
         : 'Welcome back, ${name.split(RegExp(r'\s+')).first}';
@@ -264,25 +274,24 @@ class _HomeHeader extends StatelessWidget {
             const OralynLogo(size: 36),
             const SizedBox(width: 10),
             Expanded(child: Text('Oralyn', style: type.titleLarge)),
-            IconButton(
-              tooltip: 'Case messages',
-              style: IconButton.styleFrom(
-                backgroundColor: AppColors.illustrationWash,
-                foregroundColor: AppColors.ink,
-                minimumSize: const Size(48, 48),
-              ),
-              onPressed: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const CaseConversationsScreen(isDoctor: false),
-              )),
-              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 21),
+            PatientNotificationsButton(
+              key: ValueKey(user?.id),
+              accountId: user?.id,
+              findScreening: findScreening,
             ),
-            if (onProfileTap != null)
-              IconButton(
-                  tooltip: 'Open profile',
-                  onPressed: onProfileTap,
-                  icon: const Icon(Icons.account_circle_outlined),
-                  color: AppColors.primaryDark),
+            IconButton(
+              tooltip: 'Open profile',
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(),
+                    body: const ProfileScreen(),
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.account_circle_outlined),
+              color: AppColors.primaryDark,
+            ),
           ],
         ),
         const SizedBox(height: AppSpace.section),

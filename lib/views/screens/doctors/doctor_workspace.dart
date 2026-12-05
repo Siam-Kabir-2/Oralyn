@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/routes/app_routes.dart';
 import '../../widgets/common/app_components.dart';
@@ -54,9 +55,21 @@ String _caseStatus(Object? status) => switch (status) {
     };
 
 class RoleHomeScreen extends StatefulWidget {
-  const RoleHomeScreen({super.key, this.caseService, this.preferredRole});
+  const RoleHomeScreen({
+    super.key,
+    this.caseService,
+    this.preferredRole,
+    this.openDoctorApplication = false,
+    this.onDoctorApplicationBack,
+    this.adminPortalUrl =
+        const String.fromEnvironment('ORALYN_ADMIN_PORTAL_URL'),
+  });
+
   final DoctorCaseService? caseService;
   final String? preferredRole;
+  final bool openDoctorApplication;
+  final VoidCallback? onDoctorApplicationBack;
+  final String adminPortalUrl;
   @override
   State<RoleHomeScreen> createState() => _RoleHomeScreenState();
 }
@@ -74,31 +87,29 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
   Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
         future: profile,
         builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            final retry = () => setState(() {
-                  profile = service.profile();
-                });
-            if (widget.preferredRole == 'patient') {
-              return MainShell(
-                connectionUnavailable: true,
-                connectionPending: !snapshot.hasError,
-                onRetryConnection: retry,
-              );
-            }
+          final value = snapshot.data;
+          final role = value?['application_role'];
+          final pending = snapshot.connectionState != ConnectionState.done;
+          if (pending ||
+              (role != 'patient' &&
+                  role != 'doctor' &&
+                  role != 'admin' &&
+                  role != 'lab_staff')) {
             return _RoleConnectionScreen(
               preferredRole: widget.preferredRole,
-              pending: !snapshot.hasError,
-              retry: retry,
+              pending: pending,
+              retry: () => setState(() {
+                profile = service.profile();
+              }),
             );
           }
-          final value = snapshot.data!;
-          final role = value['application_role'];
           if (role == 'admin') {
-            return const _WebAccessScreen(
+            return _WebAccessScreen(
               title: 'Admin access',
               icon: Icons.admin_panel_settings_outlined,
               message:
                   'Open the Oralyn web portal and sign in as Admin to manage accounts and consultation fees.',
+              portalUrl: widget.adminPortalUrl,
             );
           }
           if (role == 'lab_staff') {
@@ -110,7 +121,7 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
             );
           }
           if (role == 'doctor') {
-            final doctor = value['doctor_profiles'] as Map<String, dynamic>?;
+            final doctor = value!['doctor_profiles'] as Map<String, dynamic>?;
             final state =
                 doctor?['verification_state'] as String? ?? 'unavailable';
             return state == 'verified'
@@ -120,6 +131,10 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
                     refresh: () => setState(() {
                           profile = service.profile();
                         }));
+          }
+          if (widget.openDoctorApplication) {
+            return DoctorApplicationScreen(
+                onBack: widget.onDoctorApplicationBack);
           }
           if (widget.preferredRole == 'doctor') {
             return Scaffold(
@@ -154,34 +169,6 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
                           ),
                         ]))));
           }
-          if (widget.preferredRole == 'admin') {
-            return Scaffold(
-                appBar: AppBar(actions: [
-                  IconButton(
-                    tooltip: 'Sign out',
-                    icon: const Icon(Icons.logout),
-                    onPressed: () async {
-                      await ClerkAuth.of(context, listen: false).signOut();
-                      if (context.mounted)
-                        Navigator.pushNamedAndRemoveUntil(
-                            context, AppRoutes.authChoice, (_) => false);
-                    },
-                  )
-                ]),
-                body: Center(
-                    child: Padding(
-                        padding: const EdgeInsets.all(22),
-                        child:
-                            Column(mainAxisSize: MainAxisSize.min, children: [
-                          const Text(
-                              'Admin access is not assigned to this account.'),
-                          TextButton(
-                            onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                                context, AppRoutes.home, (_) => false),
-                            child: const Text('Continue as Patient'),
-                          ),
-                        ]))));
-          }
           return const MainShell();
         },
       );
@@ -200,13 +187,16 @@ class _RoleConnectionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final workspace = preferredRole == 'doctor'
-        ? 'Doctor workspace'
-        : preferredRole == 'admin'
-            ? 'Admin access'
-            : 'Your workspace';
+    final workspace =
+        preferredRole == 'doctor' ? 'Doctor workspace' : 'Your workspace';
     return Scaffold(
-      appBar: AppBar(title: Text(workspace)),
+      appBar: AppBar(title: Text(workspace), actions: [
+        IconButton(
+          tooltip: 'Sign out',
+          icon: const Icon(Icons.logout),
+          onPressed: () => _signOut(context),
+        ),
+      ]),
       body: PageList(maxWidth: 520, children: [
         PageStateCard(
           icon: preferredRole == 'doctor'
@@ -215,7 +205,7 @@ class _RoleConnectionScreen extends StatelessWidget {
           title: pending ? 'Checking account access' : 'Connect to continue',
           description: pending
               ? 'Oralyn is checking your role with the screening server.'
-              : 'The screening server could not confirm your account role. Check its URL, then retry. Doctor cases remain private until your verified role is confirmed.',
+              : 'The screening server could not confirm your account role. Check its URL, then retry.',
           action: pending
               ? const CircularProgressIndicator()
               : FilledButton.icon(
@@ -233,20 +223,6 @@ class _RoleConnectionScreen extends StatelessWidget {
             },
             icon: const Icon(Icons.settings_ethernet),
             label: const Text('Screening server settings'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => MainShell(
-                    connectionUnavailable: true,
-                    onRetryConnection: () {
-                      Navigator.of(context).pop();
-                      retry();
-                    },
-                  ),
-                )),
-            child: const Text('Browse general app'),
           ),
         ],
       ]),
@@ -907,54 +883,99 @@ class _DoctorStatusScreen extends StatelessWidget {
       ]));
 }
 
+Future<void> _signOut(BuildContext context) async {
+  try {
+    await ClerkAuth.of(context, listen: false).signOut();
+    if (context.mounted) {
+      Navigator.of(context, rootNavigator: true)
+          .pushNamedAndRemoveUntil(AppRoutes.authChoice, (_) => false);
+    }
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not sign out. Please try again.')),
+      );
+    }
+  }
+}
+
 class _WebAccessScreen extends StatelessWidget {
   const _WebAccessScreen({
     required this.title,
     required this.message,
     required this.icon,
+    this.portalUrl,
   });
 
   final String title;
   final String message;
   final IconData icon;
+  final String? portalUrl;
 
-  Future<void> _signOut(BuildContext context) async {
-    await ClerkAuth.of(context, listen: false).signOut();
+  Uri? get _portalUri {
+    final uri = Uri.tryParse(portalUrl?.trim() ?? '');
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.authority.contains('@') ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      return null;
+    }
+    return uri;
+  }
+
+  Future<void> _openPortal(BuildContext context, Uri uri) async {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // Use the same feedback when no browser is available.
+    }
     if (context.mounted) {
-      Navigator.pushNamedAndRemoveUntil(
-          context, AppRoutes.authChoice, (_) => false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the Admin Portal.')),
+      );
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: PageList(maxWidth: 520, children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpace.section),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PageIntro(
-                    icon: icon,
-                    title: 'Continue on the web',
-                    description: message,
+  Widget build(BuildContext context) {
+    final portal = _portalUri;
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: PageList(maxWidth: 520, children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.section),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PageIntro(
+                  icon: icon,
+                  title: 'Continue on the web',
+                  description: message,
+                ),
+                const SizedBox(height: AppSpace.medium),
+                if (portal != null) ...[
+                  FilledButton.icon(
+                    onPressed: () => _openPortal(context, portal),
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('Open Admin Portal'),
                   ),
-                  const SizedBox(height: AppSpace.medium),
-                  const Divider(),
                   const SizedBox(height: AppSpace.small),
-                  OutlinedButton.icon(
-                    onPressed: () => _signOut(context),
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Sign out'),
-                  ),
                 ],
-              ),
+                OutlinedButton.icon(
+                  onPressed: () => _signOut(context),
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('Sign out'),
+                ),
+              ],
             ),
           ),
-        ]),
-      );
+        ),
+      ]),
+    );
+  }
 }
 
 class DoctorCaseScreen extends StatefulWidget {

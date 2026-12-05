@@ -192,12 +192,6 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
                   label: 'Apply as Doctor',
                   onPressed: () => _open(AppRoutes.doctorRegister),
                 ),
-                const SizedBox(height: AppSpace.small),
-                _ProfessionalOption(
-                  icon: Icons.admin_panel_settings_outlined,
-                  label: 'Admin sign in',
-                  onPressed: () => _open(AppRoutes.adminLogin),
-                ),
               ],
             ),
           ),
@@ -233,31 +227,23 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
             ),
           ),
         _ => _PanelContent(
-            title: switch (_route) {
-              AppRoutes.adminLogin => 'Admin sign in',
-              AppRoutes.doctorLogin => 'Doctor sign in',
-              _ => 'Welcome back',
-            },
-            message: switch (_route) {
-              AppRoutes.adminLogin =>
-                'Sign in with your authorized Admin account.',
-              AppRoutes.doctorLogin =>
-                'Access your cases and clinical reviews.',
-              _ => 'Sign in to access your screenings and care.',
-            },
-            footer: _route == AppRoutes.adminLogin
-                ? null
-                : TextButton(
-                    onPressed: () => _open(_route == AppRoutes.doctorLogin
-                        ? AppRoutes.doctorRegister
-                        : AppRoutes.register),
-                    child: Text(
-                      _route == AppRoutes.doctorLogin
-                          ? 'Apply as Doctor'
-                          : 'Create a patient account',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+            title: _route == AppRoutes.doctorLogin
+                ? 'Doctor sign in'
+                : 'Welcome back',
+            message: _route == AppRoutes.doctorLogin
+                ? 'Access your cases and clinical reviews.'
+                : 'Sign in to access your screenings and care.',
+            footer: TextButton(
+              onPressed: () => _open(_route == AppRoutes.doctorLogin
+                  ? AppRoutes.doctorRegister
+                  : AppRoutes.register),
+              child: Text(
+                _route == AppRoutes.doctorLogin
+                    ? 'Apply as Doctor'
+                    : 'Create a patient account',
+                textAlign: TextAlign.center,
+              ),
+            ),
             child: const PasswordSignInForm(),
           ),
       };
@@ -517,7 +503,7 @@ class _Welcome extends StatelessWidget {
                         const SizedBox(height: AppSpace.micro),
                         TextButton(
                           onPressed: onProfessionalAccess,
-                          child: const Text('Doctor and Admin access'),
+                          child: const Text('Doctor access'),
                         ),
                       ],
                     ),

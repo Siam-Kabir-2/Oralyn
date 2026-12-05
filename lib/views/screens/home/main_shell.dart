@@ -7,22 +7,16 @@ import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/tab_transition.dart';
 import '../doctors/doctor_screens.dart';
 import '../history/history_screens.dart';
-import '../profile/profile_screens.dart';
+import '../messages/case_chat_screen.dart';
 import 'home_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({
     super.key,
     this.initialIndex = 0,
-    this.connectionUnavailable = false,
-    this.connectionPending = false,
-    this.onRetryConnection,
     this.detailRouteFactory,
   });
   final int initialIndex;
-  final bool connectionUnavailable;
-  final bool connectionPending;
-  final VoidCallback? onRetryConnection;
   final RouteFactory? detailRouteFactory;
 
   @override
@@ -33,6 +27,7 @@ class _MainShellState extends State<MainShell> {
   late int index = widget.initialIndex.clamp(0, 3);
   final _navigatorKeys = List.generate(4, (_) => GlobalKey<NavigatorState>());
   final _tabNavigators = List<Widget?>.filled(4, null);
+  late final _chatActive = ValueNotifier(index == 3);
   late final _routeObservers = List.generate(
       4,
       (_) => _TabRouteObserver(() {
@@ -40,11 +35,10 @@ class _MainShellState extends State<MainShell> {
               if (mounted) setState(() {});
             });
           }));
-  late final pages = [
-    HomeScreen(onProfileTap: () => select(3)),
-    const HistoryScreen(),
-    const DoctorsScreen(),
-    const ProfileScreen(),
+  static const pages = [
+    HomeScreen(),
+    HistoryScreen(),
+    DoctorsScreen(),
   ];
 
   @override
@@ -62,6 +56,13 @@ class _MainShellState extends State<MainShell> {
         _tabNavigators[value] ??= _tabNavigator(value);
       });
     }
+    _chatActive.value = value == 3;
+  }
+
+  @override
+  void dispose() {
+    _chatActive.dispose();
+    super.dispose();
   }
 
   Widget _tabNavigator(int tabIndex) => Navigator(
@@ -71,7 +72,16 @@ class _MainShellState extends State<MainShell> {
             settings.name == Navigator.defaultRouteName
                 ? MaterialPageRoute<void>(
                     settings: settings,
-                    builder: (_) => pages[tabIndex],
+                    builder: (_) => tabIndex == 3
+                        ? ValueListenableBuilder<bool>(
+                            valueListenable: _chatActive,
+                            builder: (_, active, __) => CaseConversationsScreen(
+                              isDoctor: false,
+                              embedded: true,
+                              active: active,
+                            ),
+                          )
+                        : pages[tabIndex],
                   )
                 : widget.detailRouteFactory?.call(settings) ??
                     AppRoutes.onGenerateRoute(settings),
@@ -93,63 +103,14 @@ class _MainShellState extends State<MainShell> {
       },
       child: Scaffold(
         extendBody: false,
-        body: Column(children: [
-          if (widget.connectionUnavailable)
-            Material(
-              color: AppColors.warningSoft,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Row(children: [
-                    widget.connectionPending
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.cloud_off_outlined,
-                            color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        widget.connectionPending
-                            ? 'Connecting to the server. You can browse the app now.'
-                            : 'Server unavailable. Browse the app, then reconnect for private records and screening.',
-                        style: const TextStyle(fontSize: 12.5),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Retry connection',
-                      onPressed: widget.connectionPending
-                          ? null
-                          : widget.onRetryConnection,
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await _navigatorKeys[index]
-                            .currentState
-                            ?.pushNamed(AppRoutes.apiSettings);
-                        widget.onRetryConnection?.call();
-                      },
-                      child: const Text('Set up'),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-          Expanded(
-            child: TabTransition(
-              index: index,
-              child: IndexedStack(
-                index: index,
-                children: List.generate(4,
-                    (tabIndex) => _tabNavigators[tabIndex] ?? const SizedBox()),
-              ),
-            ),
+        body: TabTransition(
+          index: index,
+          child: IndexedStack(
+            index: index,
+            children: List.generate(
+                4, (tabIndex) => _tabNavigators[tabIndex] ?? const SizedBox()),
           ),
-        ]),
+        ),
         bottomNavigationBar: _PatientNavigation(
           selectedIndex: index,
           onSelect: select,
@@ -188,7 +149,7 @@ class _PatientNavigation extends StatelessWidget {
     (Icons.home_outlined, Icons.home_rounded, 'Home'),
     (Icons.history_outlined, Icons.history_rounded, 'History'),
     (Icons.medical_services_outlined, Icons.medical_services_rounded, 'Care'),
-    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+    (Icons.chat_bubble_outline_rounded, Icons.chat_bubble_rounded, 'Chat'),
   ];
 
   final int selectedIndex;

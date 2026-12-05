@@ -185,7 +185,6 @@ void main() {
       (AppRoutes.forgotPassword, 'Reset password'),
       (AppRoutes.doctorLogin, 'Doctor sign in'),
       (AppRoutes.doctorRegister, 'Create a Doctor account'),
-      (AppRoutes.adminLogin, 'Admin sign in'),
     ]) {
       await tester.pumpWidget(_app(auth, initialRoute: path));
       await tester.pumpAndSettle();
@@ -194,11 +193,16 @@ void main() {
     }
     expect(find.text('Create a patient account'), findsNothing);
 
+    await tester.pumpWidget(_app(auth, initialRoute: '/admin/login'));
+    await tester.pumpAndSettle();
+    expect(find.text('Admin sign in'), findsNothing);
+    expect(find.text('Doctor access'), findsOneWidget);
+
     // A signed-out protected route still uses the same authentication entry.
     await tester.pumpWidget(_app(auth, initialRoute: AppRoutes.doctorApply));
     await tester.pumpAndSettle();
     final backdrop = tester.element(find.byType(AuthBackdrop));
-    await tester.tap(find.text('Doctor and Admin access'));
+    await tester.tap(find.text('Doctor access'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Apply as Doctor'));
     await tester.pumpAndSettle();

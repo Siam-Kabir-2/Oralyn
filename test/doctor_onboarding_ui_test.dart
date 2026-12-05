@@ -25,13 +25,13 @@ void main() {
       home: const AuthChoiceScreen(),
     ));
 
-    final access = find.text('Doctor and Admin access');
+    final access = find.text('Doctor access');
     await tester.ensureVisible(access);
     await tester.tap(access);
     await tester.pumpAndSettle();
     expect(find.text('Continue as Doctor'), findsOneWidget);
     expect(find.text('Apply as Doctor'), findsOneWidget);
-    expect(find.text('Admin sign in'), findsOneWidget);
+    expect(find.text('Admin sign in'), findsNothing);
     expect(find.text('Register as Admin'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.binding.handlePopRoute();

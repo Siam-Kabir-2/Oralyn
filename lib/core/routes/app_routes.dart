@@ -30,7 +30,6 @@ abstract final class AppRoutes {
   static const doctorApply = '/doctor/apply';
   static const doctorProfile = '/doctor/profile';
   static const doctorMessages = '/doctor/messages';
-  static const adminLogin = '/admin/login';
   static const forgotPassword = '/forgot-password';
   static const home = '/home';
   static const preparation = '/screening/preparation';
@@ -60,10 +59,10 @@ abstract final class AppRoutes {
       register ||
       doctorLogin ||
       doctorRegister ||
-      adminLogin ||
       forgotPassword =>
         null,
-      doctorApply => const DoctorApplicationScreen(),
+      doctorApply => const RoleHomeScreen(
+          preferredRole: 'doctor', openDoctorApplication: true),
       doctorProfile => const DoctorProfileScreen(),
       doctorMessages => const DoctorMessagesScreen(),
       home => RoleHomeScreen(
@@ -184,7 +183,6 @@ class _AuthRoute extends StatelessWidget {
     final isAuthRoute = routeName == AppRoutes.authChoice ||
         routeName == AppRoutes.doctorLogin ||
         routeName == AppRoutes.doctorRegister ||
-        routeName == AppRoutes.adminLogin ||
         routeName == AppRoutes.login ||
         routeName == AppRoutes.register ||
         routeName == AppRoutes.forgotPassword;
@@ -197,28 +195,36 @@ class _AuthRoute extends StatelessWidget {
         if (!active) {
           return const ExpiredSessionScreen();
         }
-        if (routeName == AppRoutes.doctorRegister ||
-            routeName == AppRoutes.doctorApply) {
-          if (!localDoctorRegistration) return const DoctorApplicationScreen();
+        if (routeName == AppRoutes.doctorRegister) {
           void leaveApplication() => Navigator.of(context, rootNavigator: true)
               .pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+          final application = RoleHomeScreen(
+            key: ValueKey(auth.user?.id),
+            preferredRole: 'doctor',
+            openDoctorApplication: true,
+            onDoctorApplicationBack:
+                localDoctorRegistration ? leaveApplication : null,
+          );
+          if (!localDoctorRegistration) return application;
           return PopScope<Object?>(
             canPop: false,
             onPopInvokedWithResult: (didPop, _) {
               if (!didPop) leaveApplication();
             },
-            child: DoctorApplicationScreen(onBack: leaveApplication),
+            child: application,
           );
         }
         if (isAuthRoute) {
           return _SignedInHomeRedirect(
             preferredRole: switch (routeName) {
               AppRoutes.doctorLogin => 'doctor',
-              AppRoutes.adminLogin => 'admin',
               AppRoutes.login || AppRoutes.register => 'patient',
               _ => null,
             },
           );
+        }
+        if (routeName == AppRoutes.home || routeName == AppRoutes.doctorApply) {
+          return KeyedSubtree(key: ValueKey(auth.user?.id), child: child!);
         }
         return child!;
       },

@@ -8,8 +8,9 @@ $backendRoot = $RuntimeRoot
 $backendSource = Join-Path $PSScriptRoot 'backend'
 $pythonPath = Join-Path $backendRoot '.venv\Scripts\python.exe'
 $cloudflaredPath = Join-Path $backendRoot 'cloudflared.exe'
-$serverOutput = Join-Path $PSScriptRoot 'oralyn-server.log'
-$serverError = Join-Path $PSScriptRoot 'oralyn-server-error.log'
+$logDirectory = Join-Path $PSScriptRoot '.local\logs'
+$serverOutput = Join-Path $logDirectory 'oralyn-server.log'
+$serverError = Join-Path $logDirectory 'oralyn-server-error.log'
 
 if (-not (Test-Path -LiteralPath $pythonPath)) {
     throw "Backend Python was not found at $pythonPath"
@@ -38,6 +39,7 @@ if (-not $env:CLERK_ISSUER) {
     $env:CLERK_ISSUER = 'https://balanced-mammal-1206.clerk.accounts.dev'
 }
 
+New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
 Write-Host 'Starting the Oralyn FastAPI model server...'
 $server = Start-Process `
     -FilePath $pythonPath `

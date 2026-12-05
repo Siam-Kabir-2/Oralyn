@@ -112,7 +112,39 @@ export function createApi(origin, getToken, fetchRequest = fetch, { adminProof, 
       if (kind !== 'original' && kind !== 'gradcam') throw new Error('Unknown image type.');
       return request(`${screeningPath(id)}/assets/${kind}`, { signal, binary: true });
     },
-    saveScreening(file, idempotencyKey) {
+    async saveScreening(file, idempotencyKey) {
+      if (file.size > 4_000_000 && file.size <= 10 * 1024 * 1024) {
+        let grant;
+        try {
+          grant = await request('/screenings/uploads', {
+            method: 'POST', body: { byte_size: file.size, idempotency_key: idempotencyKey },
+          });
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 404) throw error;
+        }
+        if (grant) {
+          if (grant.saved) return grant.saved;
+          const url = new URL(grant.upload_url);
+          if (url.protocol !== 'https:' || url.username || url.password || url.hash
+              || !url.pathname.startsWith('/storage/v1/object/upload/sign/screening-upload-staging/')
+              || !url.searchParams.get('token') || typeof grant.ticket !== 'string') {
+            throw new Error('Unable to authorize the private image upload.');
+          }
+          let uploaded;
+          try {
+            uploaded = await fetchRequest(url.href, {
+              method: 'PUT', body: file, headers: { 'Content-Type': 'application/octet-stream' },
+              credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+            });
+          } catch {
+            throw new Error('Unable to upload the image. Check your connection and try again.');
+          }
+          if (!uploaded.ok) throw new ApiError(uploaded.status, 'Private image upload failed. Try again.');
+          return request('/screenings/uploads/complete', {
+            method: 'POST', body: { ticket: grant.ticket },
+          });
+        }
+      }
       const body = new FormData();
       body.set('image', file);
       body.set('idempotency_key', idempotencyKey);

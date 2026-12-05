@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile, gettempdir
 from urllib.parse import quote, urlsplit
 
 import httpx
+from app.services.screening_metrics import emit
 
 PART_BYTES = 48_000_000
 
@@ -41,7 +42,7 @@ CHECKPOINTS = (
 )
 
 
-def _download(checkpoint, target, client, bucket):
+def _download(checkpoint, target, client, bucket, *, metrics=False):
     digest = sha256()
     with NamedTemporaryFile(dir=target.parent, delete=False) as file:
         staged = Path(file.name)
@@ -58,6 +59,9 @@ def _download(checkpoint, target, client, bucket):
                             raise ValueError("Checkpoint part is larger than expected")
                         digest.update(data)
                         file.write(data)
+                    if metrics:
+                        emit("oralyn_checkpoint_part", bytes=received,
+                             cache_hit=response.headers.get("cf-cache-status", "").upper() == "HIT")
                 if received != expected_size:
                     raise ValueError("Checkpoint part is incomplete")
         if digest.hexdigest() != checkpoint.digest:
@@ -88,5 +92,7 @@ def resolve_checkpoint_directory(settings):
         for checkpoint in CHECKPOINTS:
             target = directory / checkpoint.name
             if not checkpoint.matches(target):
-                _download(checkpoint, target, client, bucket)
+                _download(checkpoint, target, client, bucket, metrics=settings.screening_metrics)
+            elif settings.screening_metrics:
+                emit("oralyn_checkpoint_disk_hit", bytes=checkpoint.size)
     return directory

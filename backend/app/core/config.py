@@ -37,12 +37,16 @@ class Settings:
     api_root_path: str = ""
     lazy_screening: bool = False
     model_storage_bucket: str = ""
+    upload_ticket_key: str = field(default="", repr=False)
+    screening_metrics: bool = False
 
     def __post_init__(self) -> None:
         if "*" in self.web_origins:
             raise ValueError("ORALYN_WEB_ORIGINS must contain explicit browser origins")
         if self.api_root_path not in ("", "/api"):
             raise ValueError("ORALYN_API_ROOT_PATH must be empty or /api")
+        if self.upload_ticket_key and len(self.upload_ticket_key.encode("utf-8")) < 32:
+            raise ValueError("ORALYN_UPLOAD_TICKET_KEY requires at least 32 bytes")
 
     @property
     def max_request_bytes(self) -> int:
@@ -85,6 +89,8 @@ class Settings:
             api_root_path=os.getenv("ORALYN_API_ROOT_PATH", ""),
             lazy_screening=os.getenv("ORALYN_LAZY_SCREENING") == "1",
             model_storage_bucket=os.getenv("ORALYN_MODEL_STORAGE_BUCKET", ""),
+            upload_ticket_key=os.getenv("ORALYN_UPLOAD_TICKET_KEY", ""),
+            screening_metrics=os.getenv("ORALYN_SCREENING_METRICS") == "1",
         )
 
     @property

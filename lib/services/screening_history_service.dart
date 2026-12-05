@@ -9,6 +9,7 @@ import '../models/screening_result.dart';
 import '../models/screening_session.dart';
 import 'api_settings_service.dart';
 import 'clerk_session_provider.dart';
+import 'screening_upload_transport.dart';
 
 class ScreeningHistoryException implements Exception {
   const ScreeningHistoryException(this.message);
@@ -99,7 +100,24 @@ class ScreeningHistoryApiRepository implements ScreeningHistoryRepository {
           contentType: _mediaType(photo.name),
         ),
       );
-    final response = await _send(request);
+    final response = await _receive(() async {
+      if (photo.bytes.lengthInBytes > directScreeningThreshold &&
+          photo.bytes.lengthInBytes <= 10 * 1024 * 1024) {
+        final direct = await submitDirectScreening(
+          client: _client,
+          base: context.base,
+          token: context.token,
+          bytes: photo.bytes,
+          timeout: timeout,
+          idempotencyKey: idempotencyKey,
+        );
+        if (direct != null) return direct;
+      }
+      return _client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
+    }, expectJson: true);
     return ScreeningResult.fromStoredJson(_json(response));
   }
 
@@ -127,10 +145,21 @@ class ScreeningHistoryApiRepository implements ScreeningHistoryRepository {
   Future<http.Response> _send(
     http.BaseRequest request, {
     bool expectJson = true,
+  }) =>
+      _receive(
+        () => _client
+            .send(request)
+            .then(http.Response.fromStream)
+            .timeout(timeout),
+        expectJson: expectJson,
+      );
+
+  Future<http.Response> _receive(
+    Future<http.Response> Function() send, {
+    required bool expectJson,
   }) async {
     try {
-      final streamed = await _client.send(request).timeout(timeout);
-      final response = await http.Response.fromStream(streamed);
+      final response = await send();
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final message = switch (response.statusCode) {
           401 || 403 => 'Your session is no longer authorized. Sign in again.',

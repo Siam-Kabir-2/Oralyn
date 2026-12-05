@@ -4,6 +4,7 @@ import logging
 
 from fastapi import HTTPException, Request
 from starlette.concurrency import run_in_threadpool
+from app.services.screening_metrics import measure
 
 logger = logging.getLogger(__name__)
 
@@ -11,13 +12,17 @@ logger = logging.getLogger(__name__)
 def load_screening_service(settings):
     from app.ai.checkpoints import resolve_checkpoint_directory
 
-    model_dir = resolve_checkpoint_directory(settings)
-    from app.ai.gradcam import GradCamRenderer
-    from app.ai.models import ModelInference
-    from app.services.screening import ScreeningService
+    with measure(settings.screening_metrics, "oralyn_model_load"):
+        model_dir = resolve_checkpoint_directory(settings)
+        from app.ai.gradcam import GradCamRenderer
+        from app.ai.models import ModelInference
+        from app.services.screening import ScreeningService
 
-    inference = ModelInference.load(model_dir)
-    return ScreeningService(inference, GradCamRenderer(inference), serialize=settings.lazy_screening)
+        inference = ModelInference.load(model_dir)
+        return ScreeningService(
+            inference, GradCamRenderer(inference),
+            serialize=settings.lazy_screening, metrics=settings.screening_metrics,
+        )
 
 
 async def require_screening_service(request: Request):

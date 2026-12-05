@@ -7,6 +7,7 @@ from threading import Lock
 from PIL import Image
 
 from app.schemas.prediction import GradCamResult, PredictionResponse, VerificationResult
+from app.services.screening_metrics import measure
 
 
 logger = logging.getLogger(__name__)
@@ -27,16 +28,18 @@ def determine_screening_status(
 
 
 class ScreeningService:
-    def __init__(self, inference, gradcam, *, serialize=False):
+    def __init__(self, inference, gradcam, *, serialize=False, metrics=False):
         self.inference = inference
         self.gradcam = gradcam
         self._screen_lock = Lock() if serialize else nullcontext()
+        self.metrics = metrics
 
     def screen(self, image: Image.Image) -> PredictionResponse:
         # A serverless instance has a fixed memory budget. Keep large overlay
         # allocations from overlapping within the same instance.
         with self._screen_lock:
-            return self._screen(image)
+            with measure(self.metrics, "oralyn_inference"):
+                return self._screen(image)
 
     def _screen(self, image: Image.Image) -> PredictionResponse:
         image_tensor = self.inference.preprocess(image)

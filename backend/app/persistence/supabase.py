@@ -5,12 +5,13 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 from typing import Any
-from urllib.parse import quote, urlparse
+from urllib.parse import parse_qs, quote, urlparse, urlsplit
 
 import httpx
 
 
 logger = logging.getLogger(__name__)
+SCREENING_UPLOAD_BUCKET = "screening-upload-staging"
 
 
 class PersistenceUnavailable(Exception):
@@ -32,6 +33,14 @@ class PatientRestricted(Exception):
 class CareRequestError(Exception):
     def __init__(self, status_code: int):
         self.status_code = status_code
+
+
+def _storage_status(response: httpx.Response) -> str:
+    try:
+        body = response.json()
+    except ValueError:
+        return ""
+    return str(body.get("statusCode", "")) if isinstance(body, dict) else ""
 
 
 def _check_patient_restriction(response: httpx.Response) -> None:
@@ -594,6 +603,55 @@ class SupabaseRepository:
         if response.status_code != 200:
             raise PersistenceUnavailable("Could not load private image")
         return response
+
+    async def sign_screening_upload(self, object_path: str) -> str:
+        path = f"/object/upload/sign/{SCREENING_UPLOAD_BUCKET}/{quote(object_path)}"
+        response = await self._request(
+            "POST", f"{self.url}/storage/v1{path}",
+            headers={**self._admin_headers(), "x-upsert": "false"},
+        )
+        if response.status_code not in (200, 201):
+            raise PersistenceUnavailable("Could not authorize private upload")
+        try:
+            relative = response.json()["url"]
+            url = urlsplit(relative)
+            tokens = parse_qs(url.query)
+            if (url.scheme or url.netloc or url.path != path or url.fragment
+                    or set(tokens) != {"token"} or len(tokens["token"]) != 1):
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            raise PersistenceUnavailable("Invalid private upload response") from None
+        return f"{self.url}/storage/v1{relative}"
+
+    async def read_screening_upload(self, object_path: str, size: int) -> bytes | None:
+        url = (f"{self.url}/storage/v1/object/authenticated/"
+               f"{SCREENING_UPLOAD_BUCKET}/{quote(object_path)}")
+        try:
+            async with self.client.stream("GET", url, headers=self._admin_headers()) as response:
+                if response.status_code in (400, 404):
+                    await response.aread()
+                    if response.status_code == 404 or _storage_status(response) == "404":
+                        return None
+                if response.status_code != 200:
+                    raise PersistenceUnavailable("Could not load staged screening")
+                contents = bytearray()
+                async for chunk in response.aiter_bytes(chunk_size=128 * 1024):
+                    if len(contents) + len(chunk) > size:
+                        raise ValueError("Staged image exceeds the declared length")
+                    contents.extend(chunk)
+        except httpx.HTTPError:
+            raise PersistenceUnavailable("Could not load staged screening") from None
+        if len(contents) != size:
+            raise ValueError("Staged image length differs from the declared length")
+        return bytes(contents)
+
+    async def delete_screening_upload(self, object_path: str) -> None:
+        response = await self._request(
+            "DELETE", f"{self.url}/storage/v1/object/{SCREENING_UPLOAD_BUCKET}",
+            headers=self._admin_headers(), json={"prefixes": [object_path]},
+        )
+        if response.status_code not in (200, 204):
+            raise PersistenceUnavailable("Could not remove staged screening")
 
     async def save_metadata(
         self,

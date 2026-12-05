@@ -17,9 +17,11 @@ class RequestSizeLimitMiddleware:
         self.max_request_bytes = max_request_bytes
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope.get("path") not in {
-            "/predict", "/screenings"
-        }:
+        path = scope.get("path", "")
+        root_path = scope.get("root_path", "")
+        if root_path and path.startswith(root_path + "/"):
+            path = path[len(root_path):]
+        if scope["type"] != "http" or path not in {"/predict", "/screenings"}:
             await self.app(scope, receive, send)
             return
 

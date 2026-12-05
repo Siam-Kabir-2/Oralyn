@@ -1,6 +1,8 @@
 """The existing two-model decision chain and public guidance mapping."""
 
+from contextlib import nullcontext
 import logging
+from threading import Lock
 
 from PIL import Image
 
@@ -25,11 +27,18 @@ def determine_screening_status(
 
 
 class ScreeningService:
-    def __init__(self, inference, gradcam):
+    def __init__(self, inference, gradcam, *, serialize=False):
         self.inference = inference
         self.gradcam = gradcam
+        self._screen_lock = Lock() if serialize else nullcontext()
 
     def screen(self, image: Image.Image) -> PredictionResponse:
+        # A serverless instance has a fixed memory budget. Keep large overlay
+        # allocations from overlapping within the same instance.
+        with self._screen_lock:
+            return self._screen(image)
+
+    def _screen(self, image: Image.Image) -> PredictionResponse:
         image_tensor = self.inference.preprocess(image)
         primary_predictions = self.inference.predict_primary(image_tensor)
         primary_prediction = primary_predictions[0]["class"]

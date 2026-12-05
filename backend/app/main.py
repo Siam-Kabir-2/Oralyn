@@ -1,13 +1,12 @@
-"""ASGI application factory with one-time model startup."""
+"""ASGI application factory shared by local and deployed services."""
 
 import logging
 from contextlib import asynccontextmanager
+from threading import Lock
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.ai.gradcam import GradCamRenderer
-from app.ai.models import ModelInference
 from app.api.admin_routes import router as admin_router
 from app.api.care_routes import router as care_router
 from app.api.payment_routes import router as payment_router
@@ -19,7 +18,7 @@ from app.api.message_routes import router as message_router
 from app.api.upload import RequestSizeLimitMiddleware
 from app.core.config import Settings
 from app.core.auth import ClerkTokenVerifier
-from app.services.screening import ScreeningService
+from app.services.screening_runtime import load_screening_service
 from app.persistence.supabase import SupabaseRepository
 from app.services.clerk_profile import ClerkProfileClient
 
@@ -32,6 +31,13 @@ def create_app(
     history_repository_factory=None, clerk_profile_factory=None,
 ) -> FastAPI:
     settings = settings or Settings.from_environment()
+    model_lock = Lock()
+
+    def load_models():
+        with model_lock:
+            if application.state.screening_service is None:
+                application.state.screening_service = load_screening_service(settings)
+            return application.state.screening_service
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -42,19 +48,20 @@ def create_app(
                 settings.clerk_issuer, settings.clerk_authorized_parties,
                 settings.clerk_audience,
             )
-        if application.state.screening_service is None:
+        if not settings.lazy_screening and application.state.screening_service is None:
             try:
-                inference = ModelInference.load(settings.model_dir)
-                renderer = GradCamRenderer(inference)
-                application.state.screening_service = ScreeningService(inference, renderer)
+                load_models()
             except Exception as error:
                 logger.error("model_startup_failed error_type=%s", type(error).__name__)
                 raise RuntimeError("Screening models could not be initialized") from None
         yield
 
-    application = FastAPI(title="Oralyn AI API", version="1.0", lifespan=lifespan)
+    application = FastAPI(
+        title="Oralyn AI API", version="1.0", lifespan=lifespan, root_path=settings.api_root_path
+    )
     application.state.settings = settings
     application.state.screening_service = screening_service
+    application.state.screening_loader = load_models if settings.lazy_screening else None
     application.state.token_verifier = token_verifier
     application.state.history_repository_factory = (
         history_repository_factory

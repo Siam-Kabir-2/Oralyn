@@ -7,6 +7,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api.upload import read_valid_image
 from app.core.auth import AuthenticatedUser, authenticated_user
 from app.persistence.supabase import PersistenceUnavailable
+from app.services.screening_runtime import require_screening_service
 
 
 logger = logging.getLogger(__name__)
@@ -25,16 +26,17 @@ def health(request: Request):
     return {"status": "healthy"}
 
 
+@router.get("/live")
+def live():
+    return {"status": "online"}
+
+
 @router.post("/predict")
 async def predict(
     request: Request,
     image: UploadFile = File(...),
     identity: AuthenticatedUser = Depends(authenticated_user),
 ):
-    screening_service = request.app.state.screening_service
-    if screening_service is None:
-        raise HTTPException(status_code=503, detail="Screening models are unavailable.")
-
     factory = request.app.state.history_repository_factory
     if factory is not None:
         try:
@@ -49,7 +51,10 @@ async def predict(
 
     pil_image = await read_valid_image(image, request.app.state.settings)
     try:
+        screening_service = await require_screening_service(request)
         return await run_in_threadpool(screening_service.screen, pil_image)
+    except HTTPException:
+        raise
     except Exception as error:
         logger.error("screening_failed error_type=%s", type(error).__name__)
         raise HTTPException(

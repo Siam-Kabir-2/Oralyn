@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
+from app.api.private_files import private_file
 from app.core.auth import AuthenticatedUser, authenticated_user
 from app.persistence.supabase import CareRequestError, PersistenceUnavailable, SupabaseRepository
 from app.services.care_pdf import PRESCRIPTION_PDF_VERSION, render_care_pdf
@@ -167,7 +168,5 @@ async def download_care_pdf(kind: DocumentKind, document_id: UUID, care: Care):
             await care.repository.cache_care_pdf(object_path, contents)
         except PersistenceUnavailable:
             logger.warning("private_care_pdf_cache_write_unavailable")
-    return Response(content=contents, media_type="application/pdf", headers={
-        "Content-Disposition": f'attachment; filename="oralyn-{kind}-{document_id}.pdf"',
-        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
-    })
+    return private_file(contents, "application/pdf",
+                        disposition=f'attachment; filename="oralyn-{kind}-{document_id}.pdf"')

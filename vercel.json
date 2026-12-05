@@ -1,0 +1,37 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": "website/portal",
+      "framework": "nextjs"
+    },
+    "backend": {
+      "root": "backend",
+      "framework": "fastapi",
+      "entrypoint": "main:app"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": { "service": "backend", "path": "/:path*" }
+    },
+    {
+      "source": "/:endpoint(predict|live|health|docs|redoc|openapi\\.json|me|doctors|feedback|review-requests|conversations)",
+      "destination": { "service": "backend" }
+    },
+    {
+      "source": "/:endpoint(screenings|documents|cases|payments)/:path*",
+      "destination": { "service": "backend" }
+    },
+    {
+      "source": "/:role(doctor|lab|admin)/:path*",
+      "has": [{ "type": "header", "key": "authorization", "value": "Bearer .+" }],
+      "destination": { "service": "backend" }
+    },
+    {
+      "source": "/:path*",
+      "destination": { "service": "web" }
+    }
+  ]
+}

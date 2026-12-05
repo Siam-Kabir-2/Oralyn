@@ -18,13 +18,14 @@ const errors = {
 };
 
 export function parseApiOrigin(value) {
+  if (value === '/api') return value;
   const url = new URL(value);
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   if (
     (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback))
     || url.username || url.password || url.pathname !== '/' || url.search || url.hash
   ) {
-    throw new Error('Set NEXT_PUBLIC_ORALYN_API_ORIGIN to an HTTPS origin or a local API origin.');
+    throw new Error('Set NEXT_PUBLIC_ORALYN_API_ORIGIN to /api, an HTTPS origin, or a local API origin.');
   }
   return url.origin;
 }

@@ -79,6 +79,7 @@ test('clinical records require a Clerk session and private images use a same-API
 });
 
 test('API configuration accepts HTTPS and local development origins', () => {
+  assert.equal(parseApiOrigin('/api'), '/api');
   assert.equal(parseApiOrigin('https://api.example.test/'), origin);
   assert.equal(parseApiOrigin('http://127.0.0.1:8000'), 'http://127.0.0.1:8000');
   for (const url of ['http://api.example.test', 'https://api.example.test/portal', 'https://user@api.example.test']) {

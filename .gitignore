@@ -29,6 +29,7 @@ migrate_working_dir/
 .tooling/
 .tmp/
 /.local/
+/.vercel/
 /releases/
 *.apk
 **/doc/api/

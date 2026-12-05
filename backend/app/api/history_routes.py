@@ -6,10 +6,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 
+from app.api.private_files import private_file
 from app.api.upload import read_valid_image_payload
 from app.core.auth import AuthenticatedUser, authenticated_user
 from app.persistence.supabase import PatientRestricted, PersistenceConflict, PersistenceUnavailable
 from app.services.history import ScreeningHistoryService, public_screening
+from app.services.screening_runtime import require_screening_service
 
 
 logger = logging.getLogger(__name__)
@@ -43,21 +45,24 @@ async def save_screening(
 ):
     if not IDEMPOTENCY_PATTERN.fullmatch(idempotency_key):
         raise HTTPException(status_code=400, detail="Invalid idempotency key")
-    screening_service = request.app.state.screening_service
-    if screening_service is None:
-        raise HTTPException(status_code=503, detail="Screening models are unavailable.")
-    validated = await read_valid_image_payload(image, request.app.state.settings)
     repository = _repository(request)
     try:
         if await repository.patient_is_banned(request.state.session_token, identity.user_id):
             raise PatientRestricted
-        history = ScreeningHistoryService(repository, screening_service)
-        return await history.save(
-            owner_id=identity.user_id,
-            token=request.state.session_token,
-            idempotency_key=idempotency_key,
-            validated_image=validated,
-        )
+        validated = await read_valid_image_payload(image, request.app.state.settings)
+        try:
+            screening_service = await require_screening_service(request)
+            history = ScreeningHistoryService(repository, screening_service)
+            return await history.save(
+                owner_id=identity.user_id,
+                token=request.state.session_token,
+                idempotency_key=idempotency_key,
+                validated_image=validated,
+            )
+        finally:
+            validated.image.close()
+    except HTTPException:
+        raise
     except PatientRestricted:
         raise HTTPException(403, "Patient account is restricted") from None
     except PersistenceConflict:
@@ -68,7 +73,6 @@ async def save_screening(
         logger.error("screening_save_failed error_type=%s", type(error).__name__)
         raise _unavailable() from None
     finally:
-        validated.image.close()
         await repository.close()
 
 
@@ -135,14 +139,7 @@ async def get_asset(
         )
         if downloaded.status_code == 404:
             raise HTTPException(status_code=404, detail="Image not found")
-        return Response(
-            content=downloaded.content,
-            media_type=asset["content_type"],
-            headers={
-                "Cache-Control": "private, no-store",
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+        return private_file(downloaded.content, asset["content_type"])
     except PersistenceUnavailable:
         raise _unavailable() from None
     finally:

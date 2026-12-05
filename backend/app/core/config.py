@@ -34,10 +34,15 @@ class Settings:
     sandbox_callback_origin: str = ""
     sandbox_patient_origin: str = ""
     admin_totp_key: str = field(default="", repr=False)
+    api_root_path: str = ""
+    lazy_screening: bool = False
+    model_storage_bucket: str = ""
 
     def __post_init__(self) -> None:
         if "*" in self.web_origins:
             raise ValueError("ORALYN_WEB_ORIGINS must contain explicit browser origins")
+        if self.api_root_path not in ("", "/api"):
+            raise ValueError("ORALYN_API_ROOT_PATH must be empty or /api")
 
     @property
     def max_request_bytes(self) -> int:
@@ -47,7 +52,7 @@ class Settings:
     def from_environment(cls) -> "Settings":
         env_file = os.getenv("ORALYN_ENV_FILE")
         load_dotenv(env_file if env_file else BACKEND_ROOT / ".env")
-        model_dir = Path(os.getenv("ORALYN_MODEL_DIR", BACKEND_ROOT / "models"))
+        model_dir = Path(os.getenv("ORALYN_MODEL_DIR") or BACKEND_ROOT / "models")
         web_origins = os.getenv("ORALYN_WEB_ORIGINS", DEFAULT_WEB_ORIGIN)
         return cls(
             model_dir=model_dir.resolve(),
@@ -77,6 +82,9 @@ class Settings:
             sandbox_callback_origin=os.getenv("ORALYN_PAYMENT_CALLBACK_ORIGIN", ""),
             sandbox_patient_origin=os.getenv("ORALYN_PAYMENT_PATIENT_ORIGIN", ""),
             admin_totp_key=os.getenv("ORALYN_ADMIN_TOTP_KEY", ""),
+            api_root_path=os.getenv("ORALYN_API_ROOT_PATH", ""),
+            lazy_screening=os.getenv("ORALYN_LAZY_SCREENING") == "1",
+            model_storage_bucket=os.getenv("ORALYN_MODEL_STORAGE_BUCKET", ""),
         )
 
     @property

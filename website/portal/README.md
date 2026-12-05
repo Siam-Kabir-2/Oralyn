@@ -20,6 +20,8 @@ Patients can create their account from the Patient portal. New doctors sign in o
 
 For deployment, run `npm run build` with the production environment and run `npm start`, or deploy through a host that supports the Next.js App Router. The server handles deep links such as `/doctor/cases/<id>/lab-orders`. Set the backend browser allowlist to the portal's actual origin. If the backend has a Clerk authorized-party allowlist, include the web origin and verify both app and web sign-in. Set Flutter's `ORALYN_ADMIN_PORTAL_URL` to the deployed HTTPS `/admin` URL so authorized Admin accounts can open it from the app.
 
+For the unified Vercel preview, use the repository-root Services configuration and `NEXT_PUBLIC_ORALYN_API_ORIGIN=/api`. The [deployment runbook](../../docs/VERCEL_DEPLOYMENT.md) covers routing, private model staging, preview verification and rollback.
+
 The `app/` directory owns the routes and page metadata. The shared role layout preserves active workspace state during navigation, including the Admin authenticator session and Doctor case tabs. FastAPI authorizes workspace operations and serves private records. Develop public pages in `app/`, the shared public shell in `src/site.jsx`, and the portal behavior in `src/PortalRuntime.jsx` and the role components. Record changes in the [development log](../../docs/DEVELOPMENT_LOG.md).
 
 ## Admin portal

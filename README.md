@@ -95,3 +95,5 @@ On the development workstation, `O:\` provides a space-free path to `D:\System P
 On another workstation, use your Flutter installation and omit `-BuildRoot O:\` if the repository path works with Flutter. Omit `-NoPub` until dependencies have been fetched. The script builds with the complete Material Icons font and rejects an APK missing `flutter_assets` or its font. It writes `build/app/outputs/flutter-apk/app-release.apk`. The current development release uses an Android debug signing certificate and is not suitable for production distribution.
 
 For architecture and security context, see [the design](docs/ARCHITECTURE_DESIGN.md), [backend report](docs/PHASE2_BACKEND.md), and [manual testing guide](docs/PHASE4_MANUAL_TESTING.md).
+
+See the [Vercel preview deployment runbook](docs/VERCEL_DEPLOYMENT.md) for the unified website and API, private model storage, Hobby limits, and rollback.

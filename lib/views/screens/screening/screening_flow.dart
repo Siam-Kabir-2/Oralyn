@@ -567,7 +567,17 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
   @override
   void initState() {
     super.initState();
-    _analyze();
+    // Read the signed-in account after the route has joined the widget tree.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _analyze();
+    });
+  }
+
+  String? _currentOwnerId() {
+    final provider = widget.ownerIdProvider;
+    return provider == null
+        ? ClerkAuth.of(context, listen: false).user?.id
+        : provider(context);
   }
 
   Future<void> _analyze() async {
@@ -580,14 +590,13 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     }
 
     final attempt = ++_attempt;
-    final ownerId =
-        widget.ownerIdProvider?.call(context) ?? ClerkAuth.userOf(context)?.id;
     setState(() {
       _submitting = true;
       _errorMessage = null;
       _saving = false;
     });
     try {
+      final ownerId = _currentOwnerId();
       final result = await controller.analyze(photo);
       if (!mounted || attempt != _attempt) return;
       String? savedScreeningId;
@@ -595,8 +604,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
       String? saveError;
       if (photo.saveToHistory) {
         setState(() => _saving = true);
-        final currentOwner = widget.ownerIdProvider?.call(context) ??
-            ClerkAuth.userOf(context)?.id;
+        final currentOwner = _currentOwnerId();
         if (ownerId == null || currentOwner != ownerId) {
           saveError = 'Your account changed. This result was not saved.';
         } else {

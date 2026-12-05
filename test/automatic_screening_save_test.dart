@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oralyn/controllers/screening_controller.dart';
+import 'package:oralyn/core/routes/app_routes.dart';
 import 'package:oralyn/data/mock/mock_data.dart';
 import 'package:oralyn/models/screening_result.dart';
 import 'package:oralyn/models/screening_session.dart';
@@ -128,6 +129,55 @@ void main() {
     final outcome = await runFlow(tester, optIn: true, ownerChanges: true);
     expect(outcome.savedScreeningId, isNull);
     expect(outcome.saveError, contains('account changed'));
+  });
+
+  testWidgets('gallery photo reaches analysis with an inherited account lookup',
+      (tester) async {
+    final analysis = _Analysis();
+    final controller = ScreeningController(service: analysis);
+    addTearDown(controller.dispose);
+    final history = _History();
+    final photo = ScreeningPhoto(
+      bytes: base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC'),
+      name: 'gallery.png',
+      fromCamera: false,
+      qualityWarning: true,
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: ImagePreviewScreen(photo: photo),
+      onGenerateRoute: (settings) => MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => switch (settings.name) {
+          AppRoutes.quality =>
+            QualityCheckScreen(photo: settings.arguments! as ScreeningPhoto),
+          AppRoutes.analysis => AnalysisScreen(
+              photo: settings.arguments! as ScreeningPhoto,
+              screeningController: controller,
+              historyRepository: history,
+              ownerIdProvider: (context) => Theme.of(context).brightness.name,
+            ),
+          AppRoutes.result => const Scaffold(body: Text('Result reached')),
+          _ => throw StateError('Unexpected route ${settings.name}'),
+        },
+      ),
+    ));
+    final usePhoto = find.text('Use photo');
+    await tester.scrollUntilVisible(usePhoto, 200);
+    await tester.tap(usePhoto);
+    await tester.pumpAndSettle();
+    expect(analysis.calls, 0);
+    final startScreening = find.text('Start Screening');
+    await tester.scrollUntilVisible(startScreening, 200);
+    await tester.tap(startScreening);
+    await tester.pumpAndSettle(const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Result reached'), findsOneWidget);
+    expect(analysis.calls, 1);
+    expect(history.saves, 1);
   });
 
   testWidgets('unsaved result can enter Doctor flow without a save tap',

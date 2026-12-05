@@ -1,7 +1,7 @@
 """Server-only configuration. No secret is embedded in the mobile client here."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -33,6 +33,7 @@ class Settings:
     sandbox_store_secret: str = ""
     sandbox_callback_origin: str = ""
     sandbox_patient_origin: str = ""
+    admin_totp_key: str = field(default="", repr=False)
 
     def __post_init__(self) -> None:
         if "*" in self.web_origins:
@@ -75,6 +76,7 @@ class Settings:
             sandbox_store_secret=os.getenv("ORALYN_SSLCOMMERZ_SANDBOX_STORE_PASSWORD", ""),
             sandbox_callback_origin=os.getenv("ORALYN_PAYMENT_CALLBACK_ORIGIN", ""),
             sandbox_patient_origin=os.getenv("ORALYN_PAYMENT_PATIENT_ORIGIN", ""),
+            admin_totp_key=os.getenv("ORALYN_ADMIN_TOTP_KEY", ""),
         )
 
     @property

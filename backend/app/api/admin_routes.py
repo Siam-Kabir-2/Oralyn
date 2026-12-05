@@ -6,11 +6,13 @@ from datetime import datetime
 from typing import Annotated, Generic, Literal, TypeVar
 from uuid import UUID
 
+from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.core.auth import AuthenticatedUser, authenticated_user
 from app.persistence.supabase import CareRequestError, PersistenceConflict, PersistenceUnavailable, SupabaseRepository
+from app.services.admin_totp import AdminTotp, PROOF_TTL_SECONDS, matching_step
 from app.services.clerk_profile import ClerkProfileUnavailable
 
 
@@ -136,10 +138,14 @@ class RemoveLabStaff(BaseModel):
 @dataclass(frozen=True)
 class AdminContext:
     repository: SupabaseRepository
-    actor_id: str
+    identity: AuthenticatedUser
+
+    @property
+    def actor_id(self) -> str:
+        return self.identity.user_id
 
 
-async def require_admin(
+async def require_admin_account(
     request: Request, response: Response,
     identity: AuthenticatedUser = Depends(authenticated_user),
 ) -> AsyncIterator[AdminContext]:
@@ -153,11 +159,106 @@ async def require_admin(
             if profile["application_role"] != "admin":
                 raise HTTPException(403, "Admin account required")
             response.headers["Cache-Control"] = "private, no-store"
-            yield AdminContext(repository, identity.user_id)
+            yield AdminContext(repository, identity)
         finally:
             await repository.close()
     except PersistenceUnavailable:
         raise HTTPException(503, "Admin service is temporarily unavailable") from None
+
+
+AdminAccount = Annotated[AdminContext, Depends(require_admin_account)]
+
+
+def _authenticator(request: Request) -> AdminTotp:
+    try:
+        return AdminTotp(request.app.state.settings.admin_totp_key)
+    except ValueError:
+        raise HTTPException(503, "Admin authenticator is temporarily unavailable") from None
+
+
+async def _factor(admin: AdminContext) -> dict | None:
+    try:
+        factor = await admin.repository.admin_record_rpc("admin_authenticator_state", {"p_actor": admin.actor_id})
+    except PermissionError:
+        raise HTTPException(403, "Admin account required") from None
+    return factor if factor and factor["id"] else None
+
+
+async def require_admin(request: Request, admin: AdminAccount) -> AdminContext:
+    totp = _authenticator(request)
+    proof = request.headers.get("x-oralyn-admin-proof", "")
+    factor_id = totp.proof_factor(admin.identity, proof)
+    if not factor_id or (await _factor(admin) or {}).get("id") != factor_id:
+        raise HTTPException(403, "admin_totp_required")
+    return admin
+
+
+class AuthenticatorCode(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
+    ticket: Annotated[str, StringConstraints(max_length=2048)] | None = None
+
+
+@router.get("/authenticator")
+async def admin_authenticator_status(request: Request, admin: AdminAccount):
+    _authenticator(request)
+    return {"enrolled": await _factor(admin) is not None}
+
+
+def _require_recent_sign_in(admin: AdminContext) -> None:
+    age = admin.identity.first_factor_age
+    if age is None or not 0 <= age < 10:
+        raise HTTPException(403, "admin_totp_recent_sign_in")
+
+
+@router.post("/authenticator/setup")
+async def begin_admin_authenticator(request: Request, admin: AdminAccount):
+    totp = _authenticator(request)
+    _require_recent_sign_in(admin)
+    if await _factor(admin) is not None:
+        raise HTTPException(409, "admin_totp_state_changed")
+    return totp.begin_setup(admin.identity)
+
+
+@router.post("/authenticator/verify")
+async def verify_admin_authenticator(payload: AuthenticatorCode, request: Request, admin: AdminAccount):
+    totp = _authenticator(request)
+    current = await _factor(admin)
+    new_secret = None
+    if payload.ticket is not None:
+        _require_recent_sign_in(admin)
+        if current is not None:
+            raise HTTPException(409, "admin_totp_state_changed")
+        setup = totp.read_setup(admin.identity, payload.ticket)
+        if setup is None:
+            raise HTTPException(409, "admin_totp_setup_expired")
+        factor_id, secret = setup["factor"], setup["secret"]
+        new_secret = totp.encrypt_secret(admin.actor_id, factor_id, secret)
+    else:
+        if current is None:
+            raise HTTPException(409, "admin_totp_state_changed")
+        factor_id = current["id"]
+        try:
+            secret = totp.decrypt_secret(admin.actor_id, factor_id, current["secret"])
+        except InvalidToken:
+            raise HTTPException(503, "Admin authenticator is temporarily unavailable") from None
+
+    try:
+        outcome = await admin.repository.admin_record_rpc("admin_authenticator_attempt", {
+            "p_actor": admin.actor_id, "p_factor": factor_id,
+            "p_step": matching_step(secret, payload.code), "p_new_secret": new_secret,
+        })
+    except PermissionError:
+        raise HTTPException(403, "Admin account required") from None
+    if outcome == "locked":
+        raise HTTPException(429, "admin_totp_locked")
+    if outcome == "changed":
+        raise HTTPException(409, "admin_totp_state_changed")
+    if outcome == "invalid":
+        raise HTTPException(422, "admin_totp_wrong_code")
+    if outcome != "accepted":
+        raise PersistenceUnavailable("Could not verify the Admin authenticator")
+    return {"proof": totp.issue_proof(admin.identity, factor_id), "expires_in": PROOF_TTL_SECONDS}
 
 
 Admin = Annotated[AdminContext, Depends(require_admin)]

@@ -17,6 +17,10 @@ class PersistenceUnavailable(Exception):
     pass
 
 
+class SandboxFinanceSetupRequired(PersistenceUnavailable):
+    pass
+
+
 class PersistenceConflict(Exception):
     pass
 
@@ -91,6 +95,10 @@ class SupabaseRepository:
             "POST", f"{self.url}/rest/v1/rpc/{function}",
             headers=self._admin_headers(), json=payload,
         )
+        if (response.status_code == 404
+                and response.headers.get("content-type", "").startswith("application/json")
+                and response.json().get("code") == "PGRST202"):
+            raise SandboxFinanceSetupRequired
         if response.status_code in (402, 403, 404, 409, 422):
             raise CareRequestError(response.status_code)
         if response.status_code not in (200, 204):

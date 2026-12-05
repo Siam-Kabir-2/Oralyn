@@ -157,6 +157,7 @@ declare
   v_second uuid := '94000000-0000-4000-8000-000000000008';
   v_account jsonb;
   v_admin jsonb;
+  v_page jsonb;
 begin
   if has_function_privilege('authenticated', 'public.sandbox_admin_finance(text,integer)', 'execute')
     or has_function_privilege('authenticated', 'public.sandbox_request_withdrawal(text,uuid,integer)', 'execute') then
@@ -227,6 +228,27 @@ begin
          and entry->>'operator_reference' = '94000000-0000-4000-8000-000000000006'
      ) then
     raise exception 'Displayed balances or admin decision record are incorrect';
+  end if;
+  begin
+    perform public.sandbox_admin_finance_page('user_paymentdoctor', 'ledger', 'all', 0);
+    raise exception 'Doctor read an Admin finance page';
+  exception when sqlstate 'PT403' then null;
+  end;
+  v_page := public.sandbox_admin_finance_page('user_paymentadmin', 'balances', 'all', 0);
+  if v_page#>>'{items,0,earned_minor}' is distinct from '42200'
+     or v_page#>>'{items,0,available_minor}' is distinct from '0'
+     or v_page#>>'{items,0,approved_minor}' is distinct from '42200'
+     or v_page#>>'{items,0,doctor_name}' is distinct from 'Synthetic Doctor' then
+    raise exception 'Admin doctor balances do not match earnings and withdrawals';
+  end if;
+  v_page := public.sandbox_admin_finance_page('user_paymentadmin', 'withdrawals', 'rejected', 0);
+  if jsonb_array_length(v_page->'items') <> 1 or v_page#>>'{items,0,id}' is distinct from v_request::text then
+    raise exception 'Withdrawal status filter did not isolate rejected requests';
+  end if;
+  v_page := public.sandbox_admin_finance_page('user_paymentadmin', 'ledger', 'held', 0);
+  if jsonb_array_length(v_page->'items') <> 1 or v_page#>>'{items,0,held_minor}' is distinct from '120050'
+     or v_page#>'{items,0,validation_id}' is not null then
+    raise exception 'Ledger filter exposed incorrect transactions or fields';
   end if;
 end;
 $$;

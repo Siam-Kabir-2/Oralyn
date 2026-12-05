@@ -75,7 +75,7 @@ def create_app(
         allow_origins=settings.web_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Authorization"],
+        allow_headers=["Content-Type", "Authorization", "X-Oralyn-Admin-Proof"],
     )
     application.add_middleware(
         RequestSizeLimitMiddleware, max_request_bytes=settings.max_request_bytes

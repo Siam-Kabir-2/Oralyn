@@ -1,5 +1,8 @@
 param(
-    [string]$RuntimeRoot = 'D:\oralyn-backend'
+    [string]$RuntimeRoot = 'D:\oralyn-backend',
+    [ValidateRange(1, 65535)]
+    [int]$Port = 8000,
+    [switch]$WithoutTunnel
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,13 +12,20 @@ $backendSource = Join-Path $PSScriptRoot 'backend'
 $pythonPath = Join-Path $backendRoot '.venv\Scripts\python.exe'
 $cloudflaredPath = Join-Path $backendRoot 'cloudflared.exe'
 $logDirectory = Join-Path $PSScriptRoot '.local\logs'
-$serverOutput = Join-Path $logDirectory 'oralyn-server.log'
-$serverError = Join-Path $logDirectory 'oralyn-server-error.log'
+$logName = if ($Port -eq 8000) { 'oralyn-server' } else { "oralyn-server-$Port" }
+$serverOutput = Join-Path $logDirectory "$logName.log"
+$serverError = Join-Path $logDirectory "$logName-error.log"
+$serverOrigin = "http://127.0.0.1:$Port"
+$env:TEMP = Join-Path $PSScriptRoot '.tmp'
+$env:TMP = $env:TEMP
+$env:TMPDIR = $env:TEMP
+$env:PYTHONDONTWRITEBYTECODE = '1'
+New-Item -ItemType Directory -Path $env:TEMP -Force | Out-Null
 
 if (-not (Test-Path -LiteralPath $pythonPath)) {
     throw "Backend Python was not found at $pythonPath"
 }
-if (-not (Test-Path -LiteralPath $cloudflaredPath)) {
+if (-not $WithoutTunnel -and -not (Test-Path -LiteralPath $cloudflaredPath)) {
     throw "cloudflared was not found at $cloudflaredPath"
 }
 if (-not (Test-Path -LiteralPath (Join-Path $backendSource 'main.py'))) {
@@ -25,9 +35,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $backendSource 'main.py'))) {
 # A previous Uvicorn instance can answer /health while the new process fails
 # to bind. Never attach a tunnel to an unknown or stale process.
 $existingListener = Get-NetTCPConnection `
-    -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue
+    -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if ($existingListener) {
-    throw 'Port 8000 is already in use. Stop the existing development server before starting Oralyn.'
+    throw "Port $Port is already in use. Stop the existing development server before starting Oralyn."
 }
 
 # Keep the runtime secret and trained checkpoints outside the Git repository.
@@ -38,6 +48,17 @@ if (-not $env:CLERK_ISSUER) {
     # Public issuer of the existing Clerk development instance.
     $env:CLERK_ISSUER = 'https://balanced-mammal-1206.clerk.accounts.dev'
 }
+if ($WithoutTunnel -and -not $env:ORALYN_WEB_ORIGINS) {
+    $env:ORALYN_WEB_ORIGINS = 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8081'
+}
+if (-not $env:ORALYN_ADMIN_TOTP_KEY) {
+    $keyFile = Join-Path $PSScriptRoot '.local\secrets\admin-totp.dpapi'
+    if (Test-Path -LiteralPath $keyFile) {
+        $protected = Get-Content -LiteralPath $keyFile -Raw
+        $key = ConvertTo-SecureString $protected.Trim()
+        $env:ORALYN_ADMIN_TOTP_KEY = [System.Net.NetworkCredential]::new('', $key).Password
+    }
+}
 
 New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
 Write-Host 'Starting the Oralyn FastAPI model server...'
@@ -46,7 +67,7 @@ $server = Start-Process `
     -ArgumentList @(
         '-m', 'uvicorn', 'main:app',
         '--host', '127.0.0.1',
-        '--port', '8000'
+        '--port', $Port
     ) `
     -WorkingDirectory $backendSource `
     -WindowStyle Hidden `
@@ -63,7 +84,7 @@ try {
         }
         try {
             $health = Invoke-RestMethod `
-                -Uri 'http://127.0.0.1:8000/health' `
+                -Uri "$serverOrigin/health" `
                 -TimeoutSec 2
             if ($health.status -eq 'healthy') {
                 $healthy = $true
@@ -83,6 +104,11 @@ try {
 
     Write-Host ''
     Write-Host 'FastAPI is healthy.' -ForegroundColor Green
+    if ($WithoutTunnel) {
+        Write-Host "Oralyn local API is available at $serverOrigin."
+        Wait-Process -Id $server.Id
+        return
+    }
     Write-Host 'Cloudflare will print a https://...trycloudflare.com URL below.'
     Write-Host 'In Oralyn, open Profile > Screening server and paste that URL.'
     Write-Host 'Oralyn will automatically use the /predict endpoint.'
@@ -92,7 +118,7 @@ try {
     & $cloudflaredPath tunnel `
         --no-autoupdate `
         --protocol http2 `
-        --url http://127.0.0.1:8000
+        --url $serverOrigin
 } finally {
     if ($server -and -not $server.HasExited) {
         Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue

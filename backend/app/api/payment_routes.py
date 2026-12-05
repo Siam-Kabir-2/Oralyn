@@ -9,8 +9,9 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Res
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.api.admin_routes import require_admin
 from app.core.auth import AuthenticatedUser, authenticated_user
-from app.persistence.supabase import CareRequestError, PersistenceUnavailable, SupabaseRepository
+from app.persistence.supabase import CareRequestError, PersistenceUnavailable, SandboxFinanceSetupRequired, SupabaseRepository
 from app.services.sslcommerz import GatewayUnavailable, InvalidGatewayPayment, SandboxGateway, checkout_url
 
 
@@ -79,6 +80,8 @@ async def _payment_repository(request: Request, response: Response) -> AsyncIter
             422: "Check the sandbox payment details",
         }.get(error.status_code, "Checkout cannot proceed")
         raise HTTPException(error.status_code, detail) from None
+    except SandboxFinanceSetupRequired:
+        raise HTTPException(503, "sandbox_finance_setup_required") from None
     except PersistenceUnavailable:
         raise HTTPException(503, "Checkout service is temporarily unavailable") from None
     except InvalidGatewayPayment:
@@ -198,7 +201,7 @@ async def request_withdrawal(payload: WithdrawalRequest, identity: Session, repo
     })
 
 
-@router.get("/admin/finance")
+@router.get("/admin/finance", dependencies=[Depends(require_admin)])
 async def admin_finance(identity: Session, repository: PaymentRepository,
                         offset: Annotated[int, Query(ge=0, le=2147483647)] = 0):
     return await repository.sandbox_payment_rpc("sandbox_admin_finance", {
@@ -206,7 +209,19 @@ async def admin_finance(identity: Session, repository: PaymentRepository,
     })
 
 
-@router.put("/admin/withdrawals/{request_id}")
+@router.get("/admin/finance/{section}", dependencies=[Depends(require_admin)])
+async def admin_finance_page(
+    section: Literal["balances", "withdrawals", "ledger"], identity: Session, repository: PaymentRepository,
+    filter_by: Annotated[Literal["all", "pending", "approved", "rejected", "consultation", "lab", "held"],
+                         Query(alias="filter")] = "all",
+    offset: Annotated[int, Query(ge=0, le=2147483647)] = 0,
+):
+    return await repository.sandbox_payment_rpc("sandbox_admin_finance_page", {
+        "p_actor": identity.user_id, "p_section": section, "p_filter": filter_by, "p_offset": offset,
+    })
+
+
+@router.put("/admin/withdrawals/{request_id}", dependencies=[Depends(require_admin)])
 async def resolve_withdrawal(
     request_id: UUID, payload: WithdrawalDecision, identity: Session, repository: PaymentRepository,
 ):

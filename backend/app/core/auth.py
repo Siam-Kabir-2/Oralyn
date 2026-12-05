@@ -13,6 +13,7 @@ from jwt.exceptions import PyJWKClientConnectionError
 class AuthenticatedUser:
     user_id: str
     session_id: str
+    first_factor_age: int | None = None
 
 
 class ClerkTokenVerifier:
@@ -65,7 +66,9 @@ class ClerkTokenVerifier:
         party = claims.get("azp")
         if self.authorized_parties and party not in self.authorized_parties:
             raise HTTPException(status_code=403, detail="Session origin is not authorized")
-        return AuthenticatedUser(user_id=user_id, session_id=session_id)
+        ages = claims.get("fva")
+        first_factor_age = ages[0] if isinstance(ages, list) and len(ages) == 2 and type(ages[0]) is int else None
+        return AuthenticatedUser(user_id=user_id, session_id=session_id, first_factor_age=first_factor_age)
 
 
 def authenticated_user(request: Request) -> AuthenticatedUser:

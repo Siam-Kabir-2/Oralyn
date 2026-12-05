@@ -1,6 +1,28 @@
 # Oralyn Vercel deployment
 
-The isolated `feature/vercel-unified-deployment` branch prepares one Vercel Services project. The original checkout and local FastAPI launcher remain available. Vercel reported that the CLI was signed out. Project eligibility, cloud package acceptance, hosted inference, and a preview URL require an authenticated preview.
+The isolated `feature/vercel-unified-deployment` branch prepares one Vercel Services project. The original checkout and local FastAPI launcher remain available.
+
+## Cloud deployment
+
+- The original Preview `dpl_882BPb6wrGKRYY85ksaYbBoEgnCz` built one 455.42 MB FastAPI function. The existing project `oralyn-backend` uses the `backend` root and FastAPI preset. Its protected Preview returned 500, and the runtime identified a missing `CLERK_ISSUER`. Deployment-level overrides on that project returned `MISSING_SERVICES`.
+- The isolated Hobby project `oralyn-unified-preview` uses the repository root, the Services preset, Node 22 and Vercel Authentication. Vercel required the first deployment in the Production slot. The protected bootstrap `dpl_5N3ShmEddUJ3X8FiWJcHgP8d7TpY` contains a placeholder only and was deployed with `--skip-domain`. The application's variables are scoped to Preview.
+- Source deployments upload a filtered copy of the feature revision with the root `vercel.json`, both service sources and both lockfiles. The isolated project currently uses CLI source deployments. Check the Preview target and inspect both service builds before sending requests. The existing project continues to use production deployment `dpl_Ea8NpbvNRsxBiFeqrfhzwuSRsBR6`.
+- Vercel reported two install scopes. Next.js 16.5.0 produced the App Router routes, and the FastAPI build used Python 3.13, the CPU lock and Large Functions. `vercel inspect` showed separate `services/web` and `services/backend/fastapi` outputs. The first unified Preview returned a homepage 404 with the parameterized fallback. The feature branch now uses the documented `/(.*)` fallback.
+
+### Verified Preview
+
+The [protected Preview](https://oralyn-unified-preview-r6g8zs9dr-siam-kabir-2s-projects.vercel.app) built source revision `b993702`. Vercel marked deployment `dpl_8VpETaW5nwZ5ygYQLcXC5EK6xm4e` READY and reported separate Next.js and 455.5 MB FastAPI outputs. [Build and function inventory](https://vercel.com/siam-kabir-2s-projects/oralyn-unified-preview/8VpETaW5nwZ5ygYQLcXC5EK6xm4e)
+
+| Authenticated `vercel curl` check | Observed result |
+| --- | --- |
+| `/`, `/how-it-works`, `/doctor/cases` | HTTP 200. The HTML contained the Oralyn page and Next.js assets. |
+| `/api/live`, legacy `/live` | HTTP 200, `online`. |
+| `/api/health` | HTTP 503 before the first prediction. HTTP 200, `healthy`, after inference. This is per instance. |
+| `POST /api/predict` with Vercel access and no Clerk token | HTTP 401. |
+| `POST /api/predict` with a Clerk development session and a dark synthetic fixture | HTTP 200. SMART-OM returned `Oral_Cancer`, BMIOCD returned its two verification scores, and Grad-CAM decoded as a 224 × 224 JPEG. |
+| `POST /api/predict` with the same session and a different synthetic fixture | HTTP 200. SMART-OM returned `Normal`, BMIOCD was skipped, and Grad-CAM decoded as a 256 × 256 JPEG. |
+
+Prediction scores for both fixtures matched the local reference within 0.005. The checks invoked the prediction endpoint without creating screening records. The Clerk fixture user and session were removed after testing. The CLI-created automation credential was revoked, and an unsigned request redirected to Vercel Authentication.
 
 ## Services and routing
 
@@ -35,6 +57,13 @@ The root `vercel.json` uses the current [Services routing syntax](https://vercel
 
 The weights total 188,761,162 bytes. That exceeds Vercel Hobby’s 100 MB CLI source limit, and each checkpoint exceeds Supabase Free’s 50 MB per-object cap. The preparation script verifies both original hashes and writes four parts of at most 48,000,000 bytes. The API streams private object bytes to a temporary file, checks each part length and the assembled SHA-256, and atomically installs the file in its temporary cache. Valid cached weights avoid repeated downloads. [Vercel limits](https://vercel.com/docs/limits) · [Supabase file size limits](https://supabase.com/docs/guides/storage/uploads/file-limits) · [Vercel filesystem limits](https://vercel.com/docs/functions/runtimes)
 
+The four parts are in the development project's private `oralyn-unified-preview-models` bucket. Anonymous object requests were rejected. A fresh authenticated download and reassembly matched the hashes of both original checkpoints.
+
+| Checkpoint | Private part sizes in bytes | Verified SHA-256 |
+| --- | --- | --- |
+| SMART-OM | 48,000,000 + 46,387,731 | `6a649f91dd9c8ec5fb51bac4358431bc02bbe09bccf095eea1dbec3ee150510e` |
+| BMIOCD | 48,000,000 + 46,373,431 | `99e774f47ae4dab349e687626f0a8e66ef815ec03407646e40c4cd221bd0b0a9` |
+
 Inference retains both ResNet50 classifiers, four SMART-OM classes and two BMIOCD classes. It retains RGB resizing to 224 × 224, ImageNet normalization, class order from the checkpoint, and the existing top-class decision chain. `OPMD` and `Oral_Cancer` trigger BMIOCD. The deployment introduces no score threshold and retains the Grad-CAM target layer, JPEG overlay encoding and prediction schema.
 
 ## Platform limits and cost
@@ -43,7 +72,7 @@ The allowed upload source measured 1,351,053 bytes across 83 files. The locked L
 
 Hobby supplies 2 GB RAM and one vCPU. Its 4.5 MB request ceiling is below Oralyn’s local 10 MiB image limit plus multipart overhead. A larger upload fails before reaching FastAPI. The 20 MiB request beta requires 4 GB memory on a paid plan. Before production, supporting the full existing limit on Hobby requires a private upload transport with short-lived owner-bound grants, server validation and client support. The preview retains the direct multipart contract for requests that fit. [Function limits](https://vercel.com/docs/functions/limitations#request-body-size)
 
-Vercel Hobby includes 4 active CPU-hours, 360 provisioned GB-hours, one million invocations, 10 GB fast origin transfer, and 100 GB fast data transfer per month. Supabase Free includes 1 GB Storage and 5 GB uncached egress. The two models occupy about 0.189 GB, and 26 uncached full downloads would consume nearly the entire uncached allowance before other traffic. This is an estimate for a non-commercial research prototype. Actual account usage, build quotas, cloud cold starts and production suitability still require verification. [Vercel Hobby](https://vercel.com/docs/plans/hobby) · [Supabase Storage pricing](https://supabase.com/docs/guides/storage/pricing) · [Supabase egress](https://supabase.com/docs/guides/storage/serving/bandwidth)
+Vercel Hobby includes 4 active CPU-hours, 360 provisioned GB-hours, one million invocations, 10 GB fast origin transfer, and 100 GB fast data transfer per month. Supabase Free includes 1 GB of Storage and separate monthly allowances of 5 GB uncached and 5 GB cached egress across the organization. The two models occupy about 0.189 GB. At most 26 full uncached downloads fit in 5 GB before other traffic. Use the platforms’ usage dashboards for current consumption. [Vercel Hobby](https://vercel.com/docs/plans/hobby) · [Supabase billing and quotas](https://supabase.com/docs/guides/platform/billing-on-supabase) · [Supabase egress](https://supabase.com/docs/guides/storage/serving/bandwidth)
 
 ## Local verification
 
@@ -63,7 +92,7 @@ The original backend and deployment branch returned identical prediction scores,
 
 At 1.45 CPU seconds per inference, the 4 CPU-hour Hobby allowance would cover about 9,900 warm inferences before model loading, other API calls or concurrency overhead. A flow that predicts and then saves separately can run inference twice. The request and egress limits may become binding sooner. These are local estimates rather than Vercel capacity measurements.
 
-The Next.js production build and 14 website tests passed. All 77 Flutter tests passed using the documented O: alias. All 73 backend tests passed. They cover prefix routing, authorization, lazy initialization and binary streaming. The standalone real-model smoke test also passed. The hosted Clerk, Supabase, Flutter-to-web, and SSLCommerz flows still require the authenticated preview. The local Vercel CLI detected both services and then failed to install its builders due to Windows symlink permissions.
+The Next.js production build and 14 website tests passed. All 77 Flutter tests passed using the documented O: alias. All 73 backend tests passed. They cover prefix routing, authorization, lazy initialization and binary streaming. The standalone real-model smoke test also passed. The local Vercel CLI detected both services and then failed to install its builders due to Windows symlink permissions. The hosted smoke tests covered Clerk bearer authentication and Supabase checkpoint retrieval. Full browser sign-in, Flutter workflows, persisted screenings and sandbox payment are separate release checks.
 
 ## Environment and preview
 
@@ -80,7 +109,7 @@ Set these variables in Vercel **Preview** first, using the designated developmen
 | `ORALYN_ADMIN_TOTP_KEY` | Share the same secret across instances within one environment. |
 | `ORALYN_SSLCOMMERZ_SANDBOX_STORE_ID`, `ORALYN_SSLCOMMERZ_SANDBOX_STORE_PASSWORD` | Sandbox merchant credentials when testing hosted payment. Checkout stays disabled for the initial preview. |
 | `ORALYN_PAYMENT_CALLBACK_ORIGIN`, `ORALYN_PAYMENT_PATIENT_ORIGIN` | Bare HTTPS origins. Payment configuration appends the existing `/payments/sandbox/*` paths. Ensure the sandbox provider can reach them for callback testing. |
-| `VERCEL_SUPPORT_LARGE_FUNCTIONS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS` | Use `1` for an existing project's Preview Large Functions opt-in if needed, and one CPU thread per numerical runtime on Hobby. |
+| `VERCEL_SUPPORT_LARGE_FUNCTIONS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `MPLCONFIGDIR` | Use `1` for the Large Functions opt-in and each numerical runtime on Hobby. Set the Matplotlib cache to `/tmp/oralyn-matplotlib`. |
 
 On D:, run `scripts/Prepare-Oralyn-Vercel-Models.py` with the existing model directory and a new output directory under `.tmp`. Preserve the checksum directory names as object paths when sending the parts to the private bucket. The original checkpoint files stay in place. Keep the Vercel CLI global config, cache, application data, dependencies, and temporary paths on D:.
 

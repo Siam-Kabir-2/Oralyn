@@ -645,9 +645,9 @@ class _PrivateImage extends StatelessWidget {
         future: future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return SizedBox(
+            return const SizedBox(
               height: 112,
-              child: const Center(child: CircularProgressIndicator()),
+              child: Center(child: CircularProgressIndicator()),
             );
           }
           if (snapshot.data case final Uint8List data) {

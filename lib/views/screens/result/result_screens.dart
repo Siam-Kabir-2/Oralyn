@@ -980,11 +980,11 @@ class ExplainabilityScreen extends StatelessWidget {
               overlayLabel: result.gradCamLabel ?? 'AI attention overlay',
             ),
             const SizedBox(height: AppSpace.medium),
-            Card(
+            const Card(
               color: AppColors.tintedSurface,
               child: Padding(
-                padding: const EdgeInsets.all(AppSpace.medium),
-                child: const PageIntro(
+                padding: EdgeInsets.all(AppSpace.medium),
+                child: PageIntro(
                   compact: true,
                   icon: Icons.info_outline_rounded,
                   title: 'How to read the heatmap',

@@ -6,13 +6,15 @@ Oralyn is a Flutter app and FastAPI service for AI-assisted oral image screening
 
 | Path | Purpose |
 | --- | --- |
+| [`WORKSPACE.md`](WORKSPACE.md) | Checkout layout, local tooling, and development commands |
 | `lib/`, `assets/`, `test/` | Flutter source, assets, and tests |
 | `android/`, `web/` | Flutter platform targets |
 | `scripts/` | Android build and prerequisite checks |
-| [`oralyn-web`](https://github.com/Siam-Kabir-2/Oralyn/tree/oralyn-web/website/portal) | React patient, doctor, admin, and lab portals using the same FastAPI service |
+| [`website/portal/`](website/portal/README.md) | Oralyn Next.js website and workspaces for patients, doctors, administrators, and lab staff |
 | `backend/` | FastAPI application, dependency lists, and backend tests |
 | `supabase/migrations/`, `supabase/tests/` | Versioned database SQL and authorization checks |
 | `docs/` | Architecture, security notes, and manual verification |
+| [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md) | Project changes, implementation decisions, and verification history |
 | [`docs/archive/`](docs/archive/) | Historical project notes, screenshots, and static UI prototype |
 | `Start-Oralyn-Server.ps1` | Windows development launcher for FastAPI and a Cloudflare Quick Tunnel |
 
@@ -65,7 +67,9 @@ flutter run --dart-define=ORALYN_API_BASE_URL=https://YOUR-CURRENT-TUNNEL.tryclo
 
 The existing Clerk development publishable key is the app default. For another Clerk application, supply the **public** key with `--dart-define=CLERK_PUBLISHABLE_KEY=...`. Do not supply a Clerk secret key.
 
-Admins use the web portal. An account that `/me` identifies as an Admin sees web sign-in instructions in the mobile app. Set `--dart-define=ORALYN_ADMIN_PORTAL_URL=<deployed HTTPS URL>` on the Flutter build command to enable **Open Admin Portal**.
+Android Google sign-in uses the same Google connection as the web portal. Enable Google in that Clerk instance and register `com.oralyn.oralyn://clerk-callback` as an allowed native redirect. Manage the shared password policy in the Clerk Dashboard.
+
+Admins use the web portal. An account that `/me` identifies as an Admin sees web sign-in instructions in the mobile app. Set `--dart-define=ORALYN_ADMIN_PORTAL_URL=<deployed HTTPS URL>/admin` on the Flutter build command to enable **Open Admin Portal**.
 
 On the development workstation, the repository path contains a space. Flutter's native-asset tooling has required the space-free `O:\` alias; run Flutter from `O:\` if the build fails because of the path. The local Flutter SDK is in ignored `.tooling/flutter/`. See [the manual testing guide](docs/PHASE4_MANUAL_TESTING.md) for device setup, synthetic accounts, Doctor verification, and the complete Patient-to-Doctor test sequence.
 

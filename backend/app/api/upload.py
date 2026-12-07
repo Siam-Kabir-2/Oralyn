@@ -4,7 +4,7 @@ import io
 from dataclasses import dataclass
 
 from fastapi import HTTPException, UploadFile
-from PIL import Image
+from PIL import Image, ImageOps
 from starlette.responses import JSONResponse
 
 
@@ -17,9 +17,15 @@ class RequestSizeLimitMiddleware:
         self.max_request_bytes = max_request_bytes
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope.get("path") not in {
-            "/predict", "/screenings"
-        }:
+        if scope["type"] != "http" or scope["method"] != "POST":
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path")
+        if path in {"/screenings/uploads", "/screenings/uploads/complete"}:
+            limit, detail = 8192, "Screening upload request is too large."
+        elif path in {"/predict", "/screenings"}:
+            limit, detail = self.max_request_bytes, TOO_LARGE_DETAIL
+        else:
             await self.app(scope, receive, send)
             return
 
@@ -27,8 +33,8 @@ class RequestSizeLimitMiddleware:
         declared = headers.get(b"content-length")
         if declared is not None:
             try:
-                if int(declared) > self.max_request_bytes:
-                    await JSONResponse({"detail": TOO_LARGE_DETAIL}, status_code=413)(
+                if int(declared) > limit:
+                    await JSONResponse({"detail": detail}, status_code=413)(
                         scope, receive, send
                     )
                     return
@@ -43,8 +49,8 @@ class RequestSizeLimitMiddleware:
                 return
             chunk = message.get("body", b"")
             received += len(chunk)
-            if received > self.max_request_bytes:
-                await JSONResponse({"detail": TOO_LARGE_DETAIL}, status_code=413)(
+            if received > limit:
+                await JSONResponse({"detail": detail}, status_code=413)(
                     scope, receive, send
                 )
                 return
@@ -86,6 +92,10 @@ async def read_valid_image_payload(upload: UploadFile, settings) -> ValidatedIma
         contents = await upload.read(settings.max_image_bytes + 1)
     finally:
         await upload.close()
+    return validate_image_payload(contents, settings)
+
+
+def validate_image_payload(contents: bytes, settings) -> ValidatedImage:
     if len(contents) > settings.max_image_bytes:
         raise HTTPException(status_code=413, detail=TOO_LARGE_DETAIL)
 
@@ -109,7 +119,7 @@ async def read_valid_image_payload(upload: UploadFile, settings) -> ValidatedIma
                     status_code=400, detail="Unsupported image format"
                 )
             return ValidatedImage(
-                image=opened.copy(),
+                image=ImageOps.exif_transpose(opened),
                 contents=contents,
                 content_type=detected[0],
                 extension=detected[1],

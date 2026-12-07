@@ -1,7 +1,7 @@
 """Server-only configuration. No secret is embedded in the mobile client here."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -33,10 +33,14 @@ class Settings:
     sandbox_store_secret: str = ""
     sandbox_callback_origin: str = ""
     sandbox_patient_origin: str = ""
+    admin_totp_key: str = field(default="", repr=False)
+    upload_ticket_key: str = field(default="", repr=False)
 
     def __post_init__(self) -> None:
         if "*" in self.web_origins:
             raise ValueError("ORALYN_WEB_ORIGINS must contain explicit browser origins")
+        if self.upload_ticket_key and len(self.upload_ticket_key.encode("utf-8")) < 32:
+            raise ValueError("ORALYN_UPLOAD_TICKET_KEY requires at least 32 bytes")
 
     @property
     def max_request_bytes(self) -> int:
@@ -75,6 +79,8 @@ class Settings:
             sandbox_store_secret=os.getenv("ORALYN_SSLCOMMERZ_SANDBOX_STORE_PASSWORD", ""),
             sandbox_callback_origin=os.getenv("ORALYN_PAYMENT_CALLBACK_ORIGIN", ""),
             sandbox_patient_origin=os.getenv("ORALYN_PAYMENT_PATIENT_ORIGIN", ""),
+            admin_totp_key=os.getenv("ORALYN_ADMIN_TOTP_KEY", ""),
+            upload_ticket_key=os.getenv("ORALYN_UPLOAD_TICKET_KEY", ""),
         )
 
     @property

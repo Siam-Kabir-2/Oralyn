@@ -16,6 +16,7 @@ from app.api.history_routes import router as history_router
 from app.api.case_routes import router as case_router
 from app.api.doctor_onboarding_routes import router as doctor_onboarding_router
 from app.api.message_routes import router as message_router
+from app.api.screening_upload_routes import router as screening_upload_router
 from app.api.upload import RequestSizeLimitMiddleware
 from app.core.config import Settings
 from app.core.auth import ClerkTokenVerifier
@@ -75,13 +76,14 @@ def create_app(
         allow_origins=settings.web_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Authorization"],
+        allow_headers=["Content-Type", "Authorization", "X-Oralyn-Admin-Proof"],
     )
     application.add_middleware(
         RequestSizeLimitMiddleware, max_request_bytes=settings.max_request_bytes
     )
     application.include_router(router)
     application.include_router(history_router)
+    application.include_router(screening_upload_router)
     application.include_router(case_router)
     application.include_router(doctor_onboarding_router)
     application.include_router(message_router)

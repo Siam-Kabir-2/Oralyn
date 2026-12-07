@@ -64,6 +64,8 @@ async def get_my_profile(
                 # Profile synchronization is best effort. Authentication and
                 # screening must keep working if Clerk's API is unavailable.
                 logger.warning("patient_profile_sync_unavailable")
+        if profile.get("application_role") == "admin":
+            return {**profile, "admin_authenticator_required": True}
         return profile
     except PersistenceUnavailable:
         raise _unavailable() from None

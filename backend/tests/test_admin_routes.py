@@ -1,16 +1,20 @@
 """Admin HTTP authorization and narrow request/response contracts."""
 
+import base64
 import unittest
 from pathlib import Path
+from time import time
 from uuid import uuid4
 
 import httpx
+from cryptography.fernet import Fernet
 from fastapi import HTTPException
 
 from app.core.auth import AuthenticatedUser
 from app.core.config import Settings
 from app.main import create_app
 from app.persistence.supabase import PersistenceConflict
+from app.services.admin_totp import AdminTotp, totp_code
 
 
 VERSION = "2026-11-27T11:20:30+00:00"
@@ -18,9 +22,13 @@ VERSION = "2026-11-27T11:20:30+00:00"
 
 class Verifier:
     def verify(self, token):
+        if token == "other-session":
+            return AuthenticatedUser("user_admin", "sess_other", 0)
+        if token == "stale-admin":
+            return AuthenticatedUser("user_admin", "sess_stale", 15)
         if token not in ("admin", "doctor", "patient"):
             raise HTTPException(401, "Invalid session")
-        return AuthenticatedUser(f"user_{token}", f"sess_{token}")
+        return AuthenticatedUser(f"user_{token}", f"sess_{token}", 0)
 
 
 class AdminRepository:
@@ -31,12 +39,14 @@ class AdminRepository:
         self.conflict = False
         self.directory_id = str(uuid4())
         self.lab_reference = str(uuid4())
+        self.factor = {"id": str(uuid4()), "secret": "fixture"}
+        self.last_step = -1
 
     async def close(self):
         pass
 
     async def identity_profile(self, token, user_id):
-        return {"application_role": self.role if token == "admin" else token}
+        return {"application_role": self.role if user_id == "user_admin" else token}
 
     async def list_admin_rows(self, table, params):
         self.reads.append((table, params))
@@ -54,6 +64,16 @@ class AdminRepository:
         self.writes.append((function, payload))
 
     async def admin_record_rpc(self, function, payload):
+        if function == "admin_authenticator_state":
+            return self.factor
+        if function == "admin_authenticator_attempt":
+            step = payload["p_step"]
+            if step is None or step <= self.last_step:
+                return "invalid"
+            self.last_step = step
+            if payload["p_new_secret"]:
+                self.factor = {"id": payload["p_factor"], "secret": payload["p_new_secret"]}
+            return "accepted"
         self.writes.append((function, payload))
         if function == "admin_find_lab_staff":
             return {"clerk_user_id": "user_stafffixture", "reference": self.lab_reference,
@@ -79,20 +99,54 @@ class AdminRouteTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.repository = AdminRepository()
         self.clerk = LabFixtureIdentity()
+        key = Fernet.generate_key().decode("ascii")
+        self.proof = AdminTotp(key).issue_proof(
+            AuthenticatedUser("user_admin", "sess_admin"), self.repository.factor["id"],
+        )
         self.app = create_app(
-            Settings(model_dir=Path("unused")),
+            Settings(model_dir=Path("unused"), admin_totp_key=key),
             screening_service=object(),
             token_verifier=Verifier(),
             history_repository_factory=lambda: self.repository,
             clerk_profile_factory=lambda: self.clerk,
         )
 
-    async def call(self, method, path, token="admin", body=None):
+    async def call(self, method, path, token="admin", body=None, *, verified=True):
         headers = {"Authorization": f"Bearer {token}"} if token else {}
+        if token and verified:
+            headers["X-Oralyn-Admin-Proof"] = self.proof
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=self.app), base_url="http://testserver"
         ) as client:
             return await client.request(method, path, headers=headers, json=body)
+
+    async def test_authenticator_enrollment_and_session_proof(self):
+        base = "/admin/authenticator"
+        self.repository.factor = None
+        self.assertEqual((await self.call("GET", "/admin/doctors", verified=False)).status_code, 403)
+        self.assertEqual((await self.call("POST", f"{base}/setup", "patient", verified=False)).status_code, 403)
+        self.assertEqual((await self.call("POST", f"{base}/setup", "stale-admin", verified=False)).status_code, 403)
+        setup = await self.call("POST", f"{base}/setup", verified=False)
+        self.assertEqual(setup.status_code, 200)
+        self.assertEqual(setup.headers["cache-control"], "private, no-store")
+        setup = setup.json()
+        self.assertTrue(base64.b64decode(setup["qr_png"]).startswith(b"\x89PNG"))
+        code = totp_code(base64.b32decode(setup["manual_key"]), int(time()) // 30)
+        enrollment = {"ticket": setup["ticket"], "code": code}
+        self.assertEqual((await self.call("POST", f"{base}/verify", "other-session",
+            enrollment, verified=False)).status_code, 409)
+        result = await self.call("POST", f"{base}/verify", body=enrollment, verified=False)
+        self.assertEqual(result.status_code, 200)
+        self.proof = result.json()["proof"]
+        self.assertNotIn(setup["manual_key"], self.repository.factor["secret"])
+        self.assertEqual((await self.call("GET", "/admin/doctors")).status_code, 200)
+        self.assertEqual((await self.call("GET", "/admin/doctors", "other-session")).status_code, 403)
+        self.assertEqual((await self.call("POST", f"{base}/verify", body={"code": code})).status_code, 422)
+        self.repository.factor = None
+        self.assertEqual((await self.call("GET", "/admin/doctors")).status_code, 403)
+
+    def test_authenticator_uses_the_standard_six_digit_algorithm(self):
+        self.assertEqual(totp_code(b"12345678901234567890", 1), "287082")
 
     async def test_non_admins_and_revoked_admins_cannot_use_admin_routes(self):
         path = f"/admin/doctors/{self.repository.directory_id}/verification"

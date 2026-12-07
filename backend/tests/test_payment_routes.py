@@ -6,16 +6,21 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import httpx
+from cryptography.fernet import Fernet
 from fastapi import HTTPException
 
 from app.core.auth import AuthenticatedUser
 from app.core.config import Settings
 from app.main import create_app
+from app.persistence.supabase import SandboxFinanceSetupRequired
+from app.services.admin_totp import AdminTotp
 from app.services.sslcommerz import InvalidGatewayPayment, SandboxGateway, ValidatedSandboxPayment
 
 
 class Verifier:
     def verify(self, token):
+        if token == "admin":
+            return AuthenticatedUser("user_admin", "sess_admin")
         if token != "patient":
             raise HTTPException(401, "Unauthorized")
         return AuthenticatedUser("user_patient", "sess_test")
@@ -28,9 +33,18 @@ class Repository:
         self.transaction = "a" * 30
         self.checkout_url = None
         self.settled = False
+        self.factor = str(uuid4())
 
     async def close(self):
         pass
+
+    async def identity_profile(self, token, user_id):
+        return {"application_role": token}
+
+    async def admin_record_rpc(self, function, payload):
+        if function == "admin_authenticator_state" and payload["p_actor"] == "user_admin":
+            return {"id": self.factor}
+        raise AssertionError("Unexpected Admin authenticator request")
 
     async def sandbox_payment_rpc(self, function, payload):
         self.calls.append((function, payload))
@@ -53,10 +67,15 @@ class Repository:
 class PaymentRouteTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.repo = Repository()
+        key = Fernet.generate_key().decode("ascii")
+        self.admin = {"Authorization": "Bearer admin", "X-Oralyn-Admin-Proof": AdminTotp(key).issue_proof(
+            AuthenticatedUser("user_admin", "sess_admin"), self.repo.factor,
+        )}
         self.settings = Settings(
             model_dir=Path("unused"), sandbox_store_id="test", sandbox_store_secret="test",
             sandbox_callback_origin="https://api.example.test",
             sandbox_patient_origin="https://portal.example.test",
+            admin_totp_key=key,
         )
         app = create_app(self.settings, screening_service=object(), token_verifier=Verifier(),
                          history_repository_factory=lambda: self.repo)
@@ -141,16 +160,35 @@ class PaymentRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.post(withdrawal, headers=self.auth,
             json={**body, "doctor_id": "user_forged"})).status_code, 422)
         self.assertEqual((await self.client.put(decision, headers=self.auth,
+            json={"state": "rejected", "reason": " Test review "})).status_code, 403)
+        self.assertEqual((await self.client.put(decision, headers={"Authorization": "Bearer admin"},
+            json={"state": "rejected", "reason": " Test review "})).status_code, 403)
+        self.assertEqual((await self.client.put(decision, headers=self.admin,
             json={"state": "rejected", "reason": " "})).status_code, 422)
         self.assertEqual(self.repo.calls, [])
         self.assertEqual((await self.client.post(withdrawal, headers=self.auth, json=body)).status_code, 201)
-        self.assertEqual((await self.client.put(decision, headers=self.auth,
+        self.assertEqual((await self.client.put(decision, headers=self.admin,
             json={"state": "rejected", "reason": " Test review "})).status_code, 200)
         self.assertEqual(self.repo.calls, [
             ("sandbox_request_withdrawal", {"p_actor": "user_patient", "p_request": request_id, "p_amount": 3200}),
-            ("sandbox_resolve_withdrawal", {"p_actor": "user_patient", "p_request": request_id,
+            ("sandbox_resolve_withdrawal", {"p_actor": "user_admin", "p_request": request_id,
                                            "p_state": "rejected", "p_reason": "Test review"}),
         ])
+
+    async def test_admin_finance_views_require_the_authenticator_and_use_verified_actor(self):
+        url = "/payments/sandbox/admin/finance/ledger?filter=held&offset=25"
+        self.assertEqual((await self.client.get(url, headers=self.auth)).status_code, 403)
+        self.assertEqual((await self.client.get(url, headers={"Authorization": "Bearer admin"})).status_code, 403)
+        self.assertEqual((await self.client.get(url, headers=self.admin)).status_code, 200)
+        self.assertEqual(self.repo.calls, [("sandbox_admin_finance_page", {
+            "p_actor": "user_admin", "p_section": "ledger", "p_filter": "held", "p_offset": 25,
+        })])
+
+    async def test_missing_sandbox_schema_reports_setup_required(self):
+        with patch.object(self.repo, "sandbox_payment_rpc", AsyncMock(side_effect=SandboxFinanceSetupRequired)):
+            result = await self.client.get("/payments/sandbox/admin/finance", headers=self.admin)
+        self.assertEqual(result.status_code, 503)
+        self.assertEqual(result.json(), {"detail": "sandbox_finance_setup_required"})
 
     async def test_gateway_validation_enforces_identity_currency_and_exact_minor_units(self):
         gateway = SandboxGateway("test", "test", "https://api.example.test", "https://portal.example.test")

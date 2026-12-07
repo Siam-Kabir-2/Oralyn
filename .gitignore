@@ -1,9 +1,15 @@
-# Miscellaneous
+# Environment and local credentials
 .env
 .env.*
+!.env.example
+/Website env files/
+
+# Miscellaneous
 *.class
 *.log
 *.pyc
+__pycache__/
+.pytest_cache/
 *.swp
 .DS_Store
 .atom/
@@ -25,12 +31,18 @@ migrate_working_dir/
 # is commented out by default.
 #.vscode/
 
-# Flutter/Dart/Pub related
+# Workspace tooling and generated builds
 .tooling/
 .tmp/
 /.local/
 /releases/
 *.apk
+node_modules/
+.next/
+/supabase/.temp/
+/.vercel/
+
+# Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
@@ -50,6 +62,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.kotlin/
 /android/local.properties
 /android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 

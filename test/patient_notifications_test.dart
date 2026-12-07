@@ -8,7 +8,9 @@ import 'package:oralyn/core/routes/app_routes.dart';
 import 'package:oralyn/data/mock/mock_data.dart';
 import 'package:oralyn/services/case_message_service.dart';
 import 'package:oralyn/services/patient_notification_service.dart';
+import 'package:oralyn/services/patient_notification_state.dart';
 import 'package:oralyn/services/review_request_service.dart';
+import 'package:oralyn/views/screens/home/main_shell.dart';
 import 'package:oralyn/views/screens/messages/patient_notifications_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -149,6 +151,116 @@ void main() {
     await tester.pumpWidget(app('patient-b'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Notifications (1 unread)'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Chat dot tracks incoming messages until the thread is read',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    var lastMessageAt = messageAt;
+    var unavailable = false;
+    var messages = <Map<String, Object?>>[
+      {
+        'id': 'own-message',
+        'body': 'Patient reply',
+        'sender_is_self': true,
+        'created_at': messageAt,
+      },
+    ];
+    final client = MockClient((request) async {
+      switch (request.url.path) {
+        case '/feedback':
+          return feedback;
+        case '/conversations':
+          if (unavailable) return http.Response('{}', 503);
+          return rows([
+            {
+              'assignment_id': 'fixture-case',
+              'screening_id': result.id,
+              'doctor_name': 'Message Doctor',
+              'is_active': true,
+              'assigned_at': '2026-12-01T00:00:00Z',
+              'last_message_at': lastMessageAt,
+            },
+          ]);
+        case '/cases/fixture-case/messages':
+          return rows(messages);
+      }
+      return http.Response('{}', 404);
+    });
+    addTearDown(client.close);
+
+    Widget app(String account) => MaterialApp(
+          home: PatientNotificationScope(
+            key: ValueKey(account),
+            accountId: account,
+            service: serviceFor(client),
+            child: const MainShell(),
+          ),
+        );
+    final dot = find.byKey(const ValueKey('chat-unread-dot'));
+    final chat = find.text('Chat');
+    await tester.pumpWidget(app('patient-a'));
+    await tester.pumpAndSettle();
+    expect(dot, findsNothing); // Neither a review nor a self-sent message.
+
+    lastMessageAt = '2026-12-02T10:01:00Z';
+    messages = [
+      {
+        'id': 'doctor-message',
+        'body': 'Synthetic incoming message',
+        'sender_is_self': false,
+        'created_at': lastMessageAt,
+      },
+      ...messages,
+    ];
+    await tester.pump(const Duration(seconds: 45));
+    await tester.pumpAndSettle();
+    expect(dot, findsOneWidget);
+
+    unavailable = true;
+    await tester.pump(const Duration(seconds: 45));
+    await tester.pumpAndSettle();
+    expect(dot, findsOneWidget);
+    unavailable = false;
+
+    await tester.tap(chat);
+    await tester.pumpAndSettle();
+    expect(
+        dot, findsOneWidget); // Viewing the conversation list is insufficient.
+    await tester.tap(find.text('Message Doctor'));
+    await tester.pumpAndSettle();
+    expect(find.text('Synthetic incoming message'), findsOneWidget);
+    expect(dot, findsNothing);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    lastMessageAt = '2026-12-02T10:02:00Z';
+    messages = [
+      {
+        'id': 'later-doctor-message',
+        'body': 'Another synthetic incoming message',
+        'sender_is_self': false,
+        'created_at': lastMessageAt,
+      },
+      ...messages,
+    ];
+    await tester.pump(const Duration(seconds: 45));
+    await tester.pumpAndSettle();
+    expect(
+        dot, findsOneWidget); // An open offstage thread does not mark it read.
+    await tester.tap(chat);
+    await tester.pumpAndSettle();
+    expect(find.text('Another synthetic incoming message'), findsOneWidget);
+    expect(dot, findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app('patient-a'));
+    await tester.pumpAndSettle();
+    expect(dot, findsNothing);
+    await tester.pumpWidget(app('patient-b'));
+    await tester.pumpAndSettle();
+    expect(dot, findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

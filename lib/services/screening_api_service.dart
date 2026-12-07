@@ -8,6 +8,7 @@ import '../models/screening_result.dart';
 import '../models/screening_session.dart';
 import 'api_settings_service.dart';
 import 'clerk_session_provider.dart';
+import 'screening_upload_transport.dart';
 
 enum PredictionErrorKind {
   configuration,
@@ -95,8 +96,20 @@ class ScreeningApiService implements ScreeningAnalysisService {
       );
 
     try {
-      final streamedResponse = await _client.send(request).timeout(timeout);
-      final response = await http.Response.fromStream(streamedResponse);
+      final direct = photo.bytes.lengthInBytes > directScreeningThreshold
+          ? await submitDirectScreening(
+              client: _client,
+              base: endpoint,
+              token: token,
+              bytes: photo.bytes,
+              timeout: timeout,
+            )
+          : null;
+      final response = direct ??
+          await _client
+              .send(request)
+              .then(http.Response.fromStream)
+              .timeout(timeout);
       if (response.statusCode != 200) {
         throw _exceptionForStatus(response.statusCode);
       }

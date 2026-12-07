@@ -143,7 +143,8 @@ class _RegistrationPanelState extends State<RegistrationPanel>
 
     final passwordConfirmation =
         _valueOrNull(clerk.UserAttribute.passwordConfirmation);
-    if (authState.checkPassword(password, passwordConfirmation, context)
+    if ((minimumPasswordError(password) ??
+            authState.checkPassword(password, passwordConfirmation, context))
         case String error) {
       authState.handleError(
         clerk.ClerkError.clientAppError(message: error),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:oralyn/core/theme/app_theme.dart';
 import 'package:oralyn/services/doctor_case_service.dart';
 import 'package:oralyn/services/case_message_service.dart';
 import 'package:oralyn/views/screens/doctors/doctor_workspace.dart';
@@ -104,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Doctor workspace'), findsOneWidget);
     expect(find.text('Connect to continue'), findsOneWidget);
-    expect(find.text('Screening server settings'), findsOneWidget);
+    expect(find.text('Restore default server'), findsOneWidget);
     expect(find.text('Home'), findsNothing);
     service.close();
   });
@@ -125,10 +126,31 @@ void main() {
     service.close();
   });
 
-  testWidgets(
-      'confirmed Admin opens the configured web portal without app data',
+  testWidgets('role authentication and authorization errors show no URL prompt',
       (tester) async {
-    const portal = 'https://admin.example.test/admin';
+    for (final (status, title) in [
+      (401, 'Sign in again'),
+      (403, 'Account access restricted'),
+    ]) {
+      final service = DoctorCaseService(
+        client: MockClient((_) async => http.Response('{}', status)),
+        predictionEndpoint: Uri.parse('https://example.test/predict'),
+        tokenProvider: () async => 'synthetic-session',
+      );
+      await tester.pumpWidget(MaterialApp(
+        home: RoleHomeScreen(key: ValueKey(status), caseService: service),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Restore default server'), findsNothing);
+      expect(find.text('Home'), findsNothing);
+      service.close();
+    }
+  });
+
+  testWidgets('confirmed Admin opens the default web portal without app data',
+      (tester) async {
+    const portal = 'https://oralyn.siam-kabir.com/admin/overview';
     const channel = MethodChannel('plugins.flutter.io/url_launcher');
     final messenger = tester.binding.defaultBinaryMessenger;
     final launches = <MethodCall>[];
@@ -151,7 +173,6 @@ void main() {
       home: RoleHomeScreen(
         caseService: service,
         preferredRole: 'patient',
-        adminPortalUrl: portal,
       ),
     ));
     await tester.pumpAndSettle();
@@ -228,6 +249,10 @@ void main() {
 
   testWidgets('verified Doctor sees real assignment and status filter',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     final service = DoctorCaseService(
       client: MockClient((request) async {
         expect(request.url.path, '/doctor/cases');
@@ -251,6 +276,7 @@ void main() {
       tokenProvider: () async => 'synthetic-session',
     );
     await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
       home: DoctorWorkspace(
         caseService: service,
         messageService: messageService,
@@ -264,7 +290,11 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Cases'));
+    expect(find.text('Verified doctor'), findsOneWidget);
+    expect(find.text('Clinical work'), findsOneWidget);
+    final assignedCard = find.text('Open shared screenings');
+    await tester.ensureVisible(assignedCard);
+    await tester.tap(assignedCard);
     await tester.pumpAndSettle();
     expect(find.textContaining('Case OR-SCREENIN'), findsOneWidget);
     expect(find.text('Assigned cases'), findsWidgets);
@@ -277,6 +307,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Doctor workspace'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     service.close();
     messageService.close();
   });

@@ -5,6 +5,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import 'auth_button.dart';
 
+String? minimumPasswordError(String? password) =>
+    password != null && password.runes.length < 8
+        ? 'Use at least 8 characters.'
+        : null;
+
 InputDecoration authInputDecoration({
   String? label,
   IconData? icon,

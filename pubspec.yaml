@@ -20,6 +20,7 @@ dependencies:
   passkeys: 2.24.0
   phone_input: 1.0.3
   flutter_secure_storage: ^11.2.0
+  flutter_web_auth_2: 6.1.0
 
 dev_dependencies:
   flutter_test:
@@ -34,7 +35,8 @@ flutter:
   assets:
     - assets/fonts/Manrope-OFL.txt
     - assets/images/oralyn_app_icon.png
-    - assets/images/line_oral_overview.webp
-    - assets/images/line_oral_camera.webp
-    - assets/images/line_oral_guide.webp
-    - assets/images/line_oral_review.webp
+    - assets/images/engraved_oral_screening_illustration.png
+    - assets/images/ai_oral_screening_smartphone_illustration.png
+    - assets/images/oral_health_self_check_guide.png
+    - assets/images/oral_lesion_case_review_records.png
+    - assets/images/oral_health_guide/

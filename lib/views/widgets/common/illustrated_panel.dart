@@ -8,10 +8,12 @@ class IllustratedPanel extends StatelessWidget {
   const IllustratedPanel({
     super.key,
     required this.asset,
+    required this.artSize,
     required this.child,
   });
 
   final String asset;
+  final double artSize;
   final Widget child;
 
   @override
@@ -38,7 +40,7 @@ class IllustratedPanel extends StatelessWidget {
                   const SizedBox(height: 10),
                   Align(
                     alignment: Alignment.center,
-                    child: ArtworkStage(asset: asset, size: 112),
+                    child: ArtworkStage(asset: asset, size: artSize),
                   ),
                 ],
               );
@@ -48,7 +50,7 @@ class IllustratedPanel extends StatelessWidget {
               children: [
                 Expanded(child: child),
                 const SizedBox(width: AppSpace.small),
-                ArtworkStage(asset: asset, size: 112),
+                ArtworkStage(asset: asset, size: artSize),
               ],
             );
           }),

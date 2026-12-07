@@ -1,11 +1,10 @@
 abstract final class ApiConfig {
-  static const _defaultBaseUrl =
-      'https://manufacturing-yea-guild-roommates.trycloudflare.com';
+  static const hostedOrigin = 'https://oralyn.siam-kabir.com';
   static const defaultPredictionPath = '/predict';
 
   static const baseUrl = String.fromEnvironment(
     'ORALYN_API_BASE_URL',
-    defaultValue: _defaultBaseUrl,
+    defaultValue: hostedOrigin,
   );
 
   static Uri get predictionUri {

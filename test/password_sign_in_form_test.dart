@@ -5,6 +5,7 @@ import 'package:clerk_auth/clerk_auth.dart' as clerk;
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:clerk_flutter/src/utils/clerk_file_cache.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:oralyn/core/config/clerk_config.dart';
@@ -16,6 +17,111 @@ import 'package:oralyn/views/screens/auth/auth_code_digits.dart';
 import 'package:oralyn/core/theme/app_tokens.dart';
 
 void main() {
+  testWidgets('Google sign-in checks the callback and honors the next factor',
+      (tester) async {
+    final api = _SignInApi(googleEnabled: true);
+    final auth = await _createAuth(api);
+    addTearDown(auth.terminate);
+    const channel = MethodChannel('flutter_web_auth_2');
+    var callbackHost = 'different-host';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async {
+        if (call.method == 'clearAllDanglingCalls') return null;
+        expect(call.method, 'authenticate');
+        expect(call.arguments['callbackUrlScheme'], 'com.oralyn.oralyn');
+        expect(call.arguments['url'],
+            'https://accounts.google.com/o/oauth2/v2/auth');
+        return 'com.oralyn.oralyn://$callbackHost?rotating_token_nonce=fixture';
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(_app(auth));
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+    final google = find.text('Continue with Google');
+    await tester.ensureVisible(google);
+    await tester.tap(google);
+    await tester.pumpAndSettle();
+    expect(api.attempts.single['strategy'], clerk.Strategy.oauthGoogle);
+    expect(api.attempts.single['redirect_url'],
+        'com.oralyn.oralyn://clerk-callback');
+    expect(find.text('Could not verify Google sign-in. Try again.'),
+        findsOneWidget);
+    expect(api.googleCallbacks, isEmpty);
+    expect(auth.isSignedIn, isFalse);
+
+    callbackHost = 'clerk-callback';
+    await tester.ensureVisible(google);
+    await tester.tap(google);
+    await tester.pumpAndSettle();
+    expect(api.googleCallbacks, ['fixture']);
+    expect(find.text('Two-step verification'), findsOneWidget);
+    expect(auth.isSignedIn, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('Google callback reads the attempt even at the same timestamp',
+      (tester) async {
+    final api = _SignInApi(googleEnabled: true);
+    final auth = await _createAuth(api);
+    addTearDown(auth.terminate);
+    const channel = MethodChannel('flutter_web_auth_2');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'clearAllDanglingCalls') return null;
+      expect(call.method, 'authenticate');
+      api.googleBrowserReturned = true;
+      return 'com.oralyn.oralyn://clerk-callback';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(_app(auth, initialRoute: AppRoutes.login));
+    await tester.pumpAndSettle();
+    final google = find.text('Continue with Google');
+    await tester.ensureVisible(google);
+    await tester.tap(google);
+    await tester.pumpAndSettle();
+
+    expect(api.googleCallbacks, [null]);
+    expect(api.googleTransfers, 0);
+    expect(find.text('Two-step verification'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('A new Google identity is transferred into Clerk registration',
+      (tester) async {
+    final api = _SignInApi(googleEnabled: true, newGoogleAccount: true);
+    final auth = await _createAuth(api);
+    addTearDown(auth.terminate);
+    const channel = MethodChannel('flutter_web_auth_2');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'clearAllDanglingCalls') return null;
+      expect(call.method, 'authenticate');
+      api.googleBrowserReturned = true;
+      return 'com.oralyn.oralyn://clerk-callback?error=external_account_not_found';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(_app(auth, initialRoute: AppRoutes.register));
+    await tester.pumpAndSettle();
+    final google = find.text('Sign up with Google');
+    await tester.ensureVisible(google);
+    await tester.tap(google);
+    await tester.pumpAndSettle();
+
+    expect(api.attempts.single['strategy'], clerk.Strategy.oauthGoogle);
+    expect(api.googleCallbacks, [null]);
+    expect(api.googleTransfers, 1);
+    expect(auth.signUp?.id, 'fixture-google-sign-up');
+    expect(auth.signUp?.emailAddress, 'sample@example.com');
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(google, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('password sign-in submits both fields and hands off verification',
       (tester) async {
     final api = _SignInApi();
@@ -261,7 +367,36 @@ class _NoFileCache extends ClerkFileCache {
 }
 
 class _SignInApi extends clerk.DefaultHttpService {
+  _SignInApi({this.googleEnabled = false, this.newGoogleAccount = false});
+
+  final bool googleEnabled;
+  final bool newGoogleAccount;
   final attempts = <Map<String, dynamic>>[];
+  final googleCallbacks = <String?>[];
+  bool googleBrowserReturned = false;
+  int googleTransfers = 0;
+
+  Map<String, Object> _mfaSignIn(String id) => {
+        'id': id,
+        'identifier': 'sample@example.com',
+        'status': 'needs_second_factor',
+        'supported_second_factors': [
+          {'strategy': 'totp'},
+        ],
+      };
+
+  http.Response _signInResponse(Map<String, Object> signIn) => http.Response(
+        jsonEncode({
+          'response': signIn,
+          'client': {
+            'id': 'fixture-client',
+            'updated_at': 2000,
+            'sessions': [],
+            'sign_in': signIn,
+          },
+        }),
+        200,
+      );
 
   @override
   Future<http.Response> send(clerk.HttpMethod method, Uri uri,
@@ -272,8 +407,15 @@ class _SignInApi extends clerk.DefaultHttpService {
       return http.Response(
           jsonEncode({
             'auth_config': {
-              'identification_strategies': ['email_address'],
-              'first_factors': ['password', 'reset_password_email_code'],
+              'identification_strategies': [
+                'email_address',
+                if (googleEnabled) 'oauth_google',
+              ],
+              'first_factors': [
+                'password',
+                'reset_password_email_code',
+                if (googleEnabled) 'oauth_google',
+              ],
             },
             'user_settings': {
               'attributes': {
@@ -284,6 +426,14 @@ class _SignInApi extends clerk.DefaultHttpService {
                 },
                 'password': {'enabled': true, 'required': true},
               },
+              if (googleEnabled)
+                'social': {
+                  'oauth_google': {
+                    'enabled': true,
+                    'authenticatable': true,
+                    'strategy': 'oauth_google',
+                  },
+                },
             },
           }),
           200);
@@ -294,6 +444,52 @@ class _SignInApi extends clerk.DefaultHttpService {
             'response': {'id': 'fixture-client', 'sessions': []},
           }),
           200);
+    }
+    if (uri.path.endsWith('/sign_ups') && params?['transfer'] == true) {
+      googleTransfers++;
+      final signUp = {
+        'id': 'fixture-google-sign-up',
+        'status': 'missing_requirements',
+        'email_address': 'sample@example.com',
+        'required_fields': ['password'],
+        'optional_fields': [],
+        'missing_fields': ['password'],
+        'unverified_fields': [],
+        'password_enabled': true,
+        'unsafe_metadata': {},
+        'public_metadata': {},
+        'verifications': {},
+        'custom_action': false,
+      };
+      return http.Response(
+        jsonEncode({
+          'response': signUp,
+          'client': {
+            'id': 'fixture-client',
+            'sessions': [],
+            'sign_up': signUp,
+          },
+        }),
+        200,
+      );
+    }
+    if (uri.path.endsWith('/sign_ins/fixture-google-sign-in')) {
+      googleCallbacks.add(uri.queryParameters['rotating_token_nonce'] ??
+          params?['rotating_token_nonce'] as String?);
+      if (googleBrowserReturned && newGoogleAccount) {
+        return http.Response(
+          jsonEncode({
+            'errors': [
+              {
+                'code': 'external_account_not_found',
+                'message': 'Invalid external account',
+              },
+            ],
+          }),
+          404,
+        );
+      }
+      return _signInResponse(_mfaSignIn('fixture-google-sign-in'));
     }
     if (uri.path.endsWith('/sign_ins')) {
       attempts.add(Map.of(params!));
@@ -310,27 +506,19 @@ class _SignInApi extends clerk.DefaultHttpService {
             }),
             422);
       }
-      final signIn = {
-        'id': 'fixture-sign-in',
-        'identifier': 'sample@example.com',
-        'status': 'needs_second_factor',
-        'supported_first_factors': [
-          {'strategy': 'password'},
-        ],
-        'supported_second_factors': [
-          {'strategy': 'totp'},
-        ],
-      };
-      return http.Response(
-          jsonEncode({
-            'response': signIn,
-            'client': {
-              'id': 'fixture-client',
-              'sessions': [],
-              'sign_in': signIn
-            },
-          }),
-          200);
+      final signIn = params['strategy'] == clerk.Strategy.oauthGoogle
+          ? {
+              'id': 'fixture-google-sign-in',
+              'status': 'needs_first_factor',
+              'first_factor_verification': {
+                'status': 'unverified',
+                'strategy': 'oauth_google',
+                'external_verification_redirect_url':
+                    'https://accounts.google.com/o/oauth2/v2/auth',
+              },
+            }
+          : _mfaSignIn('fixture-sign-in');
+      return _signInResponse(signIn);
     }
     return http.Response('{}', 200);
   }

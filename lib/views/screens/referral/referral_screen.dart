@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../data/mock/mock_data.dart';
 import '../../../models/screening_result.dart';
 import '../../widgets/common/app_components.dart';
@@ -25,65 +26,37 @@ class ReferralScreen extends StatelessWidget {
         .take(3)
         .toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Referral Guidance')),
+      appBar: AppBar(title: const Text('Referral guidance')),
       body: PageList(
         children: [
-          PageIntro(
-            icon: Icons.route_outlined,
-            title: result.risk == RiskLevel.promptSpecialistReview
-                ? 'Consult an oral health specialist promptly.'
-                : 'Consult an oral medicine specialist.',
-            description:
-                'A focused professional examination can assess the area directly and determine whether follow-up is needed.',
-          ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.illustrationWash,
-              border: Border.all(color: AppColors.surfaceOutline),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.medical_services_outlined,
-                  color: AppColors.accent,
-                  size: 27,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Recommended care type',
-                        style: TextStyle(
-                          color: AppColors.secondaryText,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        careType,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+          Card(
+            color: AppColors.tintedSurface,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.medium),
+              child: PageIntro(
+                compact: true,
+                icon: Icons.medical_services_outlined,
+                title: careType,
+                description: result.risk == RiskLevel.promptSpecialistReview
+                    ? 'Arrange a prompt specialist examination.'
+                    : 'Arrange an examination with an oral medicine specialist.',
+              ),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpace.medium),
+          PrimaryButton(
+            label: 'Find verified Doctors',
+            icon: Icons.search_rounded,
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.doctorSearch),
+          ),
+          const SizedBox(height: AppSpace.section),
           SectionHeader(
-            title: 'Nearby options',
+            title: 'Demo care locations',
             action: 'View map',
             onTap: () => Navigator.pushNamed(context, AppRoutes.map),
           ),
-          const SizedBox(height: 10),
-          const Text(
-              'Care locations below are illustrative demo entries. Use Find Care for verified Oralyn Doctor profiles.'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.small),
           ...nearby.map(
             (doctor) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -96,18 +69,6 @@ class ReferralScreen extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Options are shown by proximity and specialty match. Oralyn does not rank providers by medical quality.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 22),
-          SecondaryButton(
-            label: 'Browse All Care Options',
-            onPressed: () =>
-                Navigator.pushNamed(context, AppRoutes.doctorSearch),
-            icon: Icons.search_rounded,
           ),
         ],
       ),

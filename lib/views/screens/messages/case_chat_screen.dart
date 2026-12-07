@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/common/paper_surface.dart';
 import '../../../services/case_message_service.dart';
+import '../../../services/patient_notification_state.dart';
 import '../../widgets/common/page_layout.dart';
 import '../../../core/theme/app_tokens.dart';
 
@@ -167,6 +168,7 @@ class _CaseConversationsScreenState extends State<CaseConversationsScreen> {
                           builder: (_) => CaseThreadScreen(
                             conversation: conversation,
                             isDoctor: widget.isDoctor,
+                            service: service,
                           ),
                         ),
                       );
@@ -293,6 +295,7 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
   @override
   void initState() {
     super.initState();
+    scroll.addListener(_queueMarkVisibleMessagesSeen);
     _refresh();
     refreshTimer =
         Timer.periodic(const Duration(seconds: 10), (_) => _refresh());
@@ -301,10 +304,39 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
   @override
   void dispose() {
     refreshTimer?.cancel();
+    scroll.removeListener(_queueMarkVisibleMessagesSeen);
     composer.dispose();
     scroll.dispose();
     if (widget.service == null) service.close();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Register for route and tab visibility changes.
+    ModalRoute.isCurrentOf(context);
+    TickerMode.valuesOf(context);
+    _queueMarkVisibleMessagesSeen();
+  }
+
+  void _queueMarkVisibleMessagesSeen() => WidgetsBinding.instance
+      .addPostFrameCallback((_) => _markVisibleMessagesSeen());
+
+  void _markVisibleMessagesSeen() {
+    if (!mounted || widget.isDoctor || !recentLoaded) return;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if ((state != null && state != AppLifecycleState.resumed) ||
+        !TickerMode.valuesOf(context).enabled ||
+        ModalRoute.isCurrentOf(context) == false ||
+        !scroll.hasClients ||
+        scroll.position.extentAfter > 36) {
+      return;
+    }
+    PatientNotificationScope.maybeOf(context)?.markConversationSeen(
+      widget.conversation.assignmentId,
+      messages,
+    );
   }
 
   void _merge(Iterable<CaseMessage> incoming) {
@@ -327,6 +359,7 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
     try {
       final latest = await service.messages(widget.conversation.assignmentId);
       if (!mounted) return;
+      final wasAtEnd = scroll.hasClients && scroll.position.extentAfter <= 36;
       setState(() {
         _merge(latest);
         if (!recentLoaded) hasEarlier = latest.length == 50;
@@ -334,7 +367,10 @@ class _CaseThreadScreenState extends State<CaseThreadScreen> {
         loading = false;
         error = null;
       });
-      if (messages.length == latest.length) _scrollToBottom();
+      if (messages.length == latest.length || (!widget.isDoctor && wasAtEnd)) {
+        _scrollToBottom();
+      }
+      _queueMarkVisibleMessagesSeen();
     } on CaseMessageException catch (exception) {
       if (!mounted) return;
       setState(() {

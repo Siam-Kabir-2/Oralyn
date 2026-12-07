@@ -4,10 +4,13 @@ import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/api_config.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/app_artwork.dart';
 import '../../widgets/common/app_components.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
+import '../../../services/api_settings_service.dart';
 import '../../../services/doctor_case_service.dart';
 import '../../../services/screening_history_service.dart';
 import '../../../services/case_message_service.dart';
@@ -61,8 +64,10 @@ class RoleHomeScreen extends StatefulWidget {
     this.preferredRole,
     this.openDoctorApplication = false,
     this.onDoctorApplicationBack,
-    this.adminPortalUrl =
-        const String.fromEnvironment('ORALYN_ADMIN_PORTAL_URL'),
+    this.adminPortalUrl = const String.fromEnvironment(
+      'ORALYN_ADMIN_PORTAL_URL',
+      defaultValue: '${ApiConfig.hostedOrigin}/admin/overview',
+    ),
   });
 
   final DoctorCaseService? caseService;
@@ -98,6 +103,9 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
             return _RoleConnectionScreen(
               preferredRole: widget.preferredRole,
               pending: pending,
+              statusCode: snapshot.error is DoctorCaseException
+                  ? (snapshot.error as DoctorCaseException).statusCode
+                  : null,
               retry: () => setState(() {
                 profile = service.profile();
               }),
@@ -108,7 +116,7 @@ class _RoleHomeScreenState extends State<RoleHomeScreen> {
               title: 'Admin access',
               icon: Icons.admin_panel_settings_outlined,
               message:
-                  'Open the Oralyn web portal and sign in as Admin to manage accounts and consultation fees.',
+                  'This Admin account can access Oralyn through the web portal. Open the portal to continue.',
               portalUrl: widget.adminPortalUrl,
             );
           }
@@ -178,17 +186,38 @@ class _RoleConnectionScreen extends StatelessWidget {
   const _RoleConnectionScreen({
     required this.preferredRole,
     required this.pending,
+    required this.statusCode,
     required this.retry,
   });
 
   final String? preferredRole;
   final bool pending;
+  final int? statusCode;
   final VoidCallback retry;
 
   @override
   Widget build(BuildContext context) {
     final workspace =
         preferredRole == 'doctor' ? 'Doctor workspace' : 'Your workspace';
+    final authorizationFailed = statusCode == 401 || statusCode == 403;
+    final (title, description) = switch ((pending, statusCode)) {
+      (true, _) => (
+          'Checking account access',
+          'Oralyn is checking your account permissions.',
+        ),
+      (false, 401) => (
+          'Sign in again',
+          'Oralyn could not verify your session. Sign out and sign in again.',
+        ),
+      (false, 403) => (
+          'Account access restricted',
+          'This account cannot open an Oralyn workspace in the app.',
+        ),
+      _ => (
+          'Connect to continue',
+          'Oralyn could not check your account access. Check your internet connection and retry.',
+        ),
+    };
     return Scaffold(
       appBar: AppBar(title: Text(workspace), actions: [
         IconButton(
@@ -202,27 +231,29 @@ class _RoleConnectionScreen extends StatelessWidget {
           icon: preferredRole == 'doctor'
               ? Icons.medical_services_outlined
               : Icons.shield_outlined,
-          title: pending ? 'Checking account access' : 'Connect to continue',
-          description: pending
-              ? 'Oralyn is checking your role with the screening server.'
-              : 'The screening server could not confirm your account role. Check its URL, then retry.',
+          title: title,
+          description: description,
           action: pending
               ? const CircularProgressIndicator()
               : FilledButton.icon(
-                  onPressed: retry,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry connection'),
+                  onPressed:
+                      authorizationFailed ? () => _signOut(context) : retry,
+                  icon: Icon(authorizationFailed
+                      ? Icons.logout_rounded
+                      : Icons.refresh_rounded),
+                  label: Text(
+                      authorizationFailed ? 'Sign out' : 'Retry connection'),
                 ),
         ),
-        if (!pending) ...[
+        if (!pending && !authorizationFailed) ...[
           const SizedBox(height: AppSpace.gap),
           OutlinedButton.icon(
             onPressed: () async {
-              await Navigator.pushNamed(context, AppRoutes.apiSettings);
+              await ApiSettingsService().resetPredictionUrl();
               if (context.mounted) retry();
             },
-            icon: const Icon(Icons.settings_ethernet),
-            label: const Text('Screening server settings'),
+            icon: const Icon(Icons.restore_rounded),
+            label: const Text('Restore default server'),
           ),
         ],
       ]),
@@ -287,8 +318,8 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
                 ? 'Case messages'
                 : const [
                     'Doctor workspace',
-                    'Doctor workspace',
-                    'Doctor workspace',
+                    'Assigned cases',
+                    'Review queue',
                     'Messages',
                     'My profile'
                   ][tab]),
@@ -313,101 +344,76 @@ class _DoctorWorkspaceState extends State<DoctorWorkspace> {
           index: tab,
           child: IndexedStack(index: tab, children: [
             PageList(children: [
-              const PageIntro(
-                icon: Icons.space_dashboard_outlined,
-                title: 'Your workspace',
-                description: 'Manage assigned screenings and follow-up.',
+              _DoctorProfileCard(
+                name: doctor?['display_name'] as String? ?? 'Doctor',
+                specialty:
+                    doctor?['specialization'] as String? ?? 'Care professional',
+                verified: verified,
               ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpace.medium),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const PageGlyph(icon: Icons.badge_outlined),
-                      const SizedBox(width: AppSpace.gap),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(doctor?['display_name'] as String? ?? 'Doctor',
-                                style:
-                                    Theme.of(context).textTheme.headlineSmall),
-                            Text(
-                                doctor?['specialization'] as String? ??
-                                    'Care professional',
-                                style: const TextStyle(
-                                    color: AppColors.secondaryText)),
-                            const SizedBox(height: 8),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: verified
-                                    ? AppColors.successSoft
-                                    : AppColors.warningSoft,
-                                border: Border.all(color: AppColors.divider),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 9, vertical: 5),
-                                child: Text(
-                                  verified
-                                      ? 'Verification active'
-                                      : 'Verification ${doctor?['verification_state'] ?? 'pending'}',
-                                  style: TextStyle(
-                                      color: verified
-                                          ? AppColors.success
-                                          : AppColors.warning,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpace.gap),
-              Row(children: [
-                Expanded(
-                  child: _WorkspaceAction(
-                    icon: Icons.folder_open_outlined,
-                    label: 'Cases',
-                    color: AppColors.tintedSurface,
-                    onTap: () => setState(() {
-                      cases = service.cases();
-                      tab = 1;
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _WorkspaceAction(
-                    icon: Icons.chat_bubble_outline,
-                    label: 'Messages',
-                    color: AppColors.surface,
-                    onTap: () => setState(() => tab = 3),
-                  ),
-                ),
-              ]),
-              if (verified)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.account_balance_wallet_outlined),
-                    label: const Text('Sandbox earnings'),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SandboxEarningsScreen(),
+              const SizedBox(height: AppSpace.section),
+              const SectionHeader(title: 'Clinical work'),
+              const SizedBox(height: AppSpace.small),
+              LayoutBuilder(builder: (context, constraints) {
+                final stacked = constraints.maxWidth < 320 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 19;
+                final width = stacked
+                    ? constraints.maxWidth
+                    : (constraints.maxWidth - AppSpace.gap) / 2;
+                return Wrap(
+                  spacing: AppSpace.gap,
+                  runSpacing: AppSpace.gap,
+                  children: [
+                    SizedBox(
+                      width: width,
+                      child: _WorkspaceAction(
+                        icon: Icons.folder_open_outlined,
+                        label: 'Assigned cases',
+                        description: 'Open shared screenings',
+                        onTap: () => setState(() {
+                          cases = service.cases();
+                          tab = 1;
+                        }),
                       ),
                     ),
-                  ),
-                ),
-              const SizedBox(height: 22),
+                    SizedBox(
+                      width: width,
+                      child: _WorkspaceAction(
+                        icon: Icons.rate_review_outlined,
+                        label: 'Review queue',
+                        description: 'Continue clinical reviews',
+                        onTap: () => setState(() {
+                          cases = service.cases();
+                          tab = 2;
+                        }),
+                      ),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: _WorkspaceAction(
+                        icon: Icons.chat_bubble_outline,
+                        label: 'Patient messages',
+                        description: 'Follow up on a case',
+                        onTap: () => setState(() => tab = 3),
+                      ),
+                    ),
+                    if (verified)
+                      SizedBox(
+                        width: width,
+                        child: _WorkspaceAction(
+                          icon: Icons.account_balance_wallet_outlined,
+                          label: 'Sandbox earnings',
+                          description: 'View test transactions',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const SandboxEarningsScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              }),
+              const SizedBox(height: AppSpace.section),
               Row(children: [
                 Expanded(
                   child: Text('Recent assignments',
@@ -587,6 +593,11 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
     final id = row['id'] as String?;
     final code = _caseCode(request['screening_id']);
     final state = _caseStatus(request['status']);
+    final statusColor = switch (request['status']) {
+      'in_review' => AppColors.warning,
+      'reviewed' => AppColors.success,
+      _ => AppColors.primaryDark,
+    };
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: InkWell(
@@ -624,8 +635,33 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 3),
-                Text('$state · ${_caseDate(row['assigned_at'])}',
-                    style: Theme.of(context).textTheme.bodySmall),
+                Wrap(
+                  spacing: AppSpace.small,
+                  runSpacing: AppSpace.micro,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: .08),
+                        borderRadius: BorderRadius.circular(AppRadius.control),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpace.small,
+                            vertical: AppSpace.micro),
+                        child: Text(state,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(
+                                    color: statusColor,
+                                    fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                    Text(_caseDate(row['assigned_at']),
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
               ],
             )),
             const Icon(Icons.chevron_right_rounded,
@@ -663,10 +699,18 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
           if (!widget.reviewsOnly) ...[
             TextField(
               controller: search,
+              textInputAction: TextInputAction.search,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Search case code',
-                prefixIcon: Icon(Icons.search_rounded),
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear case search',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(search.clear),
+                      ),
                 isDense: true,
               ),
             ),
@@ -767,22 +811,107 @@ class _DoctorCaseQueueState extends State<_DoctorCaseQueue> {
       );
 }
 
+class _DoctorProfileCard extends StatelessWidget {
+  const _DoctorProfileCard({
+    required this.name,
+    required this.specialty,
+    required this.verified,
+  });
+
+  final String name;
+  final String specialty;
+  final bool verified;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppColors.lightGradient),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.medium),
+          child: LayoutBuilder(builder: (context, constraints) {
+            final showArt = constraints.maxWidth >= 230 &&
+                MediaQuery.textScalerOf(context).scale(14) <= 19;
+            return Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(specialty,
+                          style: type.labelLarge
+                              ?.copyWith(color: AppColors.primaryDark)),
+                      const SizedBox(height: AppSpace.micro),
+                      Semantics(
+                        header: true,
+                        child: Text(name, style: type.headlineMedium),
+                      ),
+                      const SizedBox(height: AppSpace.gap),
+                      Wrap(
+                        spacing: AppSpace.micro,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Icon(
+                              verified
+                                  ? Icons.verified_outlined
+                                  : Icons.schedule,
+                              size: 17,
+                              color: verified
+                                  ? AppColors.success
+                                  : AppColors.warning),
+                          Text(
+                            verified
+                                ? 'Verified doctor'
+                                : 'Verification pending',
+                            style: type.labelMedium?.copyWith(
+                              color: verified
+                                  ? AppColors.success
+                                  : AppColors.warning,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (showArt) ...[
+                  const SizedBox(width: AppSpace.gap),
+                  Image.asset(
+                    AppArtwork.care,
+                    width: constraints.maxWidth * .33,
+                    height: constraints.maxWidth < 280 ? 84 : 104,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
+                  ),
+                ],
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+  }
+}
+
 class _WorkspaceAction extends StatelessWidget {
   const _WorkspaceAction({
     required this.icon,
     required this.label,
-    required this.color,
+    required this.description,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
-  final Color color;
+  final String description;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Material(
-        color: color,
+        color: AppColors.surface,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
             side: const BorderSide(color: AppColors.surfaceOutline)),
@@ -790,20 +919,25 @@ class _WorkspaceAction extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.card),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
+            constraints: const BoxConstraints(minHeight: 126),
             child: Padding(
               padding: const EdgeInsets.all(AppSpace.gap),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PageGlyph(icon: icon, size: 34),
-                  const SizedBox(width: AppSpace.small),
-                  Expanded(
-                    child: Text(label,
-                        style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700)),
-                  ),
+                  Row(children: [
+                    PageGlyph(icon: icon, size: 34),
+                    const Spacer(),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: AppColors.primaryDark, size: 20),
+                  ]),
+                  const SizedBox(height: AppSpace.small),
+                  Text(label, style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: AppSpace.micro),
+                  Text(description,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.secondaryText,
+                          )),
                 ],
               ),
             ),
@@ -1000,14 +1134,6 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
   bool dirty = false;
   bool submitted = false;
   String? error;
-  @override
-  void initState() {
-    super.initState();
-    observations.addListener(_markDirty);
-    recommendations.addListener(_markDirty);
-    followUp.addListener(_markDirty);
-  }
-
   void _markDirty() {
     if (hydrated && !dirty && !submitted && mounted)
       setState(() => dirty = true);
@@ -1158,114 +1284,113 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
                   ),
                   const SizedBox(height: AppSpace.section),
                   Card(
+                      color: AppColors.tintedSurface,
                       child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: [
-                          const Icon(Icons.auto_awesome_rounded,
-                              color: AppColors.accent, size: 20),
-                          const SizedBox(width: 9),
-                          Expanded(
-                              child: Text('AI screening summary',
-                                  style:
-                                      Theme.of(context).textTheme.titleLarge)),
-                        ]),
-                        const SizedBox(height: 16),
-                        Text(
-                            '${screening['screening_status'] ?? 'Screening guidance unavailable'}',
-                            style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 5),
-                        Text('$category · $scoreLabel',
-                            style: const TextStyle(
-                                color: AppColors.secondaryText)),
-                        const SizedBox(height: 13),
-                        const Text(
-                            'AI output supports review; it is not a diagnosis.',
-                            style: TextStyle(
-                                fontSize: 12, color: AppColors.secondaryText)),
-                        if ((screening['primary_predictions'] as List? ??
-                                    const [])
-                                .isNotEmpty ||
-                            verification['performed'] == true)
-                          ExpansionTile(
-                            tilePadding: EdgeInsets.zero,
-                            title: const Text('Model details'),
-                            children: [
-                              for (final item
-                                  in (screening['primary_predictions']
-                                          as List? ??
-                                      const []))
-                                if (item is Map)
-                                  ListTile(
-                                    dense: true,
-                                    title: Text(
-                                        '${item['class'] ?? item['label'] ?? 'Class'}'
-                                            .replaceAll('_', ' ')),
-                                    trailing: Text(
-                                        '${item['score'] ?? item['confidence'] ?? ''}'),
-                                  ),
-                              if (verification['performed'] == true)
-                                const ListTile(
-                                  dense: true,
-                                  title: Text('Secondary model'),
-                                  trailing: Text('Completed'),
-                                ),
-                            ],
-                          ),
-                      ],
-                    ),
-                  )),
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              const Icon(Icons.auto_awesome_rounded,
+                                  color: AppColors.accent, size: 20),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                  child: Text('AI screening summary',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge)),
+                            ]),
+                            const SizedBox(height: 16),
+                            Text(
+                                '${screening['screening_status'] ?? 'Screening guidance unavailable'}',
+                                style: Theme.of(context).textTheme.titleMedium),
+                            const SizedBox(height: 5),
+                            Text('$category · $scoreLabel',
+                                style: const TextStyle(
+                                    color: AppColors.secondaryText)),
+                            const SizedBox(height: 13),
+                            const Text(
+                                'AI output supports review; it is not a diagnosis.',
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.secondaryText)),
+                            if ((screening['primary_predictions'] as List? ??
+                                        const [])
+                                    .isNotEmpty ||
+                                verification['performed'] == true)
+                              ExpansionTile(
+                                tilePadding: EdgeInsets.zero,
+                                title: const Text('Model details'),
+                                children: [
+                                  for (final item
+                                      in (screening['primary_predictions']
+                                              as List? ??
+                                          const []))
+                                    if (item is Map)
+                                      ListTile(
+                                        dense: true,
+                                        title: Text(
+                                            '${item['class'] ?? item['label'] ?? 'Class'}'
+                                                .replaceAll('_', ' ')),
+                                        trailing: Text(
+                                            '${item['score'] ?? item['confidence'] ?? ''}'),
+                                      ),
+                                  if (verification['performed'] == true)
+                                    const ListTile(
+                                      dense: true,
+                                      title: Text('Secondary model'),
+                                      trailing: Text('Completed'),
+                                    ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      )),
+                  CaseDocumentsPanel(
+                    screeningId: screening['id'] as String,
+                    assignmentId: widget.assignmentId,
+                  ),
                   const SizedBox(height: 16),
-                  Text('Case images',
-                      style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 10),
-                  Card(
-                      child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  const SectionHeader(title: 'Case images'),
+                  const SizedBox(height: AppSpace.small),
+                  LayoutBuilder(builder: (context, constraints) {
+                    final width = constraints.maxWidth < 520
+                        ? constraints.maxWidth
+                        : (constraints.maxWidth - AppSpace.gap) / 2;
+                    return Wrap(
+                      spacing: AppSpace.gap,
+                      runSpacing: AppSpace.gap,
                       children: [
-                        Text('Original oral image',
-                            style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 12),
-                        _CaseImage(
-                            path: screening['image_path'] as String?,
-                            assets: assets),
+                        SizedBox(
+                          width: width,
+                          child: _CaseImageCard(
+                            icon: Icons.photo_outlined,
+                            title: 'Original oral image',
+                            image: _CaseImage(
+                                path: screening['image_path'] as String?,
+                                assets: assets),
+                          ),
+                        ),
+                        SizedBox(
+                          width: width,
+                          child: _CaseImageCard(
+                            icon: Icons.layers_outlined,
+                            title: 'Visual explanation',
+                            description:
+                                'Grad-CAM shows model attention. It does not mark lesion boundaries.',
+                            image: _CaseImage(
+                                path: gradcam['asset_path'] as String?,
+                                assets: assets),
+                          ),
+                        ),
                       ],
-                    ),
-                  )),
-                  const SizedBox(height: 12),
-                  Card(
-                      child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Visual explanation',
-                            style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 4),
-                        const Text(
-                            'Grad-CAM highlights model attention, not lesion boundaries.',
-                            style: TextStyle(
-                                color: AppColors.secondaryText, fontSize: 12)),
-                        const SizedBox(height: 12),
-                        _CaseImage(
-                            path: gradcam['asset_path'] as String?,
-                            assets: assets),
-                      ],
-                    ),
-                  )),
+                    );
+                  }),
                   const SizedBox(height: 18),
                   OutlinedButton.icon(
                     onPressed: _openMessages,
                     icon: const Icon(Icons.chat_bubble_outline),
                     label: const Text('Message Patient about this case'),
-                  ),
-                  CaseDocumentsPanel(
-                    screeningId: screening['id'] as String,
-                    assignmentId: widget.assignmentId,
                   ),
                   const SizedBox(height: AppSpace.large),
                   const SectionHeader(title: 'Professional review'),
@@ -1286,7 +1411,11 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
                           padding: const EdgeInsets.only(bottom: AppSpace.gap),
                           child: TextField(
                             controller: field.$1,
-                            enabled: !submitted,
+                            onChanged: (_) => _markDirty(),
+                            enabled: !submitted && !saving,
+                            keyboardType: TextInputType.multiline,
+                            textInputAction: TextInputAction.newline,
+                            textCapitalization: TextCapitalization.sentences,
                             minLines: 2,
                             maxLines: 4,
                             maxLength:
@@ -1334,6 +1463,46 @@ class _DoctorCaseScreenState extends State<DoctorCaseScreen> {
               );
             }),
       ));
+}
+
+class _CaseImageCard extends StatelessWidget {
+  const _CaseImageCard(
+      {required this.icon,
+      required this.title,
+      this.description,
+      required this.image});
+
+  final IconData icon;
+  final String title;
+  final String? description;
+  final Widget image;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.medium),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              PageGlyph(icon: icon, size: 34),
+              const SizedBox(width: AppSpace.small),
+              Expanded(child: Text(title, style: type.titleMedium)),
+            ]),
+            const SizedBox(height: AppSpace.gap),
+            image,
+            if (description case final text?) ...[
+              const SizedBox(height: AppSpace.small),
+              Text(text, style: type.bodySmall),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _CaseImage extends StatefulWidget {

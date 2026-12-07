@@ -11,6 +11,8 @@ import '../../widgets/common/app_components.dart';
 import 'auth_artwork.dart';
 import 'auth_button.dart';
 import 'auth_recovery_panel.dart';
+import 'auth_sign_in_panel.dart';
+import 'google_auth_button.dart';
 import 'password_sign_in_form.dart';
 import 'registration_panel.dart';
 
@@ -209,7 +211,7 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
               child: const Text('Already have an account? Sign in',
                   textAlign: TextAlign.center),
             ),
-            child: const ClerkErrorListener(child: RegistrationPanel()),
+            child: const ClerkErrorListener(child: _RegistrationAccess()),
           ),
         AppRoutes.forgotPassword => _PanelContent(
             title: 'Reset password',
@@ -247,6 +249,43 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen>
             child: const PasswordSignInForm(),
           ),
       };
+}
+
+class _RegistrationAccess extends StatefulWidget {
+  const _RegistrationAccess();
+
+  @override
+  State<_RegistrationAccess> createState() => _RegistrationAccessState();
+}
+
+class _RegistrationAccessState extends State<_RegistrationAccess> {
+  bool _googleBusy = false;
+  bool _finishGoogleRegistration = false;
+  bool _verifyExistingAccount = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ClerkAuth.of(context);
+    if (_verifyExistingAccount) return const AuthSignInPanel();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_googleBusy || (!_finishGoogleRegistration && auth.signUp == null))
+          GoogleAuthButton(
+            label: 'Sign up with Google',
+            onBusyChanged: (busy) => setState(() => _googleBusy = busy),
+            onVerifySignIn: () => setState(() => _verifyExistingAccount = true),
+            onFinishRegistration: () =>
+                setState(() => _finishGoogleRegistration = true),
+          ),
+        IgnorePointer(
+          ignoring: _googleBusy,
+          child: RegistrationPanel(key: ValueKey(_finishGoogleRegistration)),
+        ),
+      ],
+    );
+  }
 }
 
 class _ProfessionalOption extends StatelessWidget {

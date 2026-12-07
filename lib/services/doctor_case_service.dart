@@ -27,7 +27,8 @@ class DoctorCaseService {
   Future<({Uri base, String token})> _context() async {
     final token = await _tokenProvider();
     if (token == null || token.isEmpty)
-      throw const DoctorCaseException('Session expired. Sign in again.');
+      throw const DoctorCaseException('Session expired. Sign in again.',
+          statusCode: 401);
     final endpoint =
         _predictionEndpoint ?? await _settingsService.getPredictionUri();
     return (
@@ -167,13 +168,16 @@ class DoctorCaseService {
 
   void _check(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) return;
-    throw DoctorCaseException(switch (response.statusCode) {
-      401 => 'Session expired. Sign in again.',
-      403 => 'Verified Doctor access is required.',
-      404 => 'This case is no longer assigned to you.',
-      409 => 'This review changed. Reload the case before editing.',
-      _ => 'Case service is unavailable. Try again.',
-    });
+    throw DoctorCaseException(
+      switch (response.statusCode) {
+        401 => 'Session expired. Sign in again.',
+        403 => 'Verified Doctor access is required.',
+        404 => 'This case is no longer assigned to you.',
+        409 => 'This review changed. Reload the case before editing.',
+        _ => 'Case service is unavailable. Try again.',
+      },
+      statusCode: response.statusCode,
+    );
   }
 
   void close() {
@@ -182,6 +186,7 @@ class DoctorCaseService {
 }
 
 class DoctorCaseException implements Exception {
-  const DoctorCaseException(this.message);
+  const DoctorCaseException(this.message, {this.statusCode});
   final String message;
+  final int? statusCode;
 }

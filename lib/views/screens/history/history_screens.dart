@@ -370,6 +370,18 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
     final result = widget.result;
     final date =
         '${result.date.day}/${result.date.month}/${result.date.year} at ${result.date.hour.toString().padLeft(2, '0')}:${result.date.minute.toString().padLeft(2, '0')}';
+    final visualExplanation = result.gradCamAssetPath == null
+        ? const Text('No AI heatmap was saved for this screening.')
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _PrivateImage(
+                  future: gradCam, height: 220, label: 'AI attention overlay'),
+              const SizedBox(height: AppSpace.small),
+              const Text(
+                  'The heatmap highlights image regions that influenced the model’s prediction.'),
+            ],
+          );
     return Scaffold(
       appBar: AppBar(title: const Text('Saved Screening')),
       body: PageList(
@@ -428,27 +440,17 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          AnimatedCrossFade(
-            duration: AppMotion.durationOf(context, AppMotion.transition),
-            crossFadeState: explanation
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            firstChild: const SizedBox.shrink(),
-            secondChild: widget.result.gradCamAssetPath == null
-                ? const Text('No AI heatmap was saved for this screening.')
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _PrivateImage(
-                          future: gradCam,
-                          height: 220,
-                          label: 'AI attention overlay'),
-                      const SizedBox(height: AppSpace.small),
-                      const Text(
-                          'The heatmap highlights image regions that influenced the model’s prediction.'),
-                    ],
-                  ),
-          ),
+          if (AppMotion.enabledOf(context))
+            AnimatedCrossFade(
+              duration: AppMotion.transition,
+              crossFadeState: explanation
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              firstChild: const SizedBox.shrink(),
+              secondChild: visualExplanation,
+            )
+          else if (explanation)
+            visualExplanation,
           const SizedBox(height: 24),
           if (reviewRequest != null)
             _SavedData(
@@ -644,44 +646,20 @@ class _PrivateImage extends StatelessWidget {
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return SizedBox(
-              height: height,
+              height: 112,
               child: const Center(child: CircularProgressIndicator()),
             );
           }
-          if (snapshot.hasData && snapshot.data != null) {
-            final data = snapshot.data!;
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              child: Material(
-                color: AppColors.illustrationWash,
-                child: InkWell(
-                  onTap: () => showScreeningImage(context, data, label),
-                  child: Stack(
-                    alignment: AlignmentDirectional.topEnd,
-                    children: [
-                      Image.memory(data,
-                          height: height,
-                          width: double.infinity,
-                          fit: BoxFit.contain,
-                          semanticLabel: label,
-                          errorBuilder: (_, __, ___) => AppImagePlaceholder(
-                              height: height,
-                              label: 'Private image unavailable')),
-                      const Padding(
-                        padding: EdgeInsets.all(AppSpace.small),
-                        child: CircleAvatar(
-                            backgroundColor: AppColors.surface,
-                            foregroundColor: AppColors.primaryDark,
-                            child: Icon(Icons.open_in_full_rounded, size: 18)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+          if (snapshot.data case final Uint8List data) {
+            return ScreeningPhotoFrame(
+              bytes: data,
+              label: label,
+              maxHeight: height,
+              expandable: true,
             );
           }
-          return AppImagePlaceholder(
-            height: height,
+          return const AppImagePlaceholder(
+            height: 112,
             label: 'Private image unavailable',
           );
         },

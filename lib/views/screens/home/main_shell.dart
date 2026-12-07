@@ -1,16 +1,18 @@
+import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../services/patient_notification_state.dart';
 import '../../widgets/common/tab_transition.dart';
 import '../doctors/doctor_screens.dart';
 import '../history/history_screens.dart';
 import '../messages/case_chat_screen.dart';
 import 'home_screen.dart';
 
-class MainShell extends StatefulWidget {
+class MainShell extends StatelessWidget {
   const MainShell({
     super.key,
     this.initialIndex = 0,
@@ -20,10 +22,34 @@ class MainShell extends StatefulWidget {
   final RouteFactory? detailRouteFactory;
 
   @override
-  State<MainShell> createState() => _MainShellState();
+  Widget build(BuildContext context) {
+    final tabs = _PatientTabs(
+      initialIndex: initialIndex,
+      detailRouteFactory: detailRouteFactory,
+    );
+    if (PatientNotificationScope.maybeOf(context) != null) return tabs;
+    final accountId = context.findAncestorWidgetOfExactType<ClerkAuth>() == null
+        ? null
+        : ClerkAuth.userOf(context)?.id;
+    return PatientNotificationScope(
+      key: ValueKey(accountId),
+      accountId: accountId,
+      child: tabs,
+    );
+  }
 }
 
-class _MainShellState extends State<MainShell> {
+class _PatientTabs extends StatefulWidget {
+  const _PatientTabs({required this.initialIndex, this.detailRouteFactory});
+
+  final int initialIndex;
+  final RouteFactory? detailRouteFactory;
+
+  @override
+  State<_PatientTabs> createState() => _PatientTabsState();
+}
+
+class _PatientTabsState extends State<_PatientTabs> {
   late int index = widget.initialIndex.clamp(0, 3);
   final _navigatorKeys = List.generate(4, (_) => GlobalKey<NavigatorState>());
   final _tabNavigators = List<Widget?>.filled(4, null);
@@ -72,13 +98,16 @@ class _MainShellState extends State<MainShell> {
             settings.name == Navigator.defaultRouteName
                 ? MaterialPageRoute<void>(
                     settings: settings,
-                    builder: (_) => tabIndex == 3
+                    builder: (context) => tabIndex == 3
                         ? ValueListenableBuilder<bool>(
                             valueListenable: _chatActive,
                             builder: (_, active, __) => CaseConversationsScreen(
                               isDoctor: false,
                               embedded: true,
                               active: active,
+                              service: PatientNotificationScope.maybeOf(context)
+                                  ?.service
+                                  .messages,
                             ),
                           )
                         : pages[tabIndex],
@@ -108,7 +137,12 @@ class _MainShellState extends State<MainShell> {
           child: IndexedStack(
             index: index,
             children: List.generate(
-                4, (tabIndex) => _tabNavigators[tabIndex] ?? const SizedBox()),
+              4,
+              (tabIndex) => TickerMode(
+                enabled: tabIndex == index,
+                child: _tabNavigators[tabIndex] ?? const SizedBox(),
+              ),
+            ),
           ),
         ),
         bottomNavigationBar: _PatientNavigation(
@@ -157,7 +191,15 @@ class _PatientNavigation extends StatelessWidget {
   final VoidCallback? onScreening;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context) {
+    final notifications = PatientNotificationScope.maybeOf(context)!;
+    return ListenableBuilder(
+      listenable: notifications,
+      builder: (context, _) => _navigation(notifications.hasUnreadChats),
+    );
+  }
+
+  Widget _navigation(bool hasUnreadChats) => SafeArea(
         top: false,
         minimum: const EdgeInsets.fromLTRB(16, 6, 16, 8),
         child: Center(
@@ -192,6 +234,7 @@ class _PatientNavigation extends StatelessWidget {
                                 selectedIcon: selectedIcon,
                                 label: label,
                                 selected: selectedIndex == index,
+                                unread: index == 3 && hasUnreadChats,
                                 onTap: () => onSelect(index),
                               ),
                           ],
@@ -231,6 +274,7 @@ class _NavItem extends StatelessWidget {
     required this.selectedIcon,
     required this.label,
     required this.selected,
+    required this.unread,
     required this.onTap,
   });
 
@@ -238,6 +282,7 @@ class _NavItem extends StatelessWidget {
   final IconData selectedIcon;
   final String label;
   final bool selected;
+  final bool unread;
   final VoidCallback onTap;
 
   @override
@@ -248,6 +293,7 @@ class _NavItem extends StatelessWidget {
       child: Semantics(
         selected: selected,
         button: true,
+        value: unread ? 'Unread messages' : null,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.control),
@@ -282,6 +328,7 @@ class _NavItem extends StatelessWidget {
               child: Transform.scale(
                 scale: 1 + .06 * progress,
                 child: Stack(
+                  clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
                     if (progress < 1)
@@ -294,6 +341,21 @@ class _NavItem extends StatelessWidget {
                           size: 21,
                           color: AppColors.primaryDark
                               .withValues(alpha: progress)),
+                    if (unread)
+                      PositionedDirectional(
+                        top: -2,
+                        end: -3,
+                        child: DecoratedBox(
+                          key: const ValueKey('chat-unread-dot'),
+                          decoration: BoxDecoration(
+                            color: AppColors.danger,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: AppColors.surface, width: 1.5),
+                          ),
+                          child: const SizedBox.square(dimension: 9),
+                        ),
+                      ),
                   ],
                 ),
               ),

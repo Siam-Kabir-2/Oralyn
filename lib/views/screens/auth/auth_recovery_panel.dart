@@ -115,7 +115,8 @@ class _AuthRecoveryPanelState extends State<AuthRecoveryPanel> {
   void _restartFlow() => setState(() => _flowState = _ResetFlowState.unstarted);
 
   Future<void> _submit(ClerkAuthState authState, BuildContext context) async {
-    if (authState.checkPassword(_password, _confirmation, context)
+    if ((minimumPasswordError(_password) ??
+            authState.checkPassword(_password, _confirmation, context))
         case String errorMessage) {
       authState.handleError(
         clerk.ClerkError.clientAppError(message: errorMessage),

@@ -10,6 +10,8 @@ import 'auth_button.dart';
 import 'auth_form_controls.dart';
 import 'auth_recovery_panel.dart';
 import 'auth_sign_in_panel.dart';
+import 'google_auth_button.dart';
+import 'registration_panel.dart';
 
 class PasswordSignInForm extends StatefulWidget {
   const PasswordSignInForm({super.key});
@@ -25,6 +27,7 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
   bool _submitting = false;
   bool _hidePassword = true;
   bool _useClerkPanel = false;
+  bool _finishGoogleRegistration = false;
   String? _error;
 
   @override
@@ -103,6 +106,7 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
     if (reset == true && mounted) {
       setState(() {
         _useClerkPanel = false;
+        _finishGoogleRegistration = false;
         _error = null;
       });
     }
@@ -117,17 +121,45 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
     final allowsUsername = identifiers.contains(clerk.Strategy.username);
     final canUsePassword =
         env.hasPasswordStrategy && (allowsEmail || allowsUsername);
-    if (_useClerkPanel || !canUsePassword) {
+    final googleButton = GoogleAuthButton(
+      label: 'Continue with Google',
+      enabled: !_submitting,
+      onBusyChanged: (busy) => setState(() => _submitting = busy),
+      onVerifySignIn: _openClerkPanel,
+      onFinishRegistration: () {
+        _password.clear();
+        setState(() => _finishGoogleRegistration = true);
+      },
+    );
+    final errorMessage = _error;
+    final errorNotice = errorMessage == null
+        ? null
+        : Semantics(
+            liveRegion: true,
+            child: Text(
+              errorMessage,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.danger,
+                  ),
+            ),
+          );
+    if (_finishGoogleRegistration || _useClerkPanel || !canUsePassword) {
       return ClerkErrorListener(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AuthSignInPanel(),
-            if (canUsePassword)
+            if (_finishGoogleRegistration)
+              const RegistrationPanel()
+            else
+              const AuthSignInPanel(),
+            if (canUsePassword || _finishGoogleRegistration || _useClerkPanel)
               TextButton(
                 onPressed: () => _returnToPassword(auth),
-                child: const Text('Use password sign-in'),
+                child: Text(canUsePassword
+                    ? 'Use password sign-in'
+                    : 'Back to sign-in'),
               ),
+            if (!_finishGoogleRegistration && !_useClerkPanel) googleButton,
           ],
         ),
       );
@@ -203,16 +235,8 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
                 )
               else
                 const SizedBox(height: AppSpace.medium),
-              if (_error case final String message) ...[
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    message,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.danger,
-                        ),
-                  ),
-                ),
+              if (errorNotice != null) ...[
+                errorNotice,
                 const SizedBox(height: AppSpace.gap),
               ],
               AuthPrimaryButton(
@@ -221,6 +245,7 @@ class _PasswordSignInFormState extends State<PasswordSignInForm> {
                 busy: _submitting,
                 onPressed: _submitting ? null : () => _submit(auth),
               ),
+              googleButton,
               if (hasAlternatives) ...[
                 const SizedBox(height: AppSpace.small),
                 Center(

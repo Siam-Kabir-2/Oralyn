@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:clerk_flutter/clerk_flutter.dart';
-import 'package:clerk_flutter/src/widgets/authentication/clerk_forgotten_password_panel.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/routes/app_routes.dart';
@@ -8,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../widgets/common/app_components.dart';
 import '../../widgets/common/page_layout.dart';
+import '../auth/auth_recovery_panel.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -82,7 +82,7 @@ class ProfileScreen extends StatelessWidget {
             _ProfileItem(
               Icons.lock_outline,
               'Reset password',
-              () => ClerkForgottenPasswordPanel.show(context),
+              () => AuthRecoveryPanel.show(context),
             ),
           ],
         ),

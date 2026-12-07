@@ -96,7 +96,7 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                       icon: Icons.cloud_outlined,
                       title: 'Update the API URL',
                       description:
-                          'Paste the new Cloudflare URL here whenever your Quick Tunnel changes.',
+                          'Restore the default to use the hosted Oralyn server, or enter another HTTPS server URL.',
                     ),
                     const SizedBox(height: 24),
                     TextFormField(
@@ -108,7 +108,7 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                       enableSuggestions: false,
                       decoration: const InputDecoration(
                         labelText: 'Prediction endpoint URL',
-                        hintText: 'https://example.trycloudflare.com/predict',
+                        hintText: ApiConfig.hostedOrigin,
                         prefixIcon: Icon(Icons.cloud_outlined),
                       ),
                       onFieldSubmitted: (_) => _save(),
@@ -132,7 +132,7 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Paste the tunnel base URL or the full endpoint. Oralyn uses /predict and automatically corrects Swagger links containing /docs or /docs/predict.',
+                              'Enter the server address or the full prediction endpoint. Oralyn adds /predict when needed.',
                               style: TextStyle(fontSize: 13, height: 1.45),
                             ),
                           ),

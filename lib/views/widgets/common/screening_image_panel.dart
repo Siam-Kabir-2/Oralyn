@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -40,7 +41,7 @@ class _ScreeningImagePanelState extends State<ScreeningImagePanel> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              const Expanded(child: SectionHeader(title: 'Screening images')),
+              const Expanded(child: SectionHeader(title: 'Screening photo')),
               if (bytes != null)
                 IconButton(
                   tooltip: 'Enlarge image',
@@ -68,32 +69,146 @@ class _ScreeningImagePanelState extends State<ScreeningImagePanel> {
             if (bytes == null)
               const _UnavailableImage(message: 'Screening image unavailable')
             else
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.control),
-                child: AspectRatio(
-                  aspectRatio: 1.38,
-                  child: ColoredBox(
-                    color: AppColors.surfaceMuted,
-                    child: Image.memory(bytes,
-                        fit: BoxFit.contain,
-                        semanticLabel: caption,
-                        errorBuilder: (_, __, ___) => const _UnavailableImage(
-                            message: 'This image could not be displayed')),
-                  ),
-                ),
-              ),
-            if (widget.overlay != null) ...[
+              ScreeningPhotoFrame(bytes: bytes, label: caption),
+            if (overlayVisible) ...[
               const SizedBox(height: AppSpace.gap),
-              if (overlayVisible)
-                Text(caption, style: Theme.of(context).textTheme.titleMedium),
               Text(
-                  'The heatmap highlights image regions that influenced the model’s prediction. It does not define the boundaries of a lesion.',
+                  'The heatmap shows what influenced the model. It cannot identify lesion boundaries.',
                   style: Theme.of(context).textTheme.bodySmall),
             ],
           ],
         ),
       ),
     );
+  }
+}
+
+/// Sizes the frame to the full photo within the available width and height.
+class ScreeningPhotoFrame extends StatefulWidget {
+  const ScreeningPhotoFrame({
+    super.key,
+    required this.bytes,
+    required this.label,
+    this.maxHeight,
+    this.expandable = false,
+  });
+
+  final Uint8List bytes;
+  final String label;
+  final double? maxHeight;
+  final bool expandable;
+
+  @override
+  State<ScreeningPhotoFrame> createState() => _ScreeningPhotoFrameState();
+}
+
+class _ScreeningPhotoFrameState extends State<ScreeningPhotoFrame> {
+  ImageStream? _stream;
+  double? _ratio;
+  bool _failed = false;
+  late final _listener = ImageStreamListener(_onImage, onError: _onError);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolveImage();
+  }
+
+  @override
+  void didUpdateWidget(covariant ScreeningPhotoFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.bytes != widget.bytes) _resolveImage();
+  }
+
+  void _resolveImage() {
+    final stream = MemoryImage(widget.bytes)
+        .resolve(createLocalImageConfiguration(context));
+    if (_stream?.key == stream.key) return;
+    _stream?.removeListener(_listener);
+    _stream = stream;
+    _ratio = null;
+    _failed = false;
+    stream.addListener(_listener);
+  }
+
+  void _onImage(ImageInfo info, bool synchronous) {
+    final ratio = info.image.width / info.image.height;
+    info.dispose();
+    if (_ratio == ratio) return;
+    if (synchronous) {
+      _ratio = ratio;
+    } else if (mounted) {
+      setState(() => _ratio = ratio);
+    }
+  }
+
+  void _onError(Object error, StackTrace? stackTrace) {
+    if (mounted) setState(() => _failed = true);
+  }
+
+  @override
+  void dispose() {
+    _stream?.removeListener(_listener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) {
+      return const _UnavailableImage(
+          message: 'This image could not be displayed');
+    }
+    final ratio = _ratio;
+    if (ratio == null) {
+      return Semantics(
+        label: 'Loading photo',
+        child: const SizedBox(
+          height: 112,
+          child: Center(
+              child: Icon(Icons.photo_outlined, color: AppColors.disabled)),
+        ),
+      );
+    }
+
+    final heightLimit = widget.maxHeight ??
+        math.min(440.0, MediaQuery.sizeOf(context).height * .53);
+    return LayoutBuilder(builder: (context, constraints) {
+      final height = math.min(heightLimit, constraints.maxHeight);
+      final width = math.min(constraints.maxWidth, height * ratio);
+      return Center(
+        heightFactor: 1,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.feature),
+          child: SizedBox(
+            width: width,
+            height: width / ratio,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.memory(widget.bytes,
+                    fit: BoxFit.contain, semanticLabel: widget.label),
+                if (widget.expandable)
+                  PositionedDirectional(
+                    top: AppSpace.micro,
+                    end: AppSpace.micro,
+                    child: IconButton.filled(
+                      tooltip: 'Enlarge image',
+                      style: IconButton.styleFrom(
+                        backgroundColor:
+                            AppColors.brandNavy.withValues(alpha: .84),
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.open_in_full_rounded, size: 18),
+                      onPressed: () => showScreeningImage(
+                          context, widget.bytes, widget.label),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
   }
 }
 
@@ -128,9 +243,17 @@ void showScreeningImage(BuildContext context, Uint8List bytes, String label) {
   showDialog<void>(
     context: context,
     builder: (context) => Dialog.fullscreen(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.text,
       child: Scaffold(
+        backgroundColor: AppColors.text,
         appBar: AppBar(
+            backgroundColor: AppColors.text,
+            foregroundColor: AppColors.surface,
+            titleTextStyle: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(color: AppColors.surface),
+            shape: const Border(),
             title: Text(label),
             leading: IconButton(
               tooltip: 'Close image',
@@ -145,7 +268,8 @@ void showScreeningImage(BuildContext context, Uint8List bytes, String label) {
                     fit: BoxFit.contain,
                     semanticLabel: label,
                     errorBuilder: (_, __, ___) => const Center(
-                        child: Text('This image could not be displayed.')))),
+                        child: Text('This image could not be displayed.',
+                            style: TextStyle(color: AppColors.surface))))),
           ),
         ),
       ),

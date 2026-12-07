@@ -350,7 +350,7 @@ class _ScreeningHero extends StatelessWidget {
         border: Border.all(color: AppColors.surfaceOutline),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
         child: LayoutBuilder(builder: (context, bounds) {
           final row = bounds.maxWidth >= 262 &&
               MediaQuery.textScalerOf(context).scale(16) <= 21;
@@ -359,8 +359,11 @@ class _ScreeningHero extends StatelessWidget {
               Expanded(flex: 11, child: copy),
               const Expanded(
                   flex: 9,
-                  child: ArtworkStage(
-                      asset: AppArtwork.screening, size: 145, reveal: true)),
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(start: AppSpace.small),
+                    child: ArtworkStage(
+                        asset: AppArtwork.screening, size: 134, reveal: true),
+                  )),
             ]);
           }
           return Column(
@@ -368,7 +371,7 @@ class _ScreeningHero extends StatelessWidget {
             children: [
               const Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: ArtworkStage(asset: AppArtwork.screening, size: 91)),
+                  child: ArtworkStage(asset: AppArtwork.screening, size: 98)),
               copy,
             ],
           );
@@ -453,7 +456,7 @@ class _CareCard extends StatelessWidget {
         width: horizontal ? 64 : double.infinity,
         height: horizontal ? 64 : 84,
         child: Center(
-          child: ArtworkStage(asset: asset, size: horizontal ? 58 : 92),
+          child: ArtworkStage(asset: asset, size: horizontal ? 56 : 78),
         ),
       ),
     );

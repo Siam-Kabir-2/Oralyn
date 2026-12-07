@@ -4,13 +4,24 @@ import '../core/config/api_config.dart';
 
 class ApiSettingsService {
   static const _baseUrlPreferenceKey = 'oralyn_api_base_url';
+  static const _retiredServer =
+      'manufacturing-yea-guild-roommates.trycloudflare.com';
 
   Future<String> getPredictionUrl() async {
     final preferences = await SharedPreferences.getInstance();
     final savedValue = preferences.getString(_baseUrlPreferenceKey);
-    return normalizePredictionUrl(
-      savedValue ?? ApiConfig.predictionUri.toString(),
-    );
+    final fallback = ApiConfig.predictionUri.toString();
+    if (savedValue == null) return fallback;
+    try {
+      final normalized = normalizePredictionUrl(savedValue);
+      if (Uri.parse(normalized).host != _retiredServer ||
+          ApiConfig.baseUrl != ApiConfig.hostedOrigin) {
+        return normalized;
+      }
+    } on FormatException {
+      // Reset an unusable saved preference to the configured default.
+    }
+    return fallback;
   }
 
   Future<Uri> getPredictionUri() async {
@@ -32,7 +43,7 @@ class ApiSettingsService {
   static String normalizePredictionUrl(String value) {
     var normalized = value.trim();
     if (normalized.isEmpty) {
-      throw const FormatException('Enter the Cloudflare API URL.');
+      throw const FormatException('Enter the screening server URL.');
     }
 
     while (normalized.endsWith('/')) {
@@ -46,8 +57,7 @@ class ApiSettingsService {
         uri.hasQuery ||
         uri.hasFragment) {
       throw const FormatException(
-        'Enter a valid HTTPS URL, for example '
-        'https://example.trycloudflare.com/docs/predict',
+        'Enter a valid HTTPS URL, for example ${ApiConfig.hostedOrigin}',
       );
     }
 

@@ -54,18 +54,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body:
           'Use your smartphone to document a concern and receive clear preliminary guidance.',
       asset: AppArtwork.screening,
+      artSize: 204.0,
     ),
     (
       title: 'AI-assisted visual screening',
       body:
           'Oralyn reviews visible patterns and provides preliminary guidance. It does not diagnose conditions.',
       asset: AppArtwork.camera,
+      artSize: 200.0,
     ),
     (
       title: 'Know your next step',
       body:
           'Get practical referral guidance and discover nearby oral health professionals.',
       asset: AppArtwork.care,
+      artSize: 196.0,
     ),
   ];
 
@@ -154,7 +157,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     child: Center(
                                       child: ArtworkStage(
                                           asset: item.asset,
-                                          size: compact ? 156 : 210,
+                                          size: compact
+                                              ? item.artSize * .75
+                                              : item.artSize,
                                           reveal: true),
                                     ),
                                   ),

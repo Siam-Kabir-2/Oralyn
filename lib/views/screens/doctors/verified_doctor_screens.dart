@@ -49,6 +49,7 @@ class _VerifiedDoctorDirectoryState extends State<VerifiedDoctorDirectory> {
           else
             const IllustratedPanel(
               asset: AppArtwork.care,
+              artSize: 104,
               child: AppHeader(
                 title: 'Find a verified doctor',
                 subtitle:
@@ -161,6 +162,7 @@ class VerifiedDoctorDetail extends StatelessWidget {
         body: PageList(children: [
           IllustratedPanel(
             asset: AppArtwork.care,
+            artSize: 116,
             child: AppHeader(
               title: doctor['display_name'] as String? ?? 'Doctor',
               subtitle: 'Verified professional',

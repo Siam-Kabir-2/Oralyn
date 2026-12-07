@@ -36,6 +36,8 @@ class PatientNotificationService {
   final bool _ownsMessages;
   final bool _ownsReviews;
 
+  CaseMessageService get messages => _messages;
+
   // The conversation list reports its newest timestamp but omits the sender.
   // Inspect recent threads only when that timestamp changes.
   final _latest = <String, ({DateTime at, PatientNotification? item})>{};
@@ -77,25 +79,36 @@ class PatientNotificationService {
     try {
       conversations = await _messages.conversations();
     } catch (_) {
-      return (items: <PatientNotification>[], incomplete: true);
+      return (
+        items: [
+          for (final entry in _latest.values)
+            if (entry.item case final item?) item
+        ],
+        incomplete: true,
+      );
     }
     final recent = conversations
         .where((conversation) => conversation.lastMessageAt != null)
-        .take(12)
         .toList();
     final recentIds =
         recent.map((conversation) => conversation.assignmentId).toSet();
     _latest.removeWhere((id, _) => !recentIds.contains(id));
     final items = <PatientNotification>[];
     var incomplete = false;
-    await Future.wait(recent.map((conversation) async {
+    Future<void> inspect(CaseConversation conversation) async {
       try {
         final item = await _latestIncoming(conversation);
         if (item != null) items.add(item);
       } catch (_) {
         incomplete = true;
+        if (_cachedNotification(conversation) case final item?) items.add(item);
       }
-    }));
+    }
+
+    const batchSize = 6;
+    for (var start = 0; start < recent.length; start += batchSize) {
+      await Future.wait(recent.skip(start).take(batchSize).map(inspect));
+    }
     return (items: items, incomplete: incomplete);
   }
 
@@ -105,21 +118,36 @@ class PatientNotificationService {
     final at = conversation.lastMessageAt!;
     final cached = _latest[id];
     if (cached != null && cached.at == at) {
-      final item = cached.item;
-      // Read the current conversation metadata even when the message is cached.
-      return item == null
-          ? null
-          : _messageNotification(conversation, item.id, item.occurredAt);
+      return _cachedNotification(conversation);
     }
-    final recentMessages = await _messages.messages(id, limit: 12);
-    final message =
-        recentMessages.where((item) => !item.senderIsSelf).firstOrNull;
-    final item = message == null
-        ? null
-        : _messageNotification(
+    // The latest conversation update can be an outgoing message. Look back
+    // until we find an incoming one or reach an already inspected page.
+    CaseMessage? before;
+    const pageSize = 50;
+    while (true) {
+      final page =
+          await _messages.messages(id, before: before, limit: pageSize);
+      final message = page.where((item) => !item.senderIsSelf).firstOrNull;
+      if (message != null) {
+        final item = _messageNotification(
             conversation, 'message:${message.id}', message.createdAt);
-    _latest[id] = (at: at, item: item);
-    return item;
+        _latest[id] = (at: at, item: item);
+        return item;
+      }
+      if (page.length < pageSize ||
+          (cached != null && page.last.createdAt.isBefore(cached.at))) {
+        final item = _cachedNotification(conversation);
+        _latest[id] = (at: at, item: item);
+        return item;
+      }
+      before = page.last;
+    }
+  }
+
+  PatientNotification? _cachedNotification(CaseConversation conversation) {
+    final item = _latest[conversation.assignmentId]?.item;
+    if (item == null) return null;
+    return _messageNotification(conversation, item.id, item.occurredAt);
   }
 
   PatientNotification _messageNotification(

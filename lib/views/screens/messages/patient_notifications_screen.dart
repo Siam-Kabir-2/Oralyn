@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/screening_result.dart';
 import '../../../services/patient_notification_service.dart';
+import '../../../services/patient_notification_state.dart';
 import 'case_chat_screen.dart';
 
-class PatientNotificationsButton extends StatefulWidget {
+class PatientNotificationsButton extends StatelessWidget {
   const PatientNotificationsButton({
     super.key,
     required this.accountId,
@@ -22,159 +22,55 @@ class PatientNotificationsButton extends StatefulWidget {
   final PatientNotificationService? service;
 
   @override
-  State<PatientNotificationsButton> createState() =>
-      _PatientNotificationsButtonState();
-}
-
-class _PatientNotificationsButtonState extends State<PatientNotificationsButton>
-    with WidgetsBindingObserver, AutomaticKeepAliveClientMixin {
-  late final _notifications = _PatientNotifications(
-    widget.accountId,
-    widget.service ?? PatientNotificationService(),
-  );
-  Timer? _timer;
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    if (widget.accountId != null) {
-      unawaited(_notifications.refresh());
-      _startPolling();
+  Widget build(BuildContext context) {
+    if (PatientNotificationScope.maybeOf(context) != null) {
+      return _NotificationBell(findScreening: findScreening);
     }
-  }
-
-  void _startPolling() {
-    _timer ??= Timer.periodic(const Duration(seconds: 45), (_) {
-      unawaited(_notifications.refresh());
-    });
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (widget.accountId == null) return;
-    if (state == AppLifecycleState.resumed) {
-      unawaited(_notifications.refresh());
-      _startPolling();
-    } else {
-      _timer?.cancel();
-      _timer = null;
-    }
-  }
-
-  void _open() {
-    unawaited(_notifications.refresh());
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => _PatientNotificationsScreen(
-          notifications: _notifications,
-          findScreening: widget.findScreening,
-        ),
-      ),
+    return PatientNotificationScope(
+      key: ValueKey(accountId),
+      accountId: accountId,
+      service: service,
+      child: _NotificationBell(findScreening: findScreening),
     );
   }
+}
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
-    _notifications.dispose();
-    super.dispose();
-  }
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell({required this.findScreening});
+
+  final Future<ScreeningResult?> Function(String id) findScreening;
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
+    final notifications = PatientNotificationScope.maybeOf(context)!;
     return ListenableBuilder(
-      listenable: _notifications,
+      listenable: notifications,
       builder: (context, _) {
-        final unread = _notifications.unreadCount;
-        return IconButton.outlined(
+        final unread = notifications.unreadCount;
+        return IconButton(
           tooltip:
               unread == 0 ? 'Notifications' : 'Notifications ($unread unread)',
-          onPressed: _open,
-          style: IconButton.styleFrom(
-            backgroundColor: AppColors.surface,
-            side: const BorderSide(color: AppColors.divider),
-            minimumSize: const Size.square(48),
-          ),
+          onPressed: () {
+            unawaited(notifications.refresh());
+            Navigator.push<void>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => _PatientNotificationsScreen(
+                  notifications: notifications,
+                  findScreening: findScreening,
+                ),
+              ),
+            );
+          },
+          color: AppColors.primaryDark,
           icon: Badge(
             isLabelVisible: unread > 0,
             backgroundColor: AppColors.brandPrimary,
-            child: const Icon(Icons.notifications_none_rounded, size: 21),
+            child: const Icon(Icons.notifications_none_rounded),
           ),
         );
       },
     );
-  }
-}
-
-class _PatientNotifications extends ChangeNotifier {
-  _PatientNotifications(this.accountId, this.service);
-
-  final String? accountId;
-  final PatientNotificationService service;
-  final _readIds = <String>{};
-  var feed = (items: <PatientNotification>[], incomplete: false);
-  bool loading = false;
-  bool _closed = false;
-  SharedPreferences? _preferences;
-
-  String get _storageKey => 'oralyn_notification_read_$accountId';
-
-  bool isRead(PatientNotification item) => _readIds.contains(item.id);
-
-  int get unreadCount => feed.items.where((item) => !isRead(item)).length;
-
-  Future<void> refresh() async {
-    if (_closed || accountId == null || loading) return;
-    loading = true;
-    notifyListeners();
-    try {
-      if (_preferences == null) await _loadReadIds();
-      if (_closed) return;
-      feed = await service.load();
-    } catch (_) {
-      feed = (items: feed.items, incomplete: true);
-    } finally {
-      loading = false;
-      if (!_closed) notifyListeners();
-    }
-  }
-
-  Future<void> _loadReadIds() async {
-    try {
-      _preferences = await SharedPreferences.getInstance();
-      _readIds.addAll(_preferences?.getStringList(_storageKey) ?? []);
-    } catch (_) {
-      // Notifications can still be used if device storage is unavailable.
-    }
-  }
-
-  void markRead(Iterable<PatientNotification> items) {
-    if (_closed) return;
-    _readIds.addAll(items.map((item) => item.id));
-    unawaited(_saveReadIds());
-    notifyListeners();
-  }
-
-  Future<void> _saveReadIds() async {
-    try {
-      await _preferences?.setStringList(_storageKey, _readIds.toList());
-    } catch (_) {
-      // Keep the current session's read state if device storage is unavailable.
-    }
-  }
-
-  @override
-  void dispose() {
-    _closed = true;
-    service.close();
-    super.dispose();
   }
 }
 
@@ -184,7 +80,7 @@ class _PatientNotificationsScreen extends StatelessWidget {
     required this.findScreening,
   });
 
-  final _PatientNotifications notifications;
+  final PatientNotifications notifications;
   final Future<ScreeningResult?> Function(String id) findScreening;
 
   Future<void> _open(BuildContext context, PatientNotification item) async {
@@ -197,6 +93,7 @@ class _PatientNotificationsScreen extends StatelessWidget {
           builder: (_) => CaseThreadScreen(
             conversation: conversation,
             isDoctor: false,
+            service: notifications.service.messages,
           ),
         ),
       );
